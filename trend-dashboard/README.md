@@ -17,14 +17,39 @@
 
 ## 배포
 
-### 1) Docker (권장)
+### 0) 가장 빠른 방법 — 스크립트로 내 서버에 올리기
+
+내 PC(macOS/Linux/WSL)에서 실행합니다. 평소 쓰는 SSH 설정을 그대로 쓰고 비밀번호·키는 다루지 않습니다. 필요: 내 PC에 `ssh`·`rsync`, 서버에 `docker compose`.
+
+```bash
+./deploy/deploy.sh user@서버주소 --dry-run              # 먼저 전송 목록만 확인
+./deploy/deploy.sh user@서버주소                        # /srv/trend-dashboard 에 올리고 8080 으로 실행
+./deploy/deploy.sh user@서버주소 --port 9000 --path /srv/trend --ssh-port 2222
+./deploy/deploy.sh user@서버주소 --mode static --path /var/www/trend-dashboard   # 파일만 전송(Docker 없이)
+```
+
+실행 후 `curl http://서버주소:8080/healthz` 가 `ok` 를 돌려주면 정상입니다. 다시 실행하면 같은 방법으로 갱신됩니다.
+
+### 0-1) 스크립트 없이 — 압축 파일로
+
+```bash
+./deploy/package.sh            # dist/trend-dashboard_YYYYMMDD.tar.gz (.zip) 생성
+scp dist/trend-dashboard_*.tar.gz user@서버주소:/tmp/
+ssh user@서버주소 'mkdir -p /srv/trend-dashboard && tar -xzf /tmp/trend-dashboard_*.tar.gz -C /srv/trend-dashboard --strip-components=1 && cd /srv/trend-dashboard && docker compose up -d --build'
+```
+
+### 1) Docker
 
 ```bash
 cd trend-dashboard
-docker compose up -d --build        # http://서버주소:8080
+docker compose up -d --build        # http://서버주소:8080  (포트 변경: .env 에 HOST_PORT=9000)
 ```
 
-`nginx.conf`에 CSP·nosniff·noindex 헤더와 `/healthz`가 들어 있습니다. 리버스 프록시(HTTPS) 뒤에 둘 때는 `docker-compose.yml`의 포트를 `127.0.0.1:8080:80`으로 바꾸세요.
+`nginx.conf`에 CSP·nosniff·noindex 헤더와 `/healthz`가 들어 있습니다.
+
+### 1-1) HTTPS·도메인 (권장)
+
+서버에 이미 nginx가 있으면 `deploy/nginx-site.conf.example`을 복사해 도메인만 바꾸고 `certbot --nginx`로 인증서를 발급하세요(절차는 파일 상단 주석). 이때 `docker-compose.yml`의 포트를 `127.0.0.1:${HOST_PORT:-8080}:80`으로 바꿔 외부에서 8080이 직접 열리지 않게 합니다. Basic 인증 예시도 같은 파일에 있습니다.
 
 ### 2) 기존 nginx / Apache에 정적 파일로
 
@@ -67,6 +92,7 @@ assets/export.js      PPT·Excel 생성
 assets/style.css      스타일(라이트/다크/인쇄)
 assets/vendor/        pptxgenjs 3.12.0, exceljs 4.4.0 (MIT, 로컬 포함)
 nginx.conf Dockerfile docker-compose.yml
+deploy/               deploy.sh(SSH 배포) package.sh(압축) nginx-site.conf.example(HTTPS)
 ```
 
 PPT 글꼴은 `Malgun Gothic`을 지정했습니다. 해당 글꼴이 없는 환경에서는 PowerPoint가 대체 글꼴로 표시하므로 줄바꿈이 조금 달라질 수 있습니다. 내려받는 파일명은 한글 파일명이 일부 브라우저에서 깨지는 것을 피하려고 영문(`generation-trend-report_YYYYMMDD`)으로 했습니다.
