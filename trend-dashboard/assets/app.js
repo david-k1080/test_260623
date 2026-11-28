@@ -114,8 +114,11 @@
   function copy(text, okMsg) {
     function fb() {
       var ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); toast(okMsg); } catch (e) { window.prompt('복사해서 사용하세요', text); }
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       ta.remove();
+      if (ok) toast(okMsg);
+      else { try { window.prompt('자동 복사가 막혀 있습니다. 아래 내용을 직접 복사하세요 (Ctrl+C)', text); } catch (e) { toast('복사가 막혀 있습니다. 주소창의 주소를 직접 복사하세요'); } }
     }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fb);
     else fb();
@@ -393,7 +396,7 @@
   function runExport(btn, fn, name) {
     if (!fn) { toast(name + ' 생성 모듈을 불러오지 못했습니다'); return; }
     var old = btn.textContent; btn.disabled = true; btn.textContent = name + ' 생성 중…';
-    Promise.resolve().then(function () { return fn(); }).then(function () { toast(name + ' 파일을 내려받았습니다'); },
+    Promise.resolve().then(function () { return fn(); }).then(function () { toast(name + ' 파일을 만들었습니다. 내려받기가 시작되지 않으면 이 화면을 새 탭에서 열어 다시 시도하세요'); },
       function (err) { console.error(err); toast(name + ' 생성 실패: ' + (err && err.message || err)); }).then(function () { btn.disabled = false; btn.textContent = old; });
   }
 
