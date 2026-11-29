@@ -5,6 +5,9 @@
 ```
 SKILL.md                       스킬 진입점 (절차, 형태 매핑, 검증 상태)
 references/
+  philosophy.md                상위 규칙: 복제 금지·승화, 철학 슬롯, 업그레이드 확장 지점  ← 먼저 읽기
+  inspiration-log.md           영감 기록부(BIX5·Pinterest·Dribbble): 원리·결정·구현 위치
+  bix5-benchmark.md            BIX5 SDK 기능 목록과 반영 판단
   polish-checklist.md          시각적 완성도 디테일 규칙 (이 스킬의 차별화 핵심)
   pantone-and-soft.md          팬톤 테마(분위기 색 vs 데이터 색)와 소프트 곡선·타원 디자인
   ss27-colors.md              Pantone SS27 10+5색: 코드·hex와 검증 수준(검색 기반)

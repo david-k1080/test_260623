@@ -5,6 +5,8 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 
 # dataviz-marketing
 
+> **상위 규칙 (먼저 읽을 것): `references/philosophy.md`** — 영감은 학습하되 **복제하지 않고**, 사용자의 철학을 거쳐 독자 구현으로 승화한다. 사용자가 원하는 방향으로 언제든 업그레이드할 수 있는 구조를 유지한다. 새 차트·디자인·기능을 만들기 전에 철학 슬롯과 충돌하는지 확인하고, 영감을 흡수했다면 `references/inspiration-log.md`에 원리·결정·구현 위치를 기록한다. 철학이 확정되지 않은 부분은 사용자에게 먼저 묻는다.
+
 `dataviz` 스킬(형태 → 색 역할 → **검증** → 마크 규격 → 호버 → 접근성)을 **먼저** 따른다. 이 스킬은 그 위에 세 가지를 얹는다.
 
 1. **출력 타깃 분기**: 같은 데이터를 HTML 장표 / PPT / 엑셀 중 어디에 넣느냐에 따라 구현이 갈린다 → `references/cookbook.md`
@@ -51,6 +53,7 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 | `showcase/pptx/<테마>[-dark][-soft].pptx` 7장 | ✅ cloud(라이트/다크) 등 일부 LibreOffice 렌더 확인, 나머지는 같은 코드로 생성만 | PowerPoint 렌더는 미확인 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
 | `showcase/xlsx/<테마>.xlsx` 7시트 (라이트만) | ✅ cloud 렌더 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
 | `references/external-libs.md` 스니펫 | ⚠️ 미실행 | 버전 고정 후 실행 검증 필요 |
+| `references/inspiration-log.md` (Pinterest 25핀, BIX5) | ✅ 관찰·원리화 | Pinterest는 54핀 중 25핀만 확인, Dribbble은 봇 확인으로 미분석 |
 
 ## 폰트
 
