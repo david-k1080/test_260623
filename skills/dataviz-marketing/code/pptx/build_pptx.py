@@ -1,9 +1,9 @@
-"""마케팅 차트 7종 → PPTX (네이티브 차트 우선, 불가능한 형태는 '편집 가능한 도형'으로).
+"""차트 스펙(resolved) → PPTX (네이티브 차트 우선, 불가능한 형태는 '편집 가능한 도형'으로). 스펙 한 개가 HTML·PPT·엑셀을 모두 구동한다.
  - 라인/랭킹바/도넛: PowerPoint 네이티브 차트 (데이터 편집 가능)
  - 히트맵/트리맵/트리/지도: 도형 (텍스트·색 편집 가능, 데이터 연동은 없음)
-실행: python3 build_pptx.py [테마id] [dark] [soft]  →  ../../showcase/pptx/<테마id>[-dark][-soft].pptx  (기본: cloud, 라이트, 크리스프)
+실행: python3 build_pptx.py [테마id] [dark] [soft] [--spec 해석된스펙.json] [--out 출력.pptx]  →  ../../showcase/pptx/<테마id>[-dark][-soft].pptx  (기본: cloud, 라이트, 크리스프)
 """
-import sys, pathlib, copy
+import sys, pathlib, copy, math
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from lxml import etree
 from pptx import Presentation
@@ -16,11 +16,14 @@ from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.oxml.ns import qn
 import tokens as T
 
-THEME = sys.argv[1] if len(sys.argv) > 1 else 'cloud'
-DARK = 'dark' in sys.argv[2:]                     # 다크는 선택 (기본 라이트)
-SOFT = 'soft' in sys.argv[2:]                     # 소프트(곡선·글로우)는 선택 (기본 크리스프)
+_argv = list(sys.argv[1:])
+def _opt(name):
+    if name in _argv: i = _argv.index(name); v = _argv[i + 1]; del _argv[i:i + 2]; return v
+SPEC_PATH, OUT_PATH = _opt("--spec"), _opt("--out")
+DARK = "dark" in _argv; SOFT = "soft" in _argv                # 다크·소프트는 선택 (기본 라이트·크리스프)
+THEME = next((a for a in _argv if a not in ("dark", "soft")), "cloud")
 T.use_theme(THEME, dark=DARK)
-D, GEO = T.load()
+SPEC = T.load_spec(SPEC_PATH)
 C = T.LIGHT
 RGB = lambda h: RGBColor.from_string(h.lstrip("#").upper())
 SW, SH = 13.333, 7.5
@@ -93,9 +96,13 @@ def frame(eyebrow, title, sub, n):
     tbox(sl, .67, 1.0, 12, .85, title, 26 if len(title) <= 40 else 23, True, C["ink"], name="title")        # 긴 제목은 한 줄에 맞게 축소
     tbox(sl, .67, 1.86, 12, .3, sub, 14, False, C["ink2"], name="subtitle")
     ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(.67), Inches(6.95), Inches(SW - .67), Inches(6.95)); ln.line.color.rgb = RGB(C["grid"]); ln.line.width = Pt(.75)
-    tbox(sl, .67, 7.03, 9, .25, "출처: 샘플 데이터 (가상)", 10, False, C["ink2"], name="source")
+    tbox(sl, .67, 7.03, 9, .25, SPEC["meta"].get("source", ""), 10, False, C["ink2"], name="source")
     tbox(sl, SW - 1.67, 7.03, 1, .25, str(n), 10, False, C["ink2"], PP_ALIGN.RIGHT, name="page")
     return sl
+
+
+def frame_for(spec, n):
+    return frame(spec.get("eyebrow", ""), spec["title"], spec.get("sub", ""), n)
 
 
 def plot_layout(chart, x, y, w, h):
@@ -125,40 +132,47 @@ def hairline(axis, color):
 
 
 # ---------- 1. 시계열 (네이티브 라인) ----------
-def s_line(n):
-    sl = frame("01  시계열 분석", "7월 여름 캠페인을 기점으로 매출이 전년 대비 격차를 벌렸다 — 11월 현재 +36%", "월별 매출 (억 원), 2026 vs 2025", n)
-    m = len(D["months"]); PX, PY, PW, PH = .06, .12, .84, .76
+def s_line(spec, n):
+    d, o = spec["data"], spec.get("options", {}); S = d["series"]; unit = o.get("unit", "")
+    sl = frame_for(spec, n)
+    m = len(d["x"]); PX, PY, PW, PH = .06, .12, .84, .76
     gx, gy, gw, gh = CX + CW * PX, CY + CH * PY, CW * PW, CH * PH
-    b = D["campaign"]                                                      # 캠페인 구간 음영 (차트 뒤)
-    rect(sl, gx + gw * b["from"] / m, gy, gw * (b["to"] - b["from"] + 1) / m, gh, C["ink"], radius=.06, name="campaign_band").fill.fore_color.brightness = 0
-    band = sl.shapes[-1]; sf = band.fill._xPr.find(qn("a:solidFill"))[0]; etree.SubElement(sf, qn("a:alpha")).set("val", "5000")
-    tbox(sl, gx + gw * b["from"] / m + .1, gy + .08, 2, .25, b["label"], 11, True, C["ink2"])
-    cd = CategoryChartData(); cd.categories = D["months"]
-    cd.add_series("2026", D["revenue"]["2026"]); cd.add_series("2025", D["revenue"]["2025"])
-    gf = sl.shapes.add_chart(XL_CHART_TYPE.LINE, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = "chart_revenue"
+    b = o.get("band")                                                      # 구간 음영 (차트 뒤)
+    if b:
+        rect(sl, gx + gw * b["from"] / m, gy, gw * (b["to"] - b["from"] + 1) / m, gh, C["ink"], radius=.06, name="band")
+        sf = sl.shapes[-1].fill._xPr.find(qn("a:solidFill"))[0]; etree.SubElement(sf, qn("a:alpha")).set("val", "5000")
+        tbox(sl, gx + gw * b["from"] / m + .1, gy + .08, 2, .25, b["label"], 11, True, C["ink2"])
+    cd = CategoryChartData(); cd.categories = d["x"]
+    for s_ in S: cd.add_series(s_["name"], s_["values"])
+    gf = sl.shapes.add_chart(XL_CHART_TYPE.LINE, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch); plot_layout(ch, PX, PY, PW, PH)
     ch.has_legend = True; ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(12)
     va, ca = ch.value_axis, ch.category_axis
-    va.minimum_scale, va.maximum_scale, va.major_unit = 20, 100, 20
+    allv = [v for s_ in S for v in s_["values"]]; lo_, hi_, st_ = T.nice_ticks(min(allv) * .8, max(allv) * 1.05)
+    va.minimum_scale, va.maximum_scale, va.major_unit = lo_, hi_, st_
     va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.major_gridlines.format.line.width = Pt(.75); va.format.line.fill.background()
     va.major_tick_mark = XL_TICK_MARK.NONE; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"])
-    for s, col, w in ((ch.plots[0].series[0], C["s"][0], 2.75), (ch.plots[0].series[1], C["mute"], 2)):
+    for k_, (s, src_) in enumerate(zip(ch.plots[0].series, S)):
+        col, w = (C["mute"], 2) if src_.get("muted") else (C["s"][k_], 2.75)
         s.smooth = False; s.format.line.color.rgb = RGB(col); s.format.line.width = Pt(w); s.marker.style = XL_MARKER_STYLE.NONE
         last = s.points[m - 1]; last.marker.style = XL_MARKER_STYLE.CIRCLE; last.marker.size = 9
         last.marker.format.fill.solid(); last.marker.format.fill.fore_color.rgb = RGB(col); last.marker.format.line.color.rgb = RGB(C["surface"]); last.marker.format.line.width = Pt(2)
-        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[-1]:.0f}억"
-        r = tf.paragraphs[0].runs[0]; style_run(r, 15, True, C["ink"] if col == C["s"][0] else C["ink2"])
-    px = gx + gw * (m - .5) / m                                              # 콜아웃 알약
-    pill = rect(sl, px - .8, CY - .02, 1.6, .3, C["ink"], radius=.15, name="callout")
-    tf = pill.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = "전년 대비 +36%"; style_run(r, 12, True, C["surface"])
+        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[-1]:.0f}{unit}"
+        r = tf.paragraphs[0].runs[0]; style_run(r, 15, True, C["ink2"] if src_.get("muted") else C["ink"])
+    note = o.get("note")
+    if note:                                                                 # 콜아웃 알약
+        px = gx + gw * (note["i"] + .5) / m; pw = .4 + .1 * len(note["text"])
+        pill = rect(sl, px - pw / 2, CY - .02, pw, .3, C["ink"], radius=.15, name="callout")
+        tf = pill.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = note["text"]; style_run(r, 12, True, C["surface"])
     return sl
 
 
 # ---------- 2. 교차분석 히트맵 (도형) ----------
-def s_heat(n):
-    sl = frame("02  교차분석", "전환은 20대 × SNS에서 가장 높고, 연령이 오를수록 오프라인으로 무게가 옮겨 간다", "연령대 × 채널 구매 전환율 (%)", n)
-    X = D["crosstab"]; rows, cols, v = X["rows"], X["cols"], X["values"]; R, Cn = len(rows), len(cols)
+def s_heat(spec, n):
+    o = spec.get("options", {}); u, dg = o.get("unit", ""), o.get("digits", 1); fm = lambda x: f"{x:.{dg}f}{u}"
+    sl = frame_for(spec, n)
+    X = spec["data"]; rows, cols, v = X["rows"], X["cols"], X["values"]; R, Cn = len(rows), len(cols)
     flat = [a for r in v for a in r]; mn, mx = min(flat), max(flat)
     lx, tx, ty, tot = CX + .9, CY + .15, CY + .55, .95; cw = (CW - .9 - tot - .15) / Cn; ch_ = (CH - .55 - .85) / R
     best = max(((i, j) for i in range(R) for j in range(Cn)), key=lambda t: v[t[0]][t[1]])
@@ -171,52 +185,53 @@ def s_heat(n):
             sp = rect(sl, lx + j * cw + .02, ty + i * ch_ + .02, cw - .04, ch_ - .04, fill, radius=(.16 if SOFT else .04), name=f"cell_{r}_{cols[j]}")
             if (i, j) == best: sp.line.color.rgb = RGB(T.ink_on(fill)); sp.line.width = Pt(2)
             tf = sp.text_frame; tf.vertical_anchor = MSO_ANCHOR.MIDDLE; p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
-            rr = p.add_run(); rr.text = f"{val:.1f}%"; style_run(rr, 18, True, T.ink_on(fill))
-        tbox(sl, lx + Cn * cw + .15, ty + i * ch_, tot, ch_, f"{sum(v[i]) / Cn:.1f}%", 15, False, C["ink2"], PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
+            rr = p.add_run(); rr.text = fm(val); style_run(rr, 18, True, T.ink_on(fill))
+        tbox(sl, lx + Cn * cw + .15, ty + i * ch_, tot, ch_, fm(sum(v[i]) / Cn), 15, False, C["ink2"], PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
     yb = ty + R * ch_ + .12
     ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(lx), Inches(yb - .06), Inches(CX + CW), Inches(yb - .06)); ln.line.color.rgb = RGB(C["grid"]); ln.line.width = Pt(.75)
     tbox(sl, CX, yb, .75, .3, "평균", 13, True, C["ink2"], PP_ALIGN.RIGHT)
-    for j in range(Cn): tbox(sl, lx + j * cw, yb, cw, .3, f"{sum(v[i][j] for i in range(R)) / R:.1f}%", 15, False, C["ink2"], PP_ALIGN.CENTER)
-    tbox(sl, lx + Cn * cw + .15, yb, tot, .3, f"{sum(flat) / len(flat):.1f}%", 15, True, C["ink"], PP_ALIGN.CENTER)
+    for j in range(Cn): tbox(sl, lx + j * cw, yb, cw, .3, fm(sum(v[i][j] for i in range(R)) / R), 15, False, C["ink2"], PP_ALIGN.CENTER)
+    tbox(sl, lx + Cn * cw + .15, yb, tot, .3, fm(sum(flat) / len(flat)), 15, True, C["ink"], PP_ALIGN.CENTER)
     gl = lx; gyy = CY + CH - .15                                                # 스케일 범례
-    tbox(sl, gl, gyy - .02, .5, .22, f"{mn:.1f}%", 11, False, C["ink2"])
+    tbox(sl, gl, gyy - .02, .5, .22, fm(mn), 11, False, C["ink2"])
     for k in range(20): rect(sl, gl + .55 + k * .09, gyy + .02, .09, .09, T.seq_color(k / 19), name="legend")
-    tbox(sl, gl + .55 + 20 * .09 + .08, gyy - .02, .5, .22, f"{mx:.1f}%", 11, False, C["ink2"])
+    tbox(sl, gl + .55 + 20 * .09 + .08, gyy - .02, .5, .22, fm(mx), 11, False, C["ink2"])
     tbox(sl, gl + 3.6, gyy - .02, 3, .22, "※ 테두리 = 최고 셀", 11, False, C["ink2"])
 
 
 # ---------- 3. 효율 비교 (네이티브 막대) ----------
-def s_bar(n):
-    avg = sum(r[1] for r in D["roas"]) / len(D["roas"])
-    sl = frame("03  효율 비교", "검색·커머스가 평균의 1.5배 이상 효율 — 하위 3개 채널은 예산 재배분 후보", "채널별 ROAS (광고비 1원당 매출, 배)", n)
-    items = sorted(D["roas"], key=lambda r: -r[1])
-    cd = CategoryChartData(); cd.categories = [r[0] for r in items]; cd.add_series("ROAS", [r[1] for r in items])
-    gf = sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(CX), Inches(CY + .2), Inches(CW), Inches(CH - .2), cd); ch = gf.chart; gf.name = "chart_roas"
+def s_bar(spec, n):
+    o = spec.get("options", {}); u, dg, hl_n, met, ref = o.get("unit", ""), o.get("digits", 1), o.get("highlight", 1), o.get("metric", "값"), o.get("ref")
+    sl = frame_for(spec, n)
+    items = sorted(spec["data"]["items"], key=lambda r: -r[1]); axmax = math.ceil(items[0][1] * 1.15)
+    cd = CategoryChartData(); cd.categories = [r[0] for r in items]; cd.add_series(met, [r[1] for r in items])
+    gf = sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(CX), Inches(CY + .2), Inches(CW), Inches(CH - .2), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch, 14); ch.has_legend = False
     PX, PY, PW, PH = .08, .02, .84, .96; plot_layout(ch, PX, PY, PW, PH)
     pl = ch.plots[0]; pl.gap_width = 90; pl.vary_by_categories = False
     ca, va = ch.category_axis, ch.value_axis
     ca.reverse_order = True; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"]); ca.tick_labels.font.size = Pt(14); ca.tick_labels.font.color.rgb = RGB(C["ink2"])
-    va.visible = False; va.has_major_gridlines = False; va.minimum_scale = 0; va.maximum_scale = 6
+    va.visible = False; va.has_major_gridlines = False; va.minimum_scale = 0; va.maximum_scale = axmax
     s = pl.series[0]
     for i in range(len(items)):
-        pt = s.points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][0] if i < 2 else C["mute"])
-    pl.has_data_labels = True; dls = pl.data_labels; dls.number_format = '0.0"x"'; dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
+        pt = s.points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][0] if i < hl_n else C["mute"])
+    pl.has_data_labels = True; dls = pl.data_labels; dls.number_format = f'0.{"0" * dg}"{u}"'; dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
     dls.font.size = Pt(14); dls.font.bold = True; dls.font.color.rgb = RGB(C["ink"]); dls.font.name = T.FONT
-    gx, gw = CX + CW * PX, CW * PW; rx = gx + gw * avg / 6                      # 평균 기준선
-    ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(rx), Inches(CY + .2 + (CH - .2) * PY), Inches(rx), Inches(CY + .2 + (CH - .2) * (PY + PH))); ln.line.color.rgb = RGB(C["ink2"]); ln.line.width = Pt(1); ln.name = "avg_line"
-    tbox(sl, rx - .8, CY - .02, 1.6, .22, f"평균 {avg:.1f}x", 12, True, C["ink2"], PP_ALIGN.CENTER)
+    if ref:                                                                     # 기준선(평균 등)
+        gx, gw = CX + CW * PX, CW * PW; rx = gx + gw * ref["value"] / axmax
+        ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(rx), Inches(CY + .2 + (CH - .2) * PY), Inches(rx), Inches(CY + .2 + (CH - .2) * (PY + PH))); ln.line.color.rgb = RGB(C["ink2"]); ln.line.width = Pt(1); ln.name = "ref_line"
+        tbox(sl, rx - .8, CY - .02, 1.6, .22, ref["label"], 12, True, C["ink2"], PP_ALIGN.CENTER)
 
 
 # ---------- 3b. 퍼널 (도형: 막대 + 리본 + 전환 칩) ----------
-def s_funnel(n):
-    F = D["funnel"]; st = F["stages"]; k = len(st); v0 = st[0][1]
-    sl = frame("03b  퍼널 전환", "가장 큰 이탈은 장바구니 이후 — 담은 10명 중 7명이 구매하지 않았다 (이탈 71.8%)", "단계별 사용자 수 (명), 클릭 이후 · 막대 너비 = 사용자 수", n)
+def s_funnel(spec, n):
+    o = spec.get("options", {}); unit = o.get("unit", ""); st = spec["data"]["stages"]; k = len(st); v0 = st[0][1]
+    sl = frame_for(spec, n)
     colL, colR = 2.3, 2.9; cx = CX + colL + (CW - colL - colR) / 2; fullW = CW - colL - colR - .1; top = CY + .3; pitch = (CH - .35) / k; th = .26
-    conv = [None] + [st[i][1] / st[i - 1][1] for i in range(1, k)]; worst = min(range(2, k), key=lambda i: conv[i]) if k > 2 else 1
+    conv = [None] + [st[i][1] / st[i - 1][1] for i in range(1, k)]; worst = spec["derived"]["worst_index"]                 # 최저 전환 단계는 스펙 해석기가 한 번만 계산한다
     col = lambda i: T.seq_color(.3 + .65 * (i / (k - 1)))
     yT = lambda i: top + i * pitch + (pitch - th) / 2; wOf = lambda i: max(.1, fullW * st[i][1] / v0)
-    tbox(sl, CX, CY, 6, .25, F["lead"], 12, False, C["ink2"], name="lead")
+    if o.get("lead"): tbox(sl, CX, CY, 6, .25, o["lead"], 12, False, C["ink2"], name="lead")
     tbox(sl, CX + CW - colR + .15, CY, 2.7, .25, "전 단계 대비 전환", 11, False, C["ink2"], name="chip_header")
     for i in range(k - 1):                                                                       # 리본: 막대 뒤
         ya, yb = yT(i) + th, yT(i + 1); L1, R1, L2, R2 = cx - wOf(i) / 2, cx + wOf(i) / 2, cx - wOf(i + 1) / 2, cx + wOf(i + 1) / 2
@@ -230,7 +245,7 @@ def s_funnel(n):
         tf = chipc.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
         pp = tf.paragraphs[0]; pp.alignment = PP_ALIGN.CENTER; rr = pp.add_run(); rr.text = str(i + 1); style_run(rr, 11, True, T.ink_on(col(i)))
         tbox(sl, CX + .38, yc - .27, 1.9, .26, name, 14, True, C["ink"], name=f"stage_{name}")
-        tbox(sl, CX + .38, yc - .02, 1.9, .26, f"{v:,}{F['unit']}", 14, True, C["ink"], name=f"count_{name}")
+        tbox(sl, CX + .38, yc - .02, 1.9, .26, f"{v:,}{unit}", 14, True, C["ink"], name=f"count_{name}")
         if i:
             ym = (yT(i - 1) + th + yT(i)) / 2; isW = i == worst; txt = f"{conv[i] * 100:.1f}%"; cw = .22 + .1 * len(txt); chipX = CX + CW - colR + .15
             edge = cx + (wOf(i - 1) + wOf(i)) / 4 + .06
@@ -243,39 +258,41 @@ def s_funnel(n):
 
 
 # ---------- 4. 도넛 (네이티브) ----------
-def s_donut(n):
-    sl = frame("04  구성 비율", "예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다", "2026 매체군별 집행 예산 (억 원, 합계 100억)", n)
-    cd = CategoryChartData(); cd.categories = [r[0] for r in D["budget"]]; cd.add_series("예산", [r[1] for r in D["budget"]])
-    size = 4.5; gf = sl.shapes.add_chart(XL_CHART_TYPE.DOUGHNUT, Inches(CX + .1), Inches(CY + .1), Inches(size), Inches(size), cd); ch = gf.chart; gf.name = "chart_budget"
+def s_donut(spec, n):
+    o = spec.get("options", {}); unit = o.get("unit", ""); it = spec["data"]["items"]; tot = sum(r[1] for r in it); cen = o.get("center", {"label": "합계", "value": f"{tot}{unit}"})
+    sl = frame_for(spec, n)
+    cd = CategoryChartData(); cd.categories = [r[0] for r in it]; cd.add_series("값", [r[1] for r in it])
+    size = 4.5; gf = sl.shapes.add_chart(XL_CHART_TYPE.DOUGHNUT, Inches(CX + .1), Inches(CY + .1), Inches(size), Inches(size), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch); ch.has_legend = False; plot_layout(ch, .03, .03, .94, .94)
     pl = ch.plots[0]; pl.vary_by_categories = True
     dn = pl._element; hs = dn.find(qn("c:holeSize"))
     if hs is None: hs = etree.SubElement(dn, qn("c:holeSize"))
     hs.set("val", "74")
-    for i in range(len(D["budget"])):
+    for i in range(len(it)):
         pt = pl.series[0].points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][i]); pt.format.line.color.rgb = RGB(C["surface"]); pt.format.line.width = Pt(2.5)
     cxm = CX + .1 + size / 2
-    tbox(sl, cxm - 1.2, CY + .1 + size / 2 - .55, 2.4, .3, "총 집행", 14, False, C["ink2"], PP_ALIGN.CENTER)
-    tbox(sl, cxm - 1.5, CY + .1 + size / 2 - .28, 3, .8, "100억", 44, True, C["ink"], PP_ALIGN.CENTER)
+    tbox(sl, cxm - 1.2, CY + .1 + size / 2 - .55, 2.4, .3, cen["label"], 14, False, C["ink2"], PP_ALIGN.CENTER)
+    tbox(sl, cxm - 1.5, CY + .1 + size / 2 - .28, 3, .8, cen["value"], 44, True, C["ink"], PP_ALIGN.CENTER)
     lx, ly = 7.2, CY + .75
-    for i, (name, v) in enumerate(D["budget"]):
+    for i, (name, v) in enumerate(it):
         y = ly + i * .72
         rect(sl, lx, y + .06, .17, .17, C["s"][i], radius=.04, name=f"swatch_{name}")
-        tbox(sl, lx + .35, y, 2.6, .3, name, 15, False, C["ink"]); tbox(sl, lx + 3.0, y, 1.0, .3, f"{v}억", 15, True, C["ink"], PP_ALIGN.RIGHT); tbox(sl, lx + 4.1, y, .8, .3, f"{v}%", 14, False, C["ink2"], PP_ALIGN.RIGHT)
+        tbox(sl, lx + .35, y, 2.6, .3, name, 15, False, C["ink"]); tbox(sl, lx + 3.0, y, 1.0, .3, f"{v}{unit}", 15, True, C["ink"], PP_ALIGN.RIGHT); tbox(sl, lx + 4.1, y, .8, .3, f"{v / tot * 100:.0f}%", 14, False, C["ink2"], PP_ALIGN.RIGHT)
         ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(lx), Inches(y + .5), Inches(lx + 4.9), Inches(y + .5)); ln.line.color.rgb = RGB(C["grid"]); ln.line.width = Pt(.75)
 
 
 # ---------- 5. 트리맵 (도형) ----------
-def s_treemap(n):
-    sl = frame("05  트리맵", "유튜브 한 매체가 전체의 20% — 상위 3개 매체가 절반에 육박한다 (46%)", "매체군 › 매체별 집행 예산 (억 원)", n)
-    gs = [dict(g=g, k=k, v=sum(c[1] for c in g["children"])) for k, g in enumerate(D["treemap"])]; gs.sort(key=lambda a: -a["v"]); grand = sum(g["v"] for g in gs)
+def s_treemap(spec, n):
+    u = spec.get("options", {}).get("unit", "")
+    sl = frame_for(spec, n)
+    gs = [dict(g=g, k=k, v=sum(c[1] for c in g["children"])) for k, g in enumerate(spec["data"]["groups"])]; gs.sort(key=lambda a: -a["v"]); grand = sum(g["v"] for g in gs)
     W_, H_ = CW, CH - .1; G = .1; HEAD = .34
     for g in T.squarify(gs, 0, 0, W_, H_):
         gx = g["x"] + (G / 2 if g["x"] > 0 else 0); gy = g["y"] + (G / 2 if g["y"] > 0 else 0)
         gw = g["w"] - (G / 2 if g["x"] > 0 else 0) - (G / 2 if g["x"] + g["w"] < W_ - .01 else 0); gh = g["h"] - (G / 2 if g["y"] > 0 else 0) - (G / 2 if g["y"] + g["h"] < H_ - .01 else 0)
         col = C["s"][g["k"]]
         rect(sl, CX + gx, CY + gy + .06, .13, .13, col, radius=.03); tbox(sl, CX + gx + .22, CY + gy, 3, .28, g["g"]["name"], 14, True, C["ink"])
-        tbox(sl, CX + gx + gw - 2, CY + gy, 2, .28, f'{g["v"]}억 · {g["v"] / grand * 100:.0f}%', 12, False, C["ink2"], PP_ALIGN.RIGHT)
+        tbox(sl, CX + gx + gw - 2, CY + gy, 2, .28, f'{g["v"]}{u} · {g["v"] / grand * 100:.0f}%', 12, False, C["ink2"], PP_ALIGN.RIGHT)
         kids = T.squarify([dict(n=c[0], v=c[1]) for c in sorted(g["g"]["children"], key=lambda c: -c[1])], gx, gy + HEAD, gw, gh - HEAD)
         for k in kids:
             x, y, w, h = CX + k["x"] + .015, CY + k["y"] + .015, k["w"] - .03, k["h"] - .03
@@ -283,14 +300,14 @@ def s_treemap(n):
             tf = sp.text_frame; tf.word_wrap = True; tf.margin_left = tf.margin_right = Inches(.1); tf.margin_top = Inches(.08); tf.vertical_anchor = MSO_ANCHOR.TOP
             fg = T.ink_on(col); big = w >= .9 and h >= .62
             p = tf.paragraphs[0]; p.alignment = PP_ALIGN.LEFT; r = p.add_run(); r.text = k["n"]; style_run(r, 14 if big else 12, True, fg)
-            if big: p2 = tf.add_paragraph(); r2 = p2.add_run(); r2.text = f'{k["v"]}억'; style_run(r2, 13, False, fg)
+            if big: p2 = tf.add_paragraph(); r2 = p2.add_run(); r2.text = f'{k["v"]}{u}'; style_run(r2, 13, False, fg)
             elif h < .4 or w < .6: sp.text_frame.text = ""     # 안 맞으면 비움 (이름은 개체 이름에 보존)
 
 
 # ---------- 6. KPI 트리 (도형 + 곡선 커넥터) ----------
-def s_tree(n):
-    sl = frame("06  KPI 드라이버 트리", "매출 95억의 가장 큰 레버는 유료 검색 유입 — 방문자 축이 성장을 이끈다", "매출 = 방문자 × 구매전환율 × 객단가", n)
-    root = copy.deepcopy(D["tree"]); leaves = []
+def s_tree(spec, n):
+    sl = frame_for(spec, n)
+    root = copy.deepcopy(spec["data"]["tree"]); leaves = []
     def walk(nd, d):
         nd["d"] = d
         if "children" not in nd: leaves.append(nd)
@@ -320,15 +337,15 @@ def s_tree(n):
 
 
 # ---------- 7. 지도 (프리폼 도형) ----------
-def s_map(n):
-    sl = frame("07  지역 분석", "브랜드 인지도는 수도권이 앞서고 전남·전북·제주가 가장 낮다", "시도별 브랜드 인지도 (%)", n)
-    import math
+def s_map(spec, n):
+    o = spec.get("options", {}); u, met = o.get("unit", ""), o.get("metric", "값")
+    sl = frame_for(spec, n); GEO = T.load_geo(spec["geo"])
     rings = lambda f: [f["coords"]] if f["type"] == "Polygon" else f["coords"]
     pts = [p for f in GEO for poly in rings(f) for p in poly[0]]
     lo = (min(p[0] for p in pts), min(p[1] for p in pts)); hi = (max(p[0] for p in pts), max(p[1] for p in pts)); k = math.cos(math.radians(36))
     sc = min(5.2 / ((hi[0] - lo[0]) * k), (CH - .1) / (hi[1] - lo[1])); ox = CX + .3; oy = CY
     P = lambda x, y: (ox + (x - lo[0]) * k * sc, oy + (hi[1] - y) * sc)
-    vals = D["map"]; mn, mx = min(vals.values()), max(vals.values()); order = sorted(vals.items(), key=lambda a: -a[1])
+    vals = spec["data"]["values"]; mn, mx = min(vals.values()), max(vals.values()); order = sorted(vals.items(), key=lambda a: -a[1])
     for f in GEO:
         v = vals[f["name"]]; fill = T.seq_color((v - mn) / (mx - mn)); fb = None
         for poly in rings(f):
@@ -338,16 +355,23 @@ def s_map(n):
             else: fb.move_to(Inches(ring[0][0]), Inches(ring[0][1]))
             fb.add_line_segments([(Inches(a), Inches(b)) for a, b in ring[1:]], close=True)
         sp = fb.convert_to_shape(); sp.name = f'map_{f["name"]}'; sp.fill.solid(); sp.fill.fore_color.rgb = RGB(fill); sp.line.color.rgb = RGB(C["surface"]); sp.line.width = Pt(1); sp.shadow.inherit = False
-    lx = CX + 6.1; tbox(sl, lx, CY, 3, .22, "인지도 순위", 11, False, C["ink2"]); rh = min(.27, (CH - .35) / 17)
+    lx = CX + 6.1; tbox(sl, lx, CY, 3, .22, f"{met} 순위", 11, False, C["ink2"]); rh = min(.27, (CH - .35) / 17)
     for i, (nm, v) in enumerate(order):
         y = CY + .3 + i * rh; fill = T.seq_color((v - mn) / (mx - mn)); bw = (5.9 - 1.5) * v / mx
         tbox(sl, lx, y, .3, rh, str(i + 1), 11, False, C["ink2"], anchor=MSO_ANCHOR.MIDDLE); tbox(sl, lx + .3, y, .7, rh, nm, 13, i < 3, C["ink"] if i < 3 else C["ink2"], anchor=MSO_ANCHOR.MIDDLE)
-        rect(sl, lx + 1.1, y + rh / 2 - .045, bw, .09, fill, radius=.045, name=f"bar_{nm}"); tbox(sl, lx + 1.1 + bw + .08, y, .6, rh, f"{v}%", 12, True, C["ink"] if i < 3 else C["ink2"], anchor=MSO_ANCHOR.MIDDLE)
+        rect(sl, lx + 1.1, y + rh / 2 - .045, bw, .09, fill, radius=.045, name=f"bar_{nm}"); tbox(sl, lx + 1.1 + bw + .08, y, .6, rh, f"{v}{u}", 12, True, C["ink"] if i < 3 else C["ink2"], anchor=MSO_ANCHOR.MIDDLE)
 
+
+# ---------- 등록: 새 차트 유형은 s_<type>(spec, n)을 만들어 여기에 추가 ----------
+RENDERERS = {"line": s_line, "heatmap": s_heat, "bars": s_bar, "funnel": s_funnel, "donut": s_donut, "treemap": s_treemap, "tree": s_tree, "map": s_map, "bubbles": None}
 
 if __name__ == "__main__":
-    for i, f in enumerate((s_line, s_heat, s_bar, s_funnel, s_donut, s_treemap, s_tree, s_map), 1): f(i)
-    out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "pptx" / f"{THEME}{'-dark' if DARK else ''}{'-soft' if SOFT else ''}.pptx"; out.parent.mkdir(exist_ok=True)
+    k_ = 0
+    for spec in SPEC["charts"]:
+        fn = RENDERERS.get(spec["type"])
+        if fn is None: print(f"[skip] {spec['id']} ({spec['type']}): pptx 미지원 형태"); continue
+        k_ += 1; fn(spec, k_)
+    out = pathlib.Path(OUT_PATH) if OUT_PATH else pathlib.Path(__file__).resolve().parents[2] / "showcase" / "pptx" / f"{THEME}{'-dark' if DARK else ''}{'-soft' if SOFT else ''}.pptx"; out.parent.mkdir(parents=True, exist_ok=True)
     for sl in prs.slides:                                   # 커넥터에 테마 그림자가 붙는 것을 제거
         for sh in sl.shapes:
             if sh._element.tag.endswith("}sp") and sh._element.find(qn("p:style")) is not None:

@@ -1,7 +1,7 @@
 # 코드 쿡북 — 목적 × 출력 타깃
 
 모든 코드는 `code/` 아래에 있고, 같은 샘플 데이터(`code/data/sample.json`)로 세 타깃을 동시에 만든다.
-빌드: `python3 code/build_all.py` (전체) 또는 `build_html.py` · `build_pptx.py <테마>` · `build_xlsx.py <테마>` (출력은 `showcase/`). 테마·소프트 스타일은 `pantone-and-soft.md`
+빌드: `python3 code/build_all.py [--spec 내스펙.json]` (전체) 또는 `spec/resolve.py` → `build_html.py` · `build_pptx.py <테마>` · `build_xlsx.py <테마>` (출력은 `showcase/`). 데이터·문구는 스펙(`spec.md`)에서만 바꾼다. 테마·소프트 스타일은 `pantone-and-soft.md`
 
 ## 1. 목적 × 타깃 매트릭스
 

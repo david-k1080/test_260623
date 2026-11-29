@@ -1,15 +1,15 @@
-"""모든 테마 × 타깃 빌드. python3 build_all.py
- - HTML: 단일 파일(상단에서 테마·스타일·라이트/다크 전환)
- - PPTX: 테마별 기본(라이트·크리스프) + dark + soft 변형
- - XLSX: 테마별 라이트 (다크 시트 배경은 미지원)"""
+"""모든 테마 × 타깃 빌드. python3 build_all.py [--spec 내스펙.json]
+ 순서: 테마 생성·검증 → 스펙 해석(검증·파생 지표·주장 검증) → HTML → PPTX(라이트·다크·소프트) · XLSX
+ --spec: 직접 쓴 스펙(spec/charts.json과 같은 형식)을 사용. 주장 검증에 실패하면 빌드가 멈춘다."""
 import subprocess, sys, pathlib, json
-root = pathlib.Path(__file__).parent
+root = pathlib.Path(__file__).parent; args = sys.argv[1:]
+src = args[args.index("--spec") + 1] if "--spec" in args else str(root / "spec" / "charts.json")
+run = lambda *a, **k: subprocess.run([sys.executable, *map(str, a)], check=True, **k)
+run(root / "design" / "make_themes.py", stdout=subprocess.DEVNULL)
 ids = ["classic"] + [t["id"] for t in json.loads((root / "data" / "themes.json").read_text(encoding="utf8"))]
-subprocess.run([sys.executable, str(root / "design" / "make_themes.py")], check=True, stdout=subprocess.DEVNULL)
-ids = ["classic"] + [t["id"] for t in json.loads((root / "data" / "themes.json").read_text(encoding="utf8"))]
-subprocess.run([sys.executable, str(root / "html" / "build_html.py")], check=True)
-run = lambda *a: subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+run(root / "spec" / "resolve.py", src)
+run(root / "html" / "build_html.py")
 for t in ids:
-    for flags in ([], ["dark"], ["soft"]): run(root / "pptx" / "build_pptx.py", t, *flags)
-    run(root / "xlsx" / "build_xlsx.py", t)
+    for flags in ([], ["dark"], ["soft"]): run(root / "pptx" / "build_pptx.py", t, *flags, stdout=subprocess.DEVNULL)
+    run(root / "xlsx" / "build_xlsx.py", t, stdout=subprocess.DEVNULL)
 print("built:", ids)

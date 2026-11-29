@@ -417,7 +417,7 @@
     const colL = 214, colR = 262, top = spec.lead ? 36 : 10, bot = 6, cx = colL + (W - colL - colR) / 2, fullW = W - colL - colR - 6;
     const pitch = (H - top - bot) / n, th = 24;
     const conv = st.map((s, i) => i ? s[1] / st[i - 1][1] : null);
-    let worst = 1; for (let i = 2; i < n; i++) if (conv[i] < conv[worst]) worst = i;                  // 최저 전환 = 병목
+    let worst = spec.worst ?? 1; if (spec.worst == null) for (let i = 2; i < n; i++) if (conv[i] < conv[worst]) worst = i;       // 최저 전환 = 병목 (스펙 해석기가 계산해 주면 그 값을 쓴다)
     const col = i => seqColor(ramp, .3 + .65 * (n > 1 ? i / (n - 1) : 0));                                // 서수 램프(순서 있는 단계)
     const yT = i => top + i * pitch + (pitch - th) / 2, wOf = i => Math.max(8, fullW * st[i][1] / v0);
     if (spec.lead) text(svg, spec.lead, { x: 0, y: 16, 'font-size': 13, fill: c.ink2 });
@@ -543,5 +543,29 @@
     host.appendChild(t);
   }
 
-  root.Viz = { cfg, monoPath, line, bars, donut, treemap, heatmap, bubbles, funnel, tree, choropleth, table, fmt, niceTicks, squarify, inkOn, seqColor, seqRamp, measure };
+  /* ============================================================
+   * 스펙 렌더러 등록부 — 차트 스펙(JSON) 한 개로 어떤 차트든 그린다. 새 차트 유형은 Viz.register(type, (host, chartSpec) => …)로 추가.
+   * ============================================================ */
+  const geos = {};                                                    // 지도 지오메트리 이름 → 데이터 (예: geos.korea_provinces)
+  const o_ = c => c.options || {};
+  const RENDERERS = {
+    line: (h, c) => line(h, { aria: c.title, x: c.data.x, series: c.data.series, unit: o_(c).unit, unitLabel: o_(c).unitLabel, band: o_(c).band, note: o_(c).note }),
+    heatmap: (h, c) => heatmap(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric, colLabel: o_(c).colLabel }),
+    bubbles: (h, c) => bubbles(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric }),
+    bars: (h, c) => bars(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, digits: o_(c).digits, highlight: o_(c).highlight, metric: o_(c).metric, ref: o_(c).ref }),
+    funnel: (h, c) => funnel(h, { aria: c.title, stages: c.data.stages, unit: o_(c).unit, lead: o_(c).lead, worst: c.derived && c.derived.worst_index }),
+    donut: (h, c) => donut(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, center: o_(c).center }),
+    treemap: (h, c) => treemap(h, { aria: c.title, groups: c.data.groups, unit: o_(c).unit }),
+    tree: (h, c) => tree(h, { aria: c.title, tree: JSON.parse(JSON.stringify(c.data.tree)) }),
+    map: (h, c) => choropleth(h, { aria: c.title, geo: geos[c.geo], values: c.data.values, unit: o_(c).unit, metric: o_(c).metric, labelShift: o_(c).labelShift })
+  };
+  function render(host, c) {
+    const r = RENDERERS[c.type];
+    if (!r) throw new Error(`지원하지 않는 차트 type '${c.type}' (등록된 type: ${Object.keys(RENDERERS).join(', ')} — Viz.register로 추가)`);
+    if (c.type === 'map' && !geos[c.geo]) throw new Error(`지도 지오메트리 '${c.geo}'가 등록되지 않았습니다 (Viz.geos.${c.geo} = …)`);
+    r(host, c);
+  }
+  const register = (type, fn) => { RENDERERS[type] = fn; };
+
+  root.Viz = { render, register, geos, renderers: RENDERERS, cfg, monoPath, line, bars, donut, treemap, heatmap, bubbles, funnel, tree, choropleth, table, fmt, niceTicks, squarify, inkOn, seqColor, seqRamp, measure };
 })(window);

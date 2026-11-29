@@ -53,11 +53,13 @@
 |---|---|---|
 | 색 테마 추가·수정 (팬톤, 브랜드) | `code/design/make_themes.py`의 `THEMES`에 앵커 추가 → `build_all.py` | 자동: `validate_palette.js`로 라이트·다크 슬롯 검증 |
 | 철학·톤(소프트/크리스프, 반경, 간격, 모션) | `Viz.cfg`와 CSS 변수 (현재 `soft` 하나) → **철학이 확정되면 `cfg.style` 프리셋으로 확장** | 눈으로 렌더 확인(`shoot.js`) |
-| 새 차트 유형 | `vizkit.js`에 함수 추가 + `Viz` 내보내기, PPT/엑셀 빌더에 대응 함수 | `polish-checklist.md` 체크 |
+| 새 차트 유형 | 4곳: 해석기(`resolve.py`) + `Viz.register` + PPT·XLSX `RENDERERS` (`spec.md` §새 차트 유형) | `polish-checklist.md` 체크 |
+| 데이터·문구·주장 | `spec/charts.json` (제목은 `{{…}}`, 주장은 `checks`) | 해석기가 자동 검증 |
 | 한국형 포맷(단위·날짜) | `Viz.fmt` | |
 | 영감 기록 | `inspiration-log.md` | |
 
-**예정된 구조 개선(승인 시):** (1) 차트 **스펙(JSON) 공통화** — 한 스펙으로 세 타깃 구동, (2) 차트 **등록 방식**(`Viz.register(name, fn)`)으로 사용자 정의 차트를 플러그인처럼 추가, (3) **철학 프리셋**(`style: {radius, gap, motion, glow, tone}`)으로 철학을 코드 값으로 고정.
+**완료된 구조 개선:** (1) 차트 **스펙(JSON) 공통화** — 한 스펙이 세 타깃을 구동, 제목 숫자 자동 계산, 주장 검증 (`spec.md`), (2) 차트 **등록 방식** — HTML `Viz.register`, PPT·XLSX `RENDERERS`.
+**예정:** (3) **철학 프리셋**(`style: {radius, gap, motion, glow, tone}`)으로 철학을 코드 값으로 고정 — 사용자의 철학 선언이 확정되면 진행.
 
 ## 4. 이 문서를 어기지 않는 방법 (작업 체크)
 

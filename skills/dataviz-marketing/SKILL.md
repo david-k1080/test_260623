@@ -12,7 +12,8 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 1. **출력 타깃 분기**: 같은 데이터를 HTML 장표 / PPT / 엑셀 중 어디에 넣느냐에 따라 구현이 갈린다 → `references/cookbook.md`
 2. **한국어 제안서 디테일**: 같은 차트도 이 체크리스트를 통과해야 "고급져 보인다" → `references/polish-checklist.md`
 3. **팬톤 컬러 테마 + 소프트(곡선·타원) 디자인**: 분위기 색(팬톤)과 데이터 색(검증)을 분리해서 쓰는 방식 → `references/pantone-and-soft.md`
-4. **검증 루프**: 만들고 → 렌더하고 → 눈으로 보고 → 고친다. (아래 절차 5)
+4. **차트 스펙(JSON)**: 한 스펙이 HTML·PPT·엑셀을 구동하고, 제목의 숫자는 데이터에서 자동 계산되며, 제목의 주장은 데이터와 대조된다 → `references/spec.md`
+5. **검증 루프**: 만들고 → 렌더하고 → 눈으로 보고 → 고친다. (아래 절차 5)
 
 ## 절차
 
@@ -31,7 +32,8 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 
    차트가 아닌 경우: 숫자 하나가 메시지면 스탯 타일 / 히어로 숫자 (dataviz 규칙).
 2. **색은 마지막, 그리고 계산한다** — `scripts/validate_palette.js` (dataviz 스킬 폴더)로 범주 팔레트 검증. 기본 팔레트는 dataviz 레퍼런스와 같다. **팬톤 테마**(`cloud`·`mocha`·`peach`·`peri`·`viva`·`ss27blue`·`ss27citrus`; SS27 목록과 hex 신뢰도는 `references/ss27-colors.md`)는 앵커 색의 색상을 지키며 명도·채도만 끌어올려 검증을 통과시킨 값이다(`code/design/make_themes.py`). 테마의 `validated_slots` 이내만 쓴다. **기본은 크리스프·라이트**이며, 소프트(곡선·글로우)와 다크는 사용자가 선택해서 바꾼다(OS 다크 설정을 따르지 않음).
-3. **타깃 선택** → `references/cookbook.md`의 해당 열 코드를 가져온다. 타깃에서 불가능한 형태는 표의 "대체" 방식을 쓰고, 사용자에게 한계를 한 줄로 알린다.
+3. **스펙 작성** → `code/spec/charts.json`(또는 `--spec 내스펙.json`)에 데이터·제목 템플릿·`checks`를 쓴다 (`references/spec.md`). 제목에 숫자를 손으로 쓰지 말고 `{{…}}`로 쓴다.
+3b. **타깃 선택** → `references/cookbook.md`의 해당 열 코드를 가져온다. 타깃에서 불가능한 형태는 표의 "대체" 방식을 쓰고, 사용자에게 한계를 한 줄로 알린다.
 4. **디테일 체크리스트 통과** → `references/polish-checklist.md` (액션 타이틀, 숫자 포맷, 라벨 측정, 다크 모드, 표 보기 등).
 5. **렌더해서 눈으로 확인** — 검증기는 색만 본다. 레이아웃은 직접 본다.
    - HTML: `node code/html/shoot.js <html> <outDir> light|dark [테마id] [슬라이드id]` (Playwright, 슬라이드별 PNG + 콘솔 에러)
@@ -54,6 +56,8 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 | `showcase/pptx/<테마>[-dark][-soft].pptx` 7장 | ✅ cloud(라이트/다크) 등 일부 LibreOffice 렌더 확인, 나머지는 같은 코드로 생성만 | PowerPoint 렌더는 미확인 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
 | `showcase/xlsx/<테마>.xlsx` 7시트 (라이트만) | ✅ cloud 렌더 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
 | `references/external-libs.md` 스니펫 | ⚠️ 미실행 | 버전 고정 후 실행 검증 필요 |
+| 스펙 해석기 `code/spec/resolve.py` | ✅ 정상 스펙 9종 빌드, 부정 테스트 3종(주장 불일치·없는 키·퍼널 단조 위반) 통과, 사용자 예시 스펙 2종으로 3타깃 빌드 | `checks`는 6종뿐, 제목 폭 점검은 어림값 |
+| `Viz.register` / `Viz.render` | ✅ 등록·렌더·미등록 type 오류를 브라우저에서 확인 (`html/spec_test.js`) | |
 | `references/inspiration-log.md` (Pinterest 25핀, BIX5) | ✅ 관찰·원리화 | Pinterest는 54핀 중 25핀만 확인, Dribbble은 봇 확인으로 미분석 |
 
 ## 폰트

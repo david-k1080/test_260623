@@ -11,6 +11,13 @@ SEQ = ["#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ce
        "#257de0", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"]   # 100→700
 
 
+def nice_ticks(lo, hi, count=4):
+    """깔끔한 축 눈금 (vizkit.js의 niceTicks와 같은 규칙) → (최소, 최대, 간격)."""
+    import math
+    raw = (hi - lo or 1) / count; mag = 10 ** math.floor(math.log10(raw)); step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
+    return math.floor(lo / step) * step, math.ceil(hi / step) * step, step
+
+
 def rgb(h):
     h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
@@ -59,8 +66,14 @@ def squarify(items, x, y, w, h):
     return out
 
 
-def load():
-    return json.loads((DATA / "sample.json").read_text(encoding="utf8")), json.loads((DATA / "korea_provinces.json").read_text(encoding="utf8"))
+def load_spec(path=None):
+    """해석된 스펙(spec/resolve.py 산출물). 모든 빌더가 이것 하나를 읽는다."""
+    p = pathlib.Path(path) if path else DATA / "charts.resolved.json"
+    return json.loads(p.read_text(encoding="utf8"))
+
+
+def load_geo(name):
+    return json.loads((DATA / f"{name}.json").read_text(encoding="utf8"))
 
 
 def themes():

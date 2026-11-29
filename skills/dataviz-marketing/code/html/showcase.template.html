@@ -70,48 +70,22 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 </style>
 </head>
 <body>
-<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (9종)</span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span id="deckname"></span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
 <div class="bar"><span class="themes" id="themes"></span></div>
 <div class="info" id="info"></div>
 <main id="deck"></main>
 <script>__VIZKIT__</script>
 <script>
-const D = __DATA__, GEO = __GEO__, THEMES = __THEMES__;
-const SLIDES = [
- {id:'ts', eyebrow:'01  시계열 분석', title:'7월 여름 캠페인을 기점으로 매출이 전년 대비 격차를 벌렸다 — 11월 현재 +36%', sub:'월별 매출 (억 원), 2026 vs 2025',
-  draw:h=>Viz.line(h,{aria:'월별 매출 2026년과 2025년 비교 라인 차트',x:D.months,unit:'억',unitLabel:'억 원',series:[{name:'2026',values:D.revenue['2026']},{name:'2025',values:D.revenue['2025'],muted:true}],band:D.campaign,note:{i:10,series:0,text:'전년 대비 +36%'}}),
-  table:()=>[['월','2026 (억)','2025 (억)','증감'],D.months.map((m,i)=>[m,D.revenue['2026'][i],D.revenue['2025'][i],Viz.fmt.signed((D.revenue['2026'][i]/D.revenue['2025'][i]-1)*100,1)+'%'])]},
- {id:'xt', eyebrow:'02  교차분석', title:'전환은 20대 × SNS에서 가장 높고, 연령이 오를수록 오프라인으로 무게가 옮겨 간다', sub:'연령대 × 채널 구매 전환율 (%)',
-  draw:h=>Viz.heatmap(h,{aria:'연령대와 채널의 전환율 교차 히트맵',rows:D.crosstab.rows,cols:D.crosstab.cols,values:D.crosstab.values,unit:'%',digits:1,metric:'전환율',colLabel:'채널 →'}),
-  table:()=>[['연령대',...D.crosstab.cols.map(c=>c+' (%)')],D.crosstab.rows.map((r,i)=>[r,...D.crosstab.values[i]])]},
- {id:'xt2', eyebrow:'02b  교차분석 · 버블', title:'같은 데이터를 원의 면적으로 읽으면 20대 × SNS의 격차가 한층 선명하다', sub:'연령대 × 채널 구매 전환율 (%) — 원 면적 = 전환율',
-  draw:h=>Viz.bubbles(h,{aria:'연령대와 채널의 전환율 교차 버블 매트릭스',rows:D.crosstab.rows,cols:D.crosstab.cols,values:D.crosstab.values,unit:'%',digits:1,metric:'전환율'}),
-  table:()=>[['연령대',...D.crosstab.cols.map(c=>c+' (%)')],D.crosstab.rows.map((r,i)=>[r,...D.crosstab.values[i]])]},
- {id:'bar', eyebrow:'03  효율 비교', title:'검색·커머스가 평균의 1.5배 이상 효율 — 하위 3개 채널은 예산 재배분 후보', sub:'채널별 ROAS (광고비 1원당 매출, 배)',
-  draw:h=>Viz.bars(h,{aria:'채널별 ROAS 랭킹 막대 차트',items:D.roas,unit:'x',digits:1,highlight:2,metric:'ROAS',ref:{value:+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1),label:'평균 '+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1)+'x'}}),
-  table:()=>[['채널','ROAS (x)'],D.roas.map(r=>[r[0],r[1].toFixed(1)])]},
- {id:'funnel', eyebrow:'03b  퍼널 전환', title:'가장 큰 이탈은 장바구니 이후 — 담은 10명 중 7명이 구매하지 않았다 (이탈 71.8%)', sub:'단계별 사용자 수 (명), 클릭 이후 · 막대 너비 = 사용자 수',
-  draw:h=>Viz.funnel(h,{aria:'클릭에서 구매까지 단계별 퍼널',stages:D.funnel.stages,unit:D.funnel.unit,lead:D.funnel.lead}),
-  table:()=>{const s=D.funnel.stages;return [['단계','사용자 (명)','전 단계 대비','첫 단계 대비'],s.map((r,i)=>[r[0],r[1],i?(r[1]/s[i-1][1]*100).toFixed(1)+'%':'—',(r[1]/s[0][1]*100).toFixed(1)+'%'])];}},
- {id:'donut', eyebrow:'04  구성 비율', title:'예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다', sub:'2026 매체군별 집행 예산 (억 원, 합계 100억)',
-  draw:h=>Viz.donut(h,{aria:'매체군별 예산 구성 도넛 차트',items:D.budget,unit:'억',center:{label:'총 집행',value:'100억'}}),
-  table:()=>[['매체군','예산 (억)','비중'],D.budget.map(r=>[r[0],r[1],r[1]+'%'])]},
- {id:'tm', eyebrow:'05  트리맵', title:'유튜브 한 매체가 전체의 20% — 상위 3개 매체가 절반에 육박한다 (46%)', sub:'매체군 › 매체별 집행 예산 (억 원)',
-  draw:h=>Viz.treemap(h,{aria:'매체군과 매체별 예산 트리맵',unit:'억',groups:D.treemap.map(g=>({name:g.name,children:g.children}))}),
-  table:()=>[['매체군','매체','예산 (억)'],D.treemap.flatMap(g=>g.children.map(c=>[g.name,c[0],c[1]]))]},
- {id:'tree', eyebrow:'06  KPI 드라이버 트리', title:'매출 95억의 가장 큰 레버는 유료 검색 유입 — 방문자 축이 성장을 이끈다', sub:'매출 = 방문자 × 구매전환율 × 객단가',
-  draw:h=>Viz.tree(h,{aria:'매출 KPI 드라이버 트리',tree:JSON.parse(JSON.stringify(D.tree))}),
-  table:()=>{const r=[];(function w(n,d){r.push(['  '.repeat(d)+n.name,n.value]);(n.children||[]).forEach(k=>w(k,d+1));})(D.tree,0);return [['지표','값'],r];}},
- {id:'map', eyebrow:'07  지역 분석', title:'브랜드 인지도는 수도권이 앞서고 전남·전북·제주가 가장 낮다', sub:'시도별 브랜드 인지도 (%)',
-  draw:h=>Viz.choropleth(h,{aria:'시도별 브랜드 인지도 단계구분도',geo:GEO,values:D.map,unit:'%',metric:'인지도',labelShift:{'경기':[.22,.3]}}),
-  table:()=>[['시도','인지도 (%)'],Object.entries(D.map).sort((a,b)=>b[1]-a[1]).map(r=>[r[0],r[1]])]}
-];
+const SPEC = __SPEC__, THEMES = __THEMES__;
+Viz.geos.korea_provinces = __GEO__;
+const SLIDES = SPEC.charts.map(c => ({ id: c.id, eyebrow: c.eyebrow, title: c.title, sub: c.sub, draw: host => Viz.render(host, c), table: () => [c.table.head, c.table.rows] }));   // 스펙 한 개가 슬라이드를 만든다
+document.getElementById('deckname').textContent=`${SPEC.meta.deck||'차트 덱'} (${SPEC.charts.length}종)`;
 const deck=document.getElementById('deck');
 SLIDES.forEach((s,i)=>{
   const w=document.createElement('div');w.className='wrap';w.id=s.id;
   const sl=document.createElement('section');sl.className='slide viz-root';
-  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span>출처: 샘플 데이터 (가상) · 단위는 각 차트 부제 참조</span><button type="button" aria-pressed="false">표로 보기</button></footer>`;
-  sl.querySelector('.eyebrow span').textContent=s.eyebrow;sl.querySelector('h2').textContent=s.title;sl.querySelector('.sub').textContent=s.sub;
+  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span class="src"></span><button type="button" aria-pressed="false">표로 보기</button></footer>`;
+  sl.querySelector('.src').textContent=SPEC.meta.source||'';sl.querySelector('.eyebrow span').textContent=s.eyebrow;sl.querySelector('h2').textContent=s.title;sl.querySelector('.sub').textContent=s.sub;
   w.appendChild(sl);deck.appendChild(w);
   const host=sl.querySelector('.chart'),btn=sl.querySelector('button');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
   btn.onclick=()=>{s.showTable=!s.showTable;btn.setAttribute('aria-pressed',s.showTable);btn.textContent=s.showTable?'차트로 보기':'표로 보기';paint(s)};
