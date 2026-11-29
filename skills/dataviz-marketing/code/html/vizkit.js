@@ -104,7 +104,7 @@
     } };
   }
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cfg = { soft: true };                       // soft: 곡선·알약·둥근 캡 / false: 기존 각진 규격(크리스프)
+  const cfg = { soft: false };                      // 기본 = 크리스프(각진 규격). soft: 곡선·알약·둥근 캡·글로우 (선택)
 
   /* 단조(monotone) 3차 보간 — 곡선이지만 값을 넘어서 튀지 않는다(극값 보존, Fritsch–Carlson). 데이터 정직성을 지키는 곡선. */
   function monoPath(P) {

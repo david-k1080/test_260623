@@ -1,7 +1,7 @@
 """마케팅 차트 7종 → PPTX (네이티브 차트 우선, 불가능한 형태는 '편집 가능한 도형'으로).
  - 라인/랭킹바/도넛: PowerPoint 네이티브 차트 (데이터 편집 가능)
  - 히트맵/트리맵/트리/지도: 도형 (텍스트·색 편집 가능, 데이터 연동은 없음)
-실행: python3 build_pptx.py [테마id]  →  ../../showcase/pptx/<테마id>.pptx  (기본 cloud)
+실행: python3 build_pptx.py [테마id] [dark] [soft]  →  ../../showcase/pptx/<테마id>[-dark][-soft].pptx  (기본: cloud, 라이트, 크리스프)
 """
 import sys, pathlib, copy
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -17,7 +17,9 @@ from pptx.oxml.ns import qn
 import tokens as T
 
 THEME = sys.argv[1] if len(sys.argv) > 1 else 'cloud'
-T.use_theme(THEME)
+DARK = 'dark' in sys.argv[2:]                     # 다크는 선택 (기본 라이트)
+SOFT = 'soft' in sys.argv[2:]                     # 소프트(곡선·글로우)는 선택 (기본 크리스프)
+T.use_theme(THEME, dark=DARK)
 D, GEO = T.load()
 C = T.LIGHT
 RGB = lambda h: RGBColor.from_string(h.lstrip("#").upper())
@@ -78,12 +80,16 @@ def glow(sl, x, y, w, h, color, center_alpha, name):
 def frame(eyebrow, title, sub, n):
     sl = prs.slides.add_slide(BLANK)
     sl.background.fill.solid(); sl.background.fill.fore_color.rgb = RGB(C["surface"])
-    glow(sl, SW - 5.4, -2.6, 8.4, 5.4, C["decor"][0], 22, "glow_1")                                                  # 모서리 타원 글로우 (슬라이드 밖으로 잘림)
-    glow(sl, -3.6, SH - 2.7, 8.0, 5.2, C["decor"][1], 18, "glow_2")
-    w = .42 + .105 * len(eyebrow)                                                                                      # 아이브로 알약 칩
-    chip = rect(sl, .6, .42, w, .34, C["s"][0], radius=.17, name="eyebrow_chip"); alpha(chip, 12)
-    rect(sl, .74, .55, .08, .08, C["s"][0], shape=MSO_SHAPE.OVAL, name="eyebrow_dot")
-    tbox(sl, .93, .485, w, .25, eyebrow, 11, True, C["ink"], name="eyebrow")
+    if SOFT:                                                                                                         # 소프트: 모서리 타원 글로우 + 알약 칩
+        glow(sl, SW - 5.4, -2.6, 8.4, 5.4, C["decor"][0], 22, "glow_1")
+        glow(sl, -3.6, SH - 2.7, 8.0, 5.2, C["decor"][1], 18, "glow_2")
+        w = .42 + .105 * len(eyebrow)
+        chip = rect(sl, .6, .42, w, .34, C["s"][0], radius=.17, name="eyebrow_chip"); alpha(chip, 12)
+        rect(sl, .74, .55, .08, .08, C["s"][0], shape=MSO_SHAPE.OVAL, name="eyebrow_dot")
+        tbox(sl, .93, .485, w, .25, eyebrow, 11, True, C["ink"], name="eyebrow")
+    else:                                                                                                            # 크리스프(기본): 짧은 강조 막대 + 텍스트
+        rect(sl, .67, .62, .32, .055, C["s"][0], radius=.03, name="eyebrow_bar")
+        tbox(sl, 1.1, .54, 6, .25, eyebrow, 11, True, C["ink2"], name="eyebrow")
     tbox(sl, .67, 1.0, 12, .85, title, 26 if len(title) <= 40 else 23, True, C["ink"], name="title")        # 긴 제목은 한 줄에 맞게 축소
     tbox(sl, .67, 1.86, 12, .3, sub, 14, False, C["ink2"], name="subtitle")
     ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(.67), Inches(6.95), Inches(SW - .67), Inches(6.95)); ln.line.color.rgb = RGB(C["grid"]); ln.line.width = Pt(.75)
@@ -139,13 +145,13 @@ def s_line(n):
     for s, col, w in ((ch.plots[0].series[0], C["s"][0], 2.75), (ch.plots[0].series[1], C["mute"], 2)):
         s.smooth = False; s.format.line.color.rgb = RGB(col); s.format.line.width = Pt(w); s.marker.style = XL_MARKER_STYLE.NONE
         last = s.points[m - 1]; last.marker.style = XL_MARKER_STYLE.CIRCLE; last.marker.size = 9
-        last.marker.format.fill.solid(); last.marker.format.fill.fore_color.rgb = RGB(col); last.marker.format.line.color.rgb = RGB("#ffffff"); last.marker.format.line.width = Pt(2)
+        last.marker.format.fill.solid(); last.marker.format.fill.fore_color.rgb = RGB(col); last.marker.format.line.color.rgb = RGB(C["surface"]); last.marker.format.line.width = Pt(2)
         dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[-1]:.0f}억"
         r = tf.paragraphs[0].runs[0]; style_run(r, 15, True, C["ink"] if col == C["s"][0] else C["ink2"])
     px = gx + gw * (m - .5) / m                                              # 콜아웃 알약
     pill = rect(sl, px - .8, CY - .02, 1.6, .3, C["ink"], radius=.15, name="callout")
     tf = pill.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = "전년 대비 +36%"; style_run(r, 12, True, "#ffffff")
+    p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = "전년 대비 +36%"; style_run(r, 12, True, C["surface"])
     return sl
 
 
@@ -162,7 +168,7 @@ def s_heat(n):
         tbox(sl, CX, ty + i * ch_, .75, ch_, r, 14, True, C["ink"], PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE)
         for j in range(Cn):
             val = v[i][j]; fill = T.seq_color((val - mn) / (mx - mn))
-            sp = rect(sl, lx + j * cw + .02, ty + i * ch_ + .02, cw - .04, ch_ - .04, fill, radius=.16, name=f"cell_{r}_{cols[j]}")
+            sp = rect(sl, lx + j * cw + .02, ty + i * ch_ + .02, cw - .04, ch_ - .04, fill, radius=(.16 if SOFT else .04), name=f"cell_{r}_{cols[j]}")
             if (i, j) == best: sp.line.color.rgb = RGB(T.ink_on(fill)); sp.line.width = Pt(2)
             tf = sp.text_frame; tf.vertical_anchor = MSO_ANCHOR.MIDDLE; p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
             rr = p.add_run(); rr.text = f"{val:.1f}%"; style_run(rr, 18, True, T.ink_on(fill))
@@ -213,7 +219,7 @@ def s_donut(n):
     if hs is None: hs = etree.SubElement(dn, qn("c:holeSize"))
     hs.set("val", "74")
     for i in range(len(D["budget"])):
-        pt = pl.series[0].points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][i]); pt.format.line.color.rgb = RGB("#ffffff"); pt.format.line.width = Pt(2.5)
+        pt = pl.series[0].points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][i]); pt.format.line.color.rgb = RGB(C["surface"]); pt.format.line.width = Pt(2.5)
     cxm = CX + .1 + size / 2
     tbox(sl, cxm - 1.2, CY + .1 + size / 2 - .55, 2.4, .3, "총 집행", 14, False, C["ink2"], PP_ALIGN.CENTER)
     tbox(sl, cxm - 1.5, CY + .1 + size / 2 - .28, 3, .8, "100억", 44, True, C["ink"], PP_ALIGN.CENTER)
@@ -239,7 +245,7 @@ def s_treemap(n):
         kids = T.squarify([dict(n=c[0], v=c[1]) for c in sorted(g["g"]["children"], key=lambda c: -c[1])], gx, gy + HEAD, gw, gh - HEAD)
         for k in kids:
             x, y, w, h = CX + k["x"] + .015, CY + k["y"] + .015, k["w"] - .03, k["h"] - .03
-            sp = rect(sl, x, y, w, h, col, radius=.12, name=f'{g["g"]["name"]}_{k["n"]}')
+            sp = rect(sl, x, y, w, h, col, radius=(.12 if SOFT else .03), name=f'{g["g"]["name"]}_{k["n"]}')
             tf = sp.text_frame; tf.word_wrap = True; tf.margin_left = tf.margin_right = Inches(.1); tf.margin_top = Inches(.08); tf.vertical_anchor = MSO_ANCHOR.TOP
             fg = T.ink_on(col); big = w >= .9 and h >= .62
             p = tf.paragraphs[0]; p.alignment = PP_ALIGN.LEFT; r = p.add_run(); r.text = k["n"]; style_run(r, 14 if big else 12, True, fg)
@@ -270,7 +276,7 @@ def s_tree(n):
         cn.line.color.rgb = RGB(C["s"][0] if k.get("hl") else C["axis"]); cn.line.width = Pt(2.75 if k.get("hl") else 1.5); cn.name = f'link_{p["name"]}_{k["name"]}'
     for nd in nodes:
         hl = nd.get("hl") or nd["d"] == 0; r = .085 if hl else .065
-        rect(sl, nd["x"] - r, nd["y"] - r, 2 * r, 2 * r, C["s"][0] if hl else C["mute"], shape=MSO_SHAPE.OVAL, line=("#ffffff", 2), name=f'node_{nd["name"]}')
+        rect(sl, nd["x"] - r, nd["y"] - r, 2 * r, 2 * r, C["s"][0] if hl else C["mute"], shape=MSO_SHAPE.OVAL, line=(C["surface"], 2), name=f'node_{nd["name"]}')
         if "children" in nd:
             tbox(sl, nd["x"] - 1, nd["y"] - .5, 2, .22, nd["name"], 13, hl, C["ink"] if hl else C["ink2"], PP_ALIGN.CENTER)
             tbox(sl, nd["x"] - 1, nd["y"] - .3, 2, .24, nd["value"], 15, True, C["ink"], PP_ALIGN.CENTER)
@@ -297,7 +303,7 @@ def s_map(n):
             if fb is None: fb = sl.shapes.build_freeform(Inches(ring[0][0]), Inches(ring[0][1]), scale=1.0)
             else: fb.move_to(Inches(ring[0][0]), Inches(ring[0][1]))
             fb.add_line_segments([(Inches(a), Inches(b)) for a, b in ring[1:]], close=True)
-        sp = fb.convert_to_shape(); sp.name = f'map_{f["name"]}'; sp.fill.solid(); sp.fill.fore_color.rgb = RGB(fill); sp.line.color.rgb = RGB("#ffffff"); sp.line.width = Pt(1); sp.shadow.inherit = False
+        sp = fb.convert_to_shape(); sp.name = f'map_{f["name"]}'; sp.fill.solid(); sp.fill.fore_color.rgb = RGB(fill); sp.line.color.rgb = RGB(C["surface"]); sp.line.width = Pt(1); sp.shadow.inherit = False
     lx = CX + 6.1; tbox(sl, lx, CY, 3, .22, "인지도 순위", 11, False, C["ink2"]); rh = min(.27, (CH - .35) / 17)
     for i, (nm, v) in enumerate(order):
         y = CY + .3 + i * rh; fill = T.seq_color((v - mn) / (mx - mn)); bw = (5.9 - 1.5) * v / mx
@@ -307,7 +313,7 @@ def s_map(n):
 
 if __name__ == "__main__":
     for i, f in enumerate((s_line, s_heat, s_bar, s_donut, s_treemap, s_tree, s_map), 1): f(i)
-    out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "pptx" / f"{THEME}.pptx"; out.parent.mkdir(exist_ok=True)
+    out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "pptx" / f"{THEME}{'-dark' if DARK else ''}{'-soft' if SOFT else ''}.pptx"; out.parent.mkdir(exist_ok=True)
     for sl in prs.slides:                                   # 커넥터에 테마 그림자가 붙는 것을 제거
         for sh in sl.shapes:
             if sh._element.tag.endswith("}sp") and sh._element.find(qn("p:style")) is not None:

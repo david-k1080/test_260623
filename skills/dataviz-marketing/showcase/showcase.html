@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,16 +35,19 @@ body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendar
 .bar .themes button[disabled]{opacity:.4;cursor:not-allowed}
 .info{max-width:1280px;margin:0 auto 18px;color:#6b6b6b;font-size:12.5px;line-height:1.6}
 .wrap{max-width:1280px;margin:0 auto 28px;aspect-ratio:16/9;position:relative}
-.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:36px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.06),0 28px 60px -24px rgba(40,30,20,.28);overflow:hidden;isolation:isolate}
-/* 부드러운 타원 글로우 2개 — 테마 앵커 색, 데이터와 겹치지 않는 모서리에만 */
-.slide::before,.slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}
-.slide::before{width:640px;height:400px;right:-190px;top:-200px;background:radial-gradient(closest-side,var(--decor1,var(--s1)),transparent);opacity:.16}
-.slide::after{width:600px;height:380px;left:-210px;bottom:-230px;background:radial-gradient(closest-side,var(--decor2,var(--s2)),transparent);opacity:.12}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px -12px rgba(0,0,0,.18);overflow:hidden;isolation:isolate}
 .slide>*{z-index:1}
+/* ===== 소프트(선택): 큰 반경 카드 + 부드러운 타원 글로우 2개(테마 앵커 색, 모서리에만) + 알약 칩 ===== */
+body.soft .slide{border-radius:36px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.06),0 28px 60px -24px rgba(40,30,20,.28)}
+body.soft .slide::before,body.soft .slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+body.soft .slide::before{width:640px;height:400px;right:-190px;top:-200px;background:radial-gradient(closest-side,var(--decor1,var(--s1)),transparent);opacity:.16}
+body.soft .slide::after{width:600px;height:380px;left:-210px;bottom:-230px;background:radial-gradient(closest-side,var(--decor2,var(--s2)),transparent);opacity:.12}
 .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}
 @keyframes pulse{0%{transform:scale(.55);opacity:.34}100%{transform:scale(1.5);opacity:0}}
-.eyebrow{position:absolute;left:60px;top:38px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;gap:8px;padding:6px 14px 6px 11px;border-radius:999px;background:color-mix(in srgb,var(--s1) 12%,transparent)}
-.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--s1)}
+.eyebrow{position:absolute;left:64px;top:46px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink2);display:flex;align-items:center;gap:10px}
+.eyebrow i{width:22px;height:4px;border-radius:2px;background:var(--s1)}
+body.soft .eyebrow{left:60px;top:38px;font-size:13px;color:var(--ink);gap:8px;padding:6px 14px 6px 11px;border-radius:999px;background:color-mix(in srgb,var(--s1) 12%,transparent)}
+body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 .slide h2{position:absolute;left:64px;top:80px;width:1152px;margin:0;font-size:32px;line-height:1.28;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
 .slide .sub{position:absolute;left:64px;top:146px;font-size:16px;color:var(--ink2)}
 .chart{position:absolute;left:64px;top:188px;width:1152px;height:446px}
@@ -67,7 +70,7 @@ body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendar
 </style>
 </head>
 <body>
-<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (8종)</span><span class="seg" id="style"><button data-s="soft" aria-pressed="true">소프트</button><button data-s="crisp" aria-pressed="false">크리스프</button></span><span class="seg" id="theme"><button data-t="auto" aria-pressed="true">자동</button><button data-t="light" aria-pressed="false">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (8종)</span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
 <div class="bar"><span class="themes" id="themes"></span></div>
 <div class="info" id="info"></div>
 <main id="deck"></main>
@@ -177,7 +180,7 @@ body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendar
     } };
   }
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cfg = { soft: true };                       // soft: 곡선·알약·둥근 캡 / false: 기존 각진 규격(크리스프)
+  const cfg = { soft: false };                      // 기본 = 크리스프(각진 규격). soft: 곡선·알약·둥근 캡·글로우 (선택)
 
   /* 단조(monotone) 3차 보간 — 곡선이지만 값을 넘어서 튀지 않는다(극값 보존, Fritsch–Carlson). 데이터 정직성을 지키는 곡선. */
   function monoPath(P) {
@@ -588,33 +591,50 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
   "axis": "#cac7bf",
   "mute": "#bab7af",
   "s": [
-   "#2e6da4",
+   "#2a6da6",
    "#c27a45",
-   "#159d8e",
+   "#009e8e",
    "#cc9c21",
-   "#a5689e"
+   "#a7679f"
   ],
   "seq": [
    "#e4edf4",
    "#c9dbe9",
-   "#afc8dd",
-   "#95b6d2",
-   "#7ba4c6",
-   "#6291bb",
-   "#497fb0",
-   "#2e6da4",
-   "#296295",
-   "#255786",
-   "#204c77",
-   "#1b4268",
+   "#aec8de",
+   "#94b6d3",
+   "#7aa4c8",
+   "#6092bd",
+   "#467fb1",
+   "#2a6da6",
+   "#266296",
+   "#225787",
+   "#1e4c77",
+   "#1a4269",
    "#16385a"
   ],
   "validated_slots": 5,
   "decor": [
-   "#2e6da4",
+   "#2a6da6",
    "#c27a45"
   ],
-  "accent_soft": "#F0EEE9"
+  "accent_soft": "#F0EEE9",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16140e",
+   "ink": "#edebe5",
+   "ink2": "#a19e98",
+   "grid": "#2d2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#256da9",
+    "#c47941",
+    "#009e8e",
+    "#c19207",
+    "#a865a1"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "mocha",
@@ -633,8 +653,8 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
    "#b8603f",
    "#00939f",
    "#cc9c21",
-   "#91578f",
-   "#7a8b3a"
+   "#925690",
+   "#7a8b37"
   ],
   "seq": [
    "#f3e6dd",
@@ -656,7 +676,24 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
    "#A47864",
    "#00939f"
   ],
-  "accent_soft": "#EFE5DB"
+  "accent_soft": "#EFE5DB",
+  "dark": {
+   "page": "#0c0805",
+   "surface": "#17130e",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a26",
+   "axis": "#4b4742",
+   "mute": "#6c6864",
+   "s": [
+    "#b8603f",
+    "#00939f",
+    "#c19207",
+    "#945492",
+    "#798c30"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "peach",
@@ -674,9 +711,9 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
   "s": [
    "#e2673f",
    "#008e8c",
-   "#d5981a",
    "#8a4f8c",
-   "#567fbe"
+   "#d5981a",
+   "#547ec0"
   ],
   "seq": [
    "#ffe6d4",
@@ -693,12 +730,29 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
    "#8e361d",
    "#7a2a14"
   ],
-  "validated_slots": 4,
+  "validated_slots": 5,
   "decor": [
    "#FEBE98",
    "#008e8c"
   ],
-  "accent_soft": "#FBE9DC"
+  "accent_soft": "#FBE9DC",
+  "dark": {
+   "page": "#0d0805",
+   "surface": "#18130f",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a27",
+   "axis": "#4c4642",
+   "mute": "#6d6864",
+   "s": [
+    "#e2673f",
+    "#008e8c",
+    "#c98d00",
+    "#8b4e8d",
+    "#517ec4"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "peri",
@@ -714,9 +768,9 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
   "axis": "#c6c6cf",
   "mute": "#b6b6bf",
   "s": [
-   "#6667ad",
+   "#6666af",
    "#e07a3e",
-   "#239f8a",
+   "#17a08a",
    "#ce9c11",
    "#c9507a"
   ],
@@ -724,14 +778,14 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
    "#e6e6f6",
    "#d3d3ec",
    "#c0c0e2",
-   "#adaed7",
-   "#9b9ccd",
-   "#898ac2",
-   "#7779b8",
-   "#6667ad",
-   "#585a9d",
-   "#4b4d8d",
-   "#3e407d",
+   "#adaed8",
+   "#9b9cce",
+   "#898ac4",
+   "#7778ba",
+   "#6666af",
+   "#58599e",
+   "#4b4c8e",
+   "#3e3f7e",
    "#32336e",
    "#26275f"
   ],
@@ -740,7 +794,24 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
    "#6667AB",
    "#e07a3e"
   ],
-  "accent_soft": "#ECECF8"
+  "accent_soft": "#ECECF8",
+  "dark": {
+   "page": "#09080e",
+   "surface": "#131319",
+   "ink": "#eaeaf0",
+   "ink2": "#9e9ea4",
+   "grid": "#2b2b30",
+   "axis": "#47474d",
+   "mute": "#68686d",
+   "s": [
+    "#6565b2",
+    "#e07a3e",
+    "#00a08a",
+    "#c19100",
+    "#c9507a"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "viva",
@@ -759,7 +830,7 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
    "#bb2649",
    "#007097",
    "#d69727",
-   "#2d906a",
+   "#27906a",
    "#7a5bb0"
   ],
   "seq": [
@@ -782,7 +853,142 @@ const D = {"months": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8
    "#BB2649",
    "#007097"
   ],
-  "accent_soft": "#F6E8EA"
+  "accent_soft": "#F6E8EA",
+  "dark": {
+   "page": "#0e0708",
+   "surface": "#191213",
+   "ink": "#f0e9ea",
+   "ink2": "#a49c9d",
+   "grid": "#30292a",
+   "axis": "#4d4647",
+   "mute": "#6d6768",
+   "s": [
+    "#bb2649",
+    "#00739a",
+    "#cb8c13",
+    "#1b9168",
+    "#7a5bb0"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27blue",
+  "name": "SS27 프린세스 블루",
+  "pantone": "PANTONE SS27 NYFW: 19-4150 Princess Blue + 15-5516 Waterfall + 16-1460 Dragon Fire (+ 11-0105 Antique White)",
+  "approx": "#00539C",
+  "note": "hex는 W3Schools 단일 출처(Waterfall만 2중 확인). 상세: references/ss27-colors.md",
+  "page": "#EEE5D3",
+  "surface": "#FBF8F2",
+  "ink": "#201d17",
+  "ink2": "#66635c",
+  "grid": "#e9e6df",
+  "axis": "#cbc7bf",
+  "mute": "#bbb7af",
+  "s": [
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#c0a14a",
+   "#c18ed3"
+  ],
+  "seq": [
+   "#dde9f5",
+   "#bfd4ea",
+   "#a2bfde",
+   "#86abd2",
+   "#6996c6",
+   "#4d82ba",
+   "#306dae",
+   "#0958a1",
+   "#074e90",
+   "#054580",
+   "#043c70",
+   "#033361",
+   "#022a52"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#00539C",
+   "#fd652d"
+  ],
+  "accent_soft": "#EEE5D3",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16130e",
+   "ink": "#eeebe5",
+   "ink2": "#a19e98",
+   "grid": "#2e2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2",
+    "#b69637",
+    "#b882ca"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27citrus",
+  "name": "SS27 시트러스",
+  "pantone": "PANTONE SS27 NYFW: 12-0435 Daiquiri Green + 16-1460 Dragon Fire + 15-1910 Rosy Future + 19-4150 Princess Blue",
+  "approx": "#C9D77E",
+  "note": "hex는 W3Schools 단일 출처. 라임은 채도·명도를 올려 올리브 라임으로 사용",
+  "page": "#F5F7E6",
+  "surface": "#FDFEF8",
+  "ink": "#1d1e17",
+  "ink2": "#63645c",
+  "grid": "#e6e7e0",
+  "axis": "#c7c8bf",
+  "mute": "#b7b8b0",
+  "s": [
+   "#a1ae55",
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#ef7a97"
+  ],
+  "seq": [
+   "#eef3cf",
+   "#e2e8bd",
+   "#d6ddab",
+   "#cad299",
+   "#bec787",
+   "#b2bc75",
+   "#a7b262",
+   "#9ba74f",
+   "#859241",
+   "#6f7e34",
+   "#5b6a27",
+   "#47571a",
+   "#35440c"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#C9D77E",
+   "#0958a1"
+  ],
+  "accent_soft": "#F5F7E6",
+  "dark": {
+   "page": "#090a05",
+   "surface": "#14140e",
+   "ink": "#ebece6",
+   "ink2": "#9e9f98",
+   "grid": "#2b2c26",
+   "axis": "#484842",
+   "mute": "#696964",
+   "s": [
+    "#96a347",
+    "#e26f8d",
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2"
+   ],
+   "validated_slots": 5
+  }
  }
 ];
 const SLIDES = [
@@ -831,32 +1037,32 @@ addEventListener('resize',fit);fit();
 const STEPS=[100,150,200,250,300,350,400,450,500,550,600,650,700];
 const VARN=['surface','ink','ink2','grid','axis','mute','s1','s2','s3','s4','s5','decor1','decor2',...STEPS.map(n=>'q'+n)];
 let curTheme='cloud';
-const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);};
+const isDark=()=>document.documentElement.dataset.theme==='dark';          // 기본 라이트. 다크는 사용자가 선택할 때만 (OS 설정을 따르지 않음)
 function applyTheme(id){
-  curTheme=id;const th=THEMES.find(t=>t.id===id),dark=isDark(),use=th&&!dark;
+  curTheme=id;const th0=THEMES.find(t=>t.id===id),dark=isDark(),use=!!th0;
+  const th=th0&&(dark?Object.assign({},th0,th0.dark,{seq:th0.seq}):th0);
   document.querySelectorAll('.viz-root').forEach(el=>{
     VARN.forEach(v=>el.style.removeProperty('--'+v));
     if(!use)return;
     ['surface','ink','ink2','grid','axis','mute'].forEach(k=>el.style.setProperty('--'+k,th[k]));
     th.s.forEach((c,i)=>el.style.setProperty('--s'+(i+1),c));
+    el.style.setProperty('--up',dark?'#53c556':'#006c10');
     th.seq.forEach((c,i)=>el.style.setProperty('--q'+STEPS[i],c));
     el.style.setProperty('--decor1',th.decor[0]);el.style.setProperty('--decor2',th.decor[1]);
   });
   document.documentElement.style.setProperty('--page',use?th.page:'');
-  document.getElementById('info').textContent=use?`${th.pantone} ≈ ${th.approx} · 검증 통과 데이터색 ${th.validated_slots}개까지 사용 · ${th.note}`:'dataviz 기본 팔레트 (8색 검증). 다크 모드는 기본 팔레트만 지원합니다.';
+  document.getElementById('info').textContent=use?`${th0.pantone} ≈ ${th0.approx} · ${dark?'다크':'라이트'} 검증 통과 데이터색 ${dark?th0.dark.validated_slots:th0.validated_slots}개까지 사용 · ${th0.note}`:'dataviz 기본 팔레트 (8색 검증, 라이트·다크).';
   document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
-  document.querySelectorAll('#themes button').forEach(b=>{b.disabled=dark&&b.dataset.id!=='classic';});
   paintAll();
 }
 const tbar=document.getElementById('themes');
 [{id:'classic',name:'기본',s:['#257de0','#f47230']},...THEMES].forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.setAttribute('aria-pressed','false');
   const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=t.s[0];i2.style.background=t.s[1];b.append(i1,i2,document.createTextNode(' '+t.name));b.onclick=()=>applyTheme(t.id);tbar.appendChild(b);});
-document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
+document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.body.classList.toggle('soft',v==='soft');document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
 
 // 테마 토글
 const th=document.getElementById('theme');
-th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;t==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(()=>applyTheme(curTheme),30)};
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(()=>applyTheme(curTheme),30));
+th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(()=>applyTheme(curTheme),30)};
 </script>
 </body>
 </html>

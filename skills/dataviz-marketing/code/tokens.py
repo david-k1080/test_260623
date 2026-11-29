@@ -67,11 +67,23 @@ def themes():
     return json.loads((DATA / "themes.json").read_text(encoding="utf8"))
 
 
-def use_theme(tid):
-    """LIGHT·SEQ를 테마 값으로 교체(제자리 수정 — 이미 import한 모듈에도 반영). 'classic'이면 기본 팔레트 유지."""
-    if tid == "classic": return None
-    th = next(t for t in themes() if t["id"] == tid)
-    LIGHT.update({k: th[k] for k in ("page", "surface", "ink", "ink2", "grid", "axis", "mute", "decor")})
-    LIGHT["s"] = th["s"] + LIGHT["s"][len(th["s"]):]          # 5슬롯 이후는 기본 팔레트(미검증)로 채움
-    SEQ[:] = th["seq"]
+DARK_CLASSIC = dict(page="#0b0b0b", surface="#191919", ink="#efefef", ink2="#9c9c9c", grid="#303030", axis="#474747", mute="#6b6b6b", decor=["#338ced", "#e76624"],
+                    s=["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"])
+_LIGHT0 = {k: (list(v) if isinstance(v, list) else v) for k, v in LIGHT.items()}
+_SEQ0 = list(SEQ)
+
+
+def use_theme(tid, dark=False):
+    """LIGHT·SEQ를 테마 값으로 교체(제자리 수정 — 이미 import한 모듈에도 반영). 기본은 라이트, 다크는 선택(dark=True).
+    다크에서는 순차 램프를 뒤집는다(값이 클수록 밝게)."""
+    th = None if tid == "classic" else next(t for t in themes() if t["id"] == tid)
+    if dark:
+        src = DARK_CLASSIC if th is None else {**th["dark"], "decor": th["decor"]}
+        s_list = src["s"] + DARK_CLASSIC["s"][len(src["s"]):]
+    else:
+        src = _LIGHT0 if th is None else th
+        s_list = (src["s"] if th is None else th["s"] + _LIGHT0["s"][len(th["s"]):])
+    LIGHT.update({k: src[k] for k in ("page", "surface", "ink", "ink2", "grid", "axis", "mute", "decor")}); LIGHT["s"] = s_list
+    base = _SEQ0 if th is None else th["seq"]
+    SEQ[:] = list(reversed(base)) if dark else list(base)
     return th

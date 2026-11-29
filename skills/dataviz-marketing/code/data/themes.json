@@ -13,33 +13,50 @@
   "axis": "#cac7bf",
   "mute": "#bab7af",
   "s": [
-   "#2e6da4",
+   "#2a6da6",
    "#c27a45",
-   "#159d8e",
+   "#009e8e",
    "#cc9c21",
-   "#a5689e"
+   "#a7679f"
   ],
   "seq": [
    "#e4edf4",
    "#c9dbe9",
-   "#afc8dd",
-   "#95b6d2",
-   "#7ba4c6",
-   "#6291bb",
-   "#497fb0",
-   "#2e6da4",
-   "#296295",
-   "#255786",
-   "#204c77",
-   "#1b4268",
+   "#aec8de",
+   "#94b6d3",
+   "#7aa4c8",
+   "#6092bd",
+   "#467fb1",
+   "#2a6da6",
+   "#266296",
+   "#225787",
+   "#1e4c77",
+   "#1a4269",
    "#16385a"
   ],
   "validated_slots": 5,
   "decor": [
-   "#2e6da4",
+   "#2a6da6",
    "#c27a45"
   ],
-  "accent_soft": "#F0EEE9"
+  "accent_soft": "#F0EEE9",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16140e",
+   "ink": "#edebe5",
+   "ink2": "#a19e98",
+   "grid": "#2d2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#256da9",
+    "#c47941",
+    "#009e8e",
+    "#c19207",
+    "#a865a1"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "mocha",
@@ -58,8 +75,8 @@
    "#b8603f",
    "#00939f",
    "#cc9c21",
-   "#91578f",
-   "#7a8b3a"
+   "#925690",
+   "#7a8b37"
   ],
   "seq": [
    "#f3e6dd",
@@ -81,7 +98,24 @@
    "#A47864",
    "#00939f"
   ],
-  "accent_soft": "#EFE5DB"
+  "accent_soft": "#EFE5DB",
+  "dark": {
+   "page": "#0c0805",
+   "surface": "#17130e",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a26",
+   "axis": "#4b4742",
+   "mute": "#6c6864",
+   "s": [
+    "#b8603f",
+    "#00939f",
+    "#c19207",
+    "#945492",
+    "#798c30"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "peach",
@@ -99,9 +133,9 @@
   "s": [
    "#e2673f",
    "#008e8c",
-   "#d5981a",
    "#8a4f8c",
-   "#567fbe"
+   "#d5981a",
+   "#547ec0"
   ],
   "seq": [
    "#ffe6d4",
@@ -118,12 +152,29 @@
    "#8e361d",
    "#7a2a14"
   ],
-  "validated_slots": 4,
+  "validated_slots": 5,
   "decor": [
    "#FEBE98",
    "#008e8c"
   ],
-  "accent_soft": "#FBE9DC"
+  "accent_soft": "#FBE9DC",
+  "dark": {
+   "page": "#0d0805",
+   "surface": "#18130f",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a27",
+   "axis": "#4c4642",
+   "mute": "#6d6864",
+   "s": [
+    "#e2673f",
+    "#008e8c",
+    "#c98d00",
+    "#8b4e8d",
+    "#517ec4"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "peri",
@@ -139,9 +190,9 @@
   "axis": "#c6c6cf",
   "mute": "#b6b6bf",
   "s": [
-   "#6667ad",
+   "#6666af",
    "#e07a3e",
-   "#239f8a",
+   "#17a08a",
    "#ce9c11",
    "#c9507a"
   ],
@@ -149,14 +200,14 @@
    "#e6e6f6",
    "#d3d3ec",
    "#c0c0e2",
-   "#adaed7",
-   "#9b9ccd",
-   "#898ac2",
-   "#7779b8",
-   "#6667ad",
-   "#585a9d",
-   "#4b4d8d",
-   "#3e407d",
+   "#adaed8",
+   "#9b9cce",
+   "#898ac4",
+   "#7778ba",
+   "#6666af",
+   "#58599e",
+   "#4b4c8e",
+   "#3e3f7e",
    "#32336e",
    "#26275f"
   ],
@@ -165,7 +216,24 @@
    "#6667AB",
    "#e07a3e"
   ],
-  "accent_soft": "#ECECF8"
+  "accent_soft": "#ECECF8",
+  "dark": {
+   "page": "#09080e",
+   "surface": "#131319",
+   "ink": "#eaeaf0",
+   "ink2": "#9e9ea4",
+   "grid": "#2b2b30",
+   "axis": "#47474d",
+   "mute": "#68686d",
+   "s": [
+    "#6565b2",
+    "#e07a3e",
+    "#00a08a",
+    "#c19100",
+    "#c9507a"
+   ],
+   "validated_slots": 5
+  }
  },
  {
   "id": "viva",
@@ -184,7 +252,7 @@
    "#bb2649",
    "#007097",
    "#d69727",
-   "#2d906a",
+   "#27906a",
    "#7a5bb0"
   ],
   "seq": [
@@ -207,6 +275,141 @@
    "#BB2649",
    "#007097"
   ],
-  "accent_soft": "#F6E8EA"
+  "accent_soft": "#F6E8EA",
+  "dark": {
+   "page": "#0e0708",
+   "surface": "#191213",
+   "ink": "#f0e9ea",
+   "ink2": "#a49c9d",
+   "grid": "#30292a",
+   "axis": "#4d4647",
+   "mute": "#6d6768",
+   "s": [
+    "#bb2649",
+    "#00739a",
+    "#cb8c13",
+    "#1b9168",
+    "#7a5bb0"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27blue",
+  "name": "SS27 프린세스 블루",
+  "pantone": "PANTONE SS27 NYFW: 19-4150 Princess Blue + 15-5516 Waterfall + 16-1460 Dragon Fire (+ 11-0105 Antique White)",
+  "approx": "#00539C",
+  "note": "hex는 W3Schools 단일 출처(Waterfall만 2중 확인). 상세: references/ss27-colors.md",
+  "page": "#EEE5D3",
+  "surface": "#FBF8F2",
+  "ink": "#201d17",
+  "ink2": "#66635c",
+  "grid": "#e9e6df",
+  "axis": "#cbc7bf",
+  "mute": "#bbb7af",
+  "s": [
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#c0a14a",
+   "#c18ed3"
+  ],
+  "seq": [
+   "#dde9f5",
+   "#bfd4ea",
+   "#a2bfde",
+   "#86abd2",
+   "#6996c6",
+   "#4d82ba",
+   "#306dae",
+   "#0958a1",
+   "#074e90",
+   "#054580",
+   "#043c70",
+   "#033361",
+   "#022a52"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#00539C",
+   "#fd652d"
+  ],
+  "accent_soft": "#EEE5D3",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16130e",
+   "ink": "#eeebe5",
+   "ink2": "#a19e98",
+   "grid": "#2e2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2",
+    "#b69637",
+    "#b882ca"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27citrus",
+  "name": "SS27 시트러스",
+  "pantone": "PANTONE SS27 NYFW: 12-0435 Daiquiri Green + 16-1460 Dragon Fire + 15-1910 Rosy Future + 19-4150 Princess Blue",
+  "approx": "#C9D77E",
+  "note": "hex는 W3Schools 단일 출처. 라임은 채도·명도를 올려 올리브 라임으로 사용",
+  "page": "#F5F7E6",
+  "surface": "#FDFEF8",
+  "ink": "#1d1e17",
+  "ink2": "#63645c",
+  "grid": "#e6e7e0",
+  "axis": "#c7c8bf",
+  "mute": "#b7b8b0",
+  "s": [
+   "#a1ae55",
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#ef7a97"
+  ],
+  "seq": [
+   "#eef3cf",
+   "#e2e8bd",
+   "#d6ddab",
+   "#cad299",
+   "#bec787",
+   "#b2bc75",
+   "#a7b262",
+   "#9ba74f",
+   "#859241",
+   "#6f7e34",
+   "#5b6a27",
+   "#47571a",
+   "#35440c"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#C9D77E",
+   "#0958a1"
+  ],
+  "accent_soft": "#F5F7E6",
+  "dark": {
+   "page": "#090a05",
+   "surface": "#14140e",
+   "ink": "#ebece6",
+   "ink2": "#9e9f98",
+   "grid": "#2b2c26",
+   "axis": "#484842",
+   "mute": "#696964",
+   "s": [
+    "#96a347",
+    "#e26f8d",
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2"
+   ],
+   "validated_slots": 5
+  }
  }
 ]

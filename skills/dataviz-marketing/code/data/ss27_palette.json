@@ -1,0 +1,28 @@
+{
+ "_meta": {
+  "report": "Pantone Fashion Color Trend Report, New York Fashion Week Spring/Summer 2027 (발표일 2026-09-10)",
+  "checked": "2026-11-29",
+  "method": "웹 검색(WebSearch)만 사용. pantone.com·fashionunited.com·w3schools.com 직접 페이지 접속은 세션 네트워크 허용 목록 때문에 실패하여, 검색 결과 요약에 의존함",
+  "name_code_sources": ["Yahoo Shopping/WWD 목록(10색 코드)", "DIARY directory(5 시즌리스 코드)", "Substack Fashion Theory Co(10색 코드)", "Pantone color-finder 페이지 존재 확인(7색: Daiquiri Green, Rosy Future, Langoustino, Dragon Fire, Hibiscus, Lavender Oil, Waterfall)"],
+  "hex_sources": "대부분 W3Schools 'colors 2027' 표를 검색 요약으로 확인(단일 출처). Waterfall(TCX)만 Hextoral로 2차 확인. Pantone은 공식 hex를 공개하지 않음(웹 표시는 컴퓨터 시뮬레이션)"
+ },
+ "standouts": [
+  {"name": "Anise Flower",   "code": "12-0717 TCX", "hex": "#F4E3B5", "hex_confidence": "single-source", "note": "whitened yellow"},
+  {"name": "Princess Blue",  "code": "19-4150 TCX", "hex": "#00539C", "hex_confidence": "single-source", "note": "majestic blue"},
+  {"name": "Waterfall",      "code": "15-5516 TCX", "hex": "#3AB0A2", "hex_confidence": "two-sources", "note": "blue green. W3Schools + Hextoral(TCX). 같은 이름의 TPG(종이) 값은 #49B2A7로 다름"},
+  {"name": "Langoustino",    "code": "16-1440 TCX", "hex": "#CA6C56", "hex_confidence": "single-source", "note": "oceanic coral"},
+  {"name": "Chili Pepper",   "code": "19-1557 TCX", "hex": "#9B1B30", "hex_confidence": "single-source", "note": "deep red"},
+  {"name": "Rosy Future",    "code": "15-1910 TCX", "hex": "#F37E9B", "hex_confidence": "single-source", "note": "bright pink"},
+  {"name": "Dragon Fire",    "code": "16-1460 TCX", "hex": "#FD652D", "hex_confidence": "single-source", "note": "vivid orange"},
+  {"name": "Daiquiri Green", "code": "12-0435 TCX", "hex": "#C9D77E", "hex_confidence": "single-source", "note": "crisp lime"},
+  {"name": "Hibiscus",       "code": "18-1762 TCX", "hex": "#DE3848", "hex_confidence": "single-source-low", "note": "bold red. 설명과 방향은 일치하나 다른 출처로 확인 못 함"},
+  {"name": "Lavender Oil",   "code": "15-3615 TCX", "hex": "#C3A6CD", "hex_confidence": "single-source-low", "note": "herbaceous lavender. W3Schools 목록에서 코드-이름 짝이 뒤섞여 보여 신뢰 낮음"}
+ ],
+ "seasonless": [
+  {"name": "Antique White", "code": "11-0105 TCX", "hex": "#EEE5D3", "hex_confidence": "single-source"},
+  {"name": "Tarragon",      "code": "15-0326 TCX", "hex": "#A4AE77", "hex_confidence": "single-source"},
+  {"name": "Arrowwood",     "code": "16-0954 TCX", "hex": null, "hex_confidence": "missing"},
+  {"name": "Blue Indigo",   "code": "19-3928 TCX", "hex": null, "hex_confidence": "missing"},
+  {"name": "Dolphin",       "code": "16-2901 TCX", "hex": null, "hex_confidence": "missing"}
+ ]
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,16 +35,19 @@ body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendar
 .bar .themes button[disabled]{opacity:.4;cursor:not-allowed}
 .info{max-width:1280px;margin:0 auto 18px;color:#6b6b6b;font-size:12.5px;line-height:1.6}
 .wrap{max-width:1280px;margin:0 auto 28px;aspect-ratio:16/9;position:relative}
-.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:36px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.06),0 28px 60px -24px rgba(40,30,20,.28);overflow:hidden;isolation:isolate}
-/* 부드러운 타원 글로우 2개 — 테마 앵커 색, 데이터와 겹치지 않는 모서리에만 */
-.slide::before,.slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}
-.slide::before{width:640px;height:400px;right:-190px;top:-200px;background:radial-gradient(closest-side,var(--decor1,var(--s1)),transparent);opacity:.16}
-.slide::after{width:600px;height:380px;left:-210px;bottom:-230px;background:radial-gradient(closest-side,var(--decor2,var(--s2)),transparent);opacity:.12}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px -12px rgba(0,0,0,.18);overflow:hidden;isolation:isolate}
 .slide>*{z-index:1}
+/* ===== 소프트(선택): 큰 반경 카드 + 부드러운 타원 글로우 2개(테마 앵커 색, 모서리에만) + 알약 칩 ===== */
+body.soft .slide{border-radius:36px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.06),0 28px 60px -24px rgba(40,30,20,.28)}
+body.soft .slide::before,body.soft .slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+body.soft .slide::before{width:640px;height:400px;right:-190px;top:-200px;background:radial-gradient(closest-side,var(--decor1,var(--s1)),transparent);opacity:.16}
+body.soft .slide::after{width:600px;height:380px;left:-210px;bottom:-230px;background:radial-gradient(closest-side,var(--decor2,var(--s2)),transparent);opacity:.12}
 .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}
 @keyframes pulse{0%{transform:scale(.55);opacity:.34}100%{transform:scale(1.5);opacity:0}}
-.eyebrow{position:absolute;left:60px;top:38px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;gap:8px;padding:6px 14px 6px 11px;border-radius:999px;background:color-mix(in srgb,var(--s1) 12%,transparent)}
-.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--s1)}
+.eyebrow{position:absolute;left:64px;top:46px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink2);display:flex;align-items:center;gap:10px}
+.eyebrow i{width:22px;height:4px;border-radius:2px;background:var(--s1)}
+body.soft .eyebrow{left:60px;top:38px;font-size:13px;color:var(--ink);gap:8px;padding:6px 14px 6px 11px;border-radius:999px;background:color-mix(in srgb,var(--s1) 12%,transparent)}
+body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 .slide h2{position:absolute;left:64px;top:80px;width:1152px;margin:0;font-size:32px;line-height:1.28;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
 .slide .sub{position:absolute;left:64px;top:146px;font-size:16px;color:var(--ink2)}
 .chart{position:absolute;left:64px;top:188px;width:1152px;height:446px}
@@ -67,7 +70,7 @@ body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendar
 </style>
 </head>
 <body>
-<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (8종)</span><span class="seg" id="style"><button data-s="soft" aria-pressed="true">소프트</button><button data-s="crisp" aria-pressed="false">크리스프</button></span><span class="seg" id="theme"><button data-t="auto" aria-pressed="true">자동</button><button data-t="light" aria-pressed="false">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (8종)</span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
 <div class="bar"><span class="themes" id="themes"></span></div>
 <div class="info" id="info"></div>
 <main id="deck"></main>
@@ -120,32 +123,32 @@ addEventListener('resize',fit);fit();
 const STEPS=[100,150,200,250,300,350,400,450,500,550,600,650,700];
 const VARN=['surface','ink','ink2','grid','axis','mute','s1','s2','s3','s4','s5','decor1','decor2',...STEPS.map(n=>'q'+n)];
 let curTheme='cloud';
-const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);};
+const isDark=()=>document.documentElement.dataset.theme==='dark';          // 기본 라이트. 다크는 사용자가 선택할 때만 (OS 설정을 따르지 않음)
 function applyTheme(id){
-  curTheme=id;const th=THEMES.find(t=>t.id===id),dark=isDark(),use=th&&!dark;
+  curTheme=id;const th0=THEMES.find(t=>t.id===id),dark=isDark(),use=!!th0;
+  const th=th0&&(dark?Object.assign({},th0,th0.dark,{seq:th0.seq}):th0);
   document.querySelectorAll('.viz-root').forEach(el=>{
     VARN.forEach(v=>el.style.removeProperty('--'+v));
     if(!use)return;
     ['surface','ink','ink2','grid','axis','mute'].forEach(k=>el.style.setProperty('--'+k,th[k]));
     th.s.forEach((c,i)=>el.style.setProperty('--s'+(i+1),c));
+    el.style.setProperty('--up',dark?'#53c556':'#006c10');
     th.seq.forEach((c,i)=>el.style.setProperty('--q'+STEPS[i],c));
     el.style.setProperty('--decor1',th.decor[0]);el.style.setProperty('--decor2',th.decor[1]);
   });
   document.documentElement.style.setProperty('--page',use?th.page:'');
-  document.getElementById('info').textContent=use?`${th.pantone} ≈ ${th.approx} · 검증 통과 데이터색 ${th.validated_slots}개까지 사용 · ${th.note}`:'dataviz 기본 팔레트 (8색 검증). 다크 모드는 기본 팔레트만 지원합니다.';
+  document.getElementById('info').textContent=use?`${th0.pantone} ≈ ${th0.approx} · ${dark?'다크':'라이트'} 검증 통과 데이터색 ${dark?th0.dark.validated_slots:th0.validated_slots}개까지 사용 · ${th0.note}`:'dataviz 기본 팔레트 (8색 검증, 라이트·다크).';
   document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
-  document.querySelectorAll('#themes button').forEach(b=>{b.disabled=dark&&b.dataset.id!=='classic';});
   paintAll();
 }
 const tbar=document.getElementById('themes');
 [{id:'classic',name:'기본',s:['#257de0','#f47230']},...THEMES].forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.setAttribute('aria-pressed','false');
   const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=t.s[0];i2.style.background=t.s[1];b.append(i1,i2,document.createTextNode(' '+t.name));b.onclick=()=>applyTheme(t.id);tbar.appendChild(b);});
-document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
+document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.body.classList.toggle('soft',v==='soft');document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
 
 // 테마 토글
 const th=document.getElementById('theme');
-th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;t==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(()=>applyTheme(curTheme),30)};
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(()=>applyTheme(curTheme),30));
+th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(()=>applyTheme(curTheme),30)};
 </script>
 </body>
 </html>

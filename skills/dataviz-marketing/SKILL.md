@@ -27,7 +27,7 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
    | 지역 비교 | 단계구분도 + 순위 리스트 (상호 하이라이트) | `Viz.choropleth` / `s_map` / `07_지도` |
 
    차트가 아닌 경우: 숫자 하나가 메시지면 스탯 타일 / 히어로 숫자 (dataviz 규칙).
-2. **색은 마지막, 그리고 계산한다** — `scripts/validate_palette.js` (dataviz 스킬 폴더)로 범주 팔레트 검증. 기본 팔레트는 dataviz 레퍼런스와 같다. **팬톤 테마**(`cloud`·`mocha`·`peach`·`peri`·`viva`)는 앵커 색의 색상을 지키며 명도·채도만 끌어올려 검증을 통과시킨 값이다(`code/design/make_themes.py`). 테마의 `validated_slots` 이내만 쓴다. 스타일은 소프트(기본)/크리스프 중 선택.
+2. **색은 마지막, 그리고 계산한다** — `scripts/validate_palette.js` (dataviz 스킬 폴더)로 범주 팔레트 검증. 기본 팔레트는 dataviz 레퍼런스와 같다. **팬톤 테마**(`cloud`·`mocha`·`peach`·`peri`·`viva`·`ss27blue`·`ss27citrus`; SS27 목록과 hex 신뢰도는 `references/ss27-colors.md`)는 앵커 색의 색상을 지키며 명도·채도만 끌어올려 검증을 통과시킨 값이다(`code/design/make_themes.py`). 테마의 `validated_slots` 이내만 쓴다. **기본은 크리스프·라이트**이며, 소프트(곡선·글로우)와 다크는 사용자가 선택해서 바꾼다(OS 다크 설정을 따르지 않음).
 3. **타깃 선택** → `references/cookbook.md`의 해당 열 코드를 가져온다. 타깃에서 불가능한 형태는 표의 "대체" 방식을 쓰고, 사용자에게 한계를 한 줄로 알린다.
 4. **디테일 체크리스트 통과** → `references/polish-checklist.md` (액션 타이틀, 숫자 포맷, 라벨 측정, 다크 모드, 표 보기 등).
 5. **렌더해서 눈으로 확인** — 검증기는 색만 본다. 레이아웃은 직접 본다.
@@ -47,9 +47,9 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 
 | 산출물 | 렌더 확인 | 비고 |
 |---|---|---|
-| `showcase/showcase.html` 8종 × 테마 6 × 소프트/크리스프 | ✅ Chromium, 라이트·다크(기본 팔레트), 테마 5종은 시계열 슬라이드 확인 | 호버/키보드 동작은 코드 경로만 구현, 자동 테스트 없음. 크리스프 모드·테마별 나머지 슬라이드는 눈으로 전수 확인하지 않음 |
-| `showcase/pptx/<테마>.pptx` 7장 × 6 | ✅ cloud·viva 렌더 확인, 나머지는 같은 코드로 생성만 | 방사형 글로우는 LibreOffice에서 확인, PowerPoint 렌더는 미확인 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
-| `showcase/xlsx/<테마>.xlsx` 7시트 × 6 | ✅ cloud 렌더 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
+| `showcase/showcase.html` 8종 × 테마 8 × 크리스프/소프트 × 라이트/다크 | ✅ Chromium: cloud는 전 슬라이드 라이트·다크·소프트 확인, SS27 2종은 시계열 슬라이드 라이트·다크 확인 | 호버/키보드 동작은 코드 경로만 구현, 자동 테스트 없음. 나머지 테마·슬라이드 조합은 눈으로 전수 확인하지 않음 |
+| `showcase/pptx/<테마>[-dark][-soft].pptx` 7장 | ✅ cloud(라이트/다크) 등 일부 LibreOffice 렌더 확인, 나머지는 같은 코드로 생성만 | PowerPoint 렌더는 미확인 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
+| `showcase/xlsx/<테마>.xlsx` 7시트 (라이트만) | ✅ cloud 렌더 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
 | `references/external-libs.md` 스니펫 | ⚠️ 미실행 | 버전 고정 후 실행 검증 필요 |
 
 ## 폰트
