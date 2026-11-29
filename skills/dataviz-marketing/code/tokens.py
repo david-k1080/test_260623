@@ -5,7 +5,7 @@ import json, pathlib
 FONT = "Pretendard"          # PPT/Excel 지정 폰트. 미설치 PC에서는 맑은 고딕으로 대체되므로 납품 시 폰트 임베드/설치 안내 필요
 DATA = pathlib.Path(__file__).parent / "data"
 
-LIGHT = dict(surface="#ffffff", ink="#191919", ink2="#666666", grid="#e7e7e7", axis="#c2c2c2", mute="#b9b9b9",
+LIGHT = dict(page="#f3f3f2", decor=["#257de0", "#f47230"], surface="#ffffff", ink="#191919", ink2="#666666", grid="#e7e7e7", axis="#c2c2c2", mute="#b9b9b9",
              s=["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"])
 SEQ = ["#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced",
        "#257de0", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"]   # 100→700
@@ -61,3 +61,17 @@ def squarify(items, x, y, w, h):
 
 def load():
     return json.loads((DATA / "sample.json").read_text(encoding="utf8")), json.loads((DATA / "korea_provinces.json").read_text(encoding="utf8"))
+
+
+def themes():
+    return json.loads((DATA / "themes.json").read_text(encoding="utf8"))
+
+
+def use_theme(tid):
+    """LIGHT·SEQ를 테마 값으로 교체(제자리 수정 — 이미 import한 모듈에도 반영). 'classic'이면 기본 팔레트 유지."""
+    if tid == "classic": return None
+    th = next(t for t in themes() if t["id"] == tid)
+    LIGHT.update({k: th[k] for k in ("page", "surface", "ink", "ink2", "grid", "axis", "mute", "decor")})
+    LIGHT["s"] = th["s"] + LIGHT["s"][len(th["s"]):]          # 5슬롯 이후는 기본 팔레트(미검증)로 채움
+    SEQ[:] = th["seq"]
+    return th

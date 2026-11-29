@@ -9,7 +9,8 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 
 1. **출력 타깃 분기**: 같은 데이터를 HTML 장표 / PPT / 엑셀 중 어디에 넣느냐에 따라 구현이 갈린다 → `references/cookbook.md`
 2. **한국어 제안서 디테일**: 같은 차트도 이 체크리스트를 통과해야 "고급져 보인다" → `references/polish-checklist.md`
-3. **검증 루프**: 만들고 → 렌더하고 → 눈으로 보고 → 고친다. (아래 절차 5)
+3. **팬톤 컬러 테마 + 소프트(곡선·타원) 디자인**: 분위기 색(팬톤)과 데이터 색(검증)을 분리해서 쓰는 방식 → `references/pantone-and-soft.md`
+4. **검증 루프**: 만들고 → 렌더하고 → 눈으로 보고 → 고친다. (아래 절차 5)
 
 ## 절차
 
@@ -18,7 +19,7 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
    | 일 | 형태 | 코드 |
    |---|---|---|
    | 시간에 따른 변화, 전년 대비 | 라인 (강조형: 올해 = 강조색, 비교 = 회색) + 캠페인 구간 음영 | `Viz.line` / `s_line` / `01_시계열` |
-   | 두 범주 변수의 관계 (연령 × 채널) | 교차 히트맵 (셀에 수치, 합계 행·열) | `Viz.heatmap` / `s_heat` / `02_교차분석` |
+   | 두 범주 변수의 관계 (연령 × 채널) | 교차 히트맵 (셀에 수치, 합계 행·열) 또는 **버블 매트릭스** (원 면적 = 값, 부드러운 버전) | `Viz.heatmap` / `Viz.bubbles` / `s_heat` / `02_교차분석` |
    | 효율 순위 비교 | 랭킹 가로 막대 + 평균 기준선, 상위만 강조 | `Viz.bars` / `s_bar` / `03_효율비교` |
    | 전체 대비 구성 (≤ 5조각, 한눈에) | 도넛 + 값 리스트. 6개 이상·근접값 비교는 랭킹 막대 | `Viz.donut` / `s_donut` / `04_구성비` |
    | 계층 구성 (매체군 › 매체) | 트리맵 (맞을 때만 라벨) | `Viz.treemap` / `s_treemap` / `05_트리맵(대체)` |
@@ -26,11 +27,11 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
    | 지역 비교 | 단계구분도 + 순위 리스트 (상호 하이라이트) | `Viz.choropleth` / `s_map` / `07_지도` |
 
    차트가 아닌 경우: 숫자 하나가 메시지면 스탯 타일 / 히어로 숫자 (dataviz 규칙).
-2. **색은 마지막, 그리고 계산한다** — `scripts/validate_palette.js` (dataviz 스킬 폴더)로 범주 팔레트 검증. 이 스킬의 토큰은 `code/tokens.py` + `showcase.template.html`의 CSS 변수이며 dataviz 레퍼런스 팔레트와 같은 값이다 (라이트·다크 모두 검증 통과 확인).
+2. **색은 마지막, 그리고 계산한다** — `scripts/validate_palette.js` (dataviz 스킬 폴더)로 범주 팔레트 검증. 기본 팔레트는 dataviz 레퍼런스와 같다. **팬톤 테마**(`cloud`·`mocha`·`peach`·`peri`·`viva`)는 앵커 색의 색상을 지키며 명도·채도만 끌어올려 검증을 통과시킨 값이다(`code/design/make_themes.py`). 테마의 `validated_slots` 이내만 쓴다. 스타일은 소프트(기본)/크리스프 중 선택.
 3. **타깃 선택** → `references/cookbook.md`의 해당 열 코드를 가져온다. 타깃에서 불가능한 형태는 표의 "대체" 방식을 쓰고, 사용자에게 한계를 한 줄로 알린다.
 4. **디테일 체크리스트 통과** → `references/polish-checklist.md` (액션 타이틀, 숫자 포맷, 라벨 측정, 다크 모드, 표 보기 등).
 5. **렌더해서 눈으로 확인** — 검증기는 색만 본다. 레이아웃은 직접 본다.
-   - HTML: `node code/html/shoot.js <html> <outDir> light|dark` (Playwright, 슬라이드별 PNG + 콘솔 에러)
+   - HTML: `node code/html/shoot.js <html> <outDir> light|dark [테마id] [슬라이드id]` (Playwright, 슬라이드별 PNG + 콘솔 에러)
    - PPTX / XLSX: `soffice --headless --convert-to pdf <file>` → `pdftoppm -png`
    - 라벨 겹침, 잘림, 제목 2줄 충돌, 자동 생성 차트 제목, 커넥터 그림자를 특히 본다.
 
@@ -46,9 +47,9 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 
 | 산출물 | 렌더 확인 | 비고 |
 |---|---|---|
-| `showcase/showcase.html` 7종 | ✅ Chromium, 라이트·다크 | 호버/키보드 동작은 코드 경로만 구현, 자동 테스트는 아직 없음 |
-| `showcase/showcase.pptx` 7장 | ✅ LibreOffice 렌더 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
-| `showcase/showcase.xlsx` 7시트 | ✅ LibreOffice 렌더 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
+| `showcase/showcase.html` 8종 × 테마 6 × 소프트/크리스프 | ✅ Chromium, 라이트·다크(기본 팔레트), 테마 5종은 시계열 슬라이드 확인 | 호버/키보드 동작은 코드 경로만 구현, 자동 테스트 없음. 크리스프 모드·테마별 나머지 슬라이드는 눈으로 전수 확인하지 않음 |
+| `showcase/pptx/<테마>.pptx` 7장 × 6 | ✅ cloud·viva 렌더 확인, 나머지는 같은 코드로 생성만 | 방사형 글로우는 LibreOffice에서 확인, PowerPoint 렌더는 미확인 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
+| `showcase/xlsx/<테마>.xlsx` 7시트 × 6 | ✅ cloud 렌더 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
 | `references/external-libs.md` 스니펫 | ⚠️ 미실행 | 버전 고정 후 실행 검증 필요 |
 
 ## 폰트

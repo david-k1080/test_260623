@@ -5,6 +5,7 @@ data = here.parent / 'data'
 t = (here / 'showcase.template.html').read_text(encoding='utf8')
 t = t.replace('__VIZKIT__', (here / 'vizkit.js').read_text(encoding='utf8'))
 t = t.replace('__DATA__', json.dumps(json.loads((data / 'sample.json').read_text(encoding='utf8')), ensure_ascii=False))
+t = t.replace('__THEMES__', (data / 'themes.json').read_text(encoding='utf8'))
 t = t.replace('__GEO__', (data / 'korea_provinces.json').read_text(encoding='utf8'))
 out = here.parent.parent / 'showcase' / 'showcase.html'
 out.write_text(t, encoding='utf8'); print(out, len(t) // 1024, 'KB')

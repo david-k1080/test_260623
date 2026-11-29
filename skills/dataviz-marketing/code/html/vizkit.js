@@ -104,6 +104,34 @@
     } };
   }
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cfg = { soft: true };                       // soft: 곡선·알약·둥근 캡 / false: 기존 각진 규격(크리스프)
+
+  /* 단조(monotone) 3차 보간 — 곡선이지만 값을 넘어서 튀지 않는다(극값 보존, Fritsch–Carlson). 데이터 정직성을 지키는 곡선. */
+  function monoPath(P) {
+    const n = P.length; if (n < 3) return P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+    const h = [], dl = [], m = new Array(n);
+    for (let i = 0; i < n - 1; i++) { h[i] = P[i + 1][0] - P[i][0]; dl[i] = (P[i + 1][1] - P[i][1]) / h[i]; }
+    m[0] = dl[0]; m[n - 1] = dl[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = dl[i - 1] * dl[i] <= 0 ? 0 : (dl[i - 1] + dl[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (dl[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+      const a = m[i] / dl[i], b = m[i + 1] / dl[i], q = a * a + b * b;
+      if (q > 9) { const t = 3 / Math.sqrt(q); m[i] = t * a * dl[i]; m[i + 1] = t * b * dl[i]; }
+    }
+    let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const x0 = P[i][0], y0 = P[i][1], x1 = P[i + 1][0], y1 = P[i + 1][1], k = h[i] / 3;
+      d += `C${(x0 + k).toFixed(1)} ${(y0 + m[i] * k).toFixed(1)} ${(x1 - k).toFixed(1)} ${(y1 - m[i + 1] * k).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    }
+    return d;
+  }
+  /* 큰 값 + 작은 단위(억, %, x) — 숫자가 주인공이 되도록 단위는 78% 크기·보통 굵기 */
+  function valUnit(parent, x, y, val, unit, o) {
+    const t = svgEl('text', Object.assign({ x, y, 'font-size': o.size, 'font-weight': 700, fill: o.fill, style: 'font-variant-numeric:tabular-nums' }, o.attrs || {}), parent);
+    t.appendChild(document.createTextNode(val));
+    if (unit) { const u = svgEl('tspan', { 'font-size': Math.round(o.size * .78), 'font-weight': 500, fill: o.unitFill || o.fill, dx: 1.5 }, t); u.textContent = unit; }
+    return t;
+  }
 
   /* ============================================================
    * 1) 시계열 라인 — 강조형(올해=강조색, 전년=회색) + 캠페인 구간 + 호버 십자선
@@ -128,7 +156,7 @@
     // 캠페인 구간 (배경 워시)
     if (spec.band) {
       const step = iw / (n - 1), bx = X(spec.band.from) - step / 2, bw = X(spec.band.to) - X(spec.band.from) + step;
-      svgEl('rect', { x: bx, y: M.t, width: bw, height: ih, fill: c.ink, opacity: .045, rx: 4 }, svg);
+      svgEl('rect', { x: bx, y: M.t, width: bw, height: ih, fill: c.ink, opacity: .045, rx: cfg.soft ? 14 : 4 }, svg);
       text(svg, spec.band.label, { x: bx + 10, y: M.t + 18, 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
     }
     // 그리드 + Y축 (헤어라인, 실선)
@@ -143,7 +171,7 @@
     const defs = svgEl('defs', null, svg);
     order.forEach(k => {
       const s = spec.series[k], cc = col(s, k), pts = s.values.map((v, i) => [X(i), Y(v)]);
-      const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+      const d = cfg.soft ? monoPath(pts) : pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
       if (!s.muted) {                                      // 면 워시: 12% → 0 그라데이션
         const gid = 'g' + Math.random().toString(36).slice(2, 7);
         const g = svgEl('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
@@ -157,13 +185,14 @@
       }
       // 끝점 + 직접 라벨 (이름은 잉크색, 색은 마크가 전달)
       const [ex, ey] = pts[pts.length - 1];
-      svgEl('circle', { cx: ex, cy: ey, r: 5, fill: cc, stroke: c.surface, 'stroke-width': 2 }, svg);
+      if (!s.muted && cfg.soft) svgEl('circle', { cx: ex, cy: ey, r: 12, fill: cc, class: 'pulse', opacity: .22 }, svg);   // 부드러운 후광(천천히 숨쉬듯)
+      svgEl('circle', { cx: ex, cy: ey, r: 5.5, fill: cc, stroke: c.surface, 'stroke-width': 2.5 }, svg);
       s._ey = ey; s._k = k;
     });
     const ends = spec.series.map(s => s._ey).sort((a, b) => a - b), crowded = ends.some((v, i) => i && v - ends[i - 1] < 30);
     if (!crowded) spec.series.forEach(s => {
       const last = s.values[n - 1];
-      text(svg, fmt.n(last) + (spec.unit || ''), { x: W - M.r + 14, y: s._ey + 5, 'font-size': 15, 'font-weight': 700, fill: s.muted ? c.ink2 : c.ink, style: 'font-variant-numeric:tabular-nums' });
+      valUnit(svg, W - M.r + 16, s._ey + 6, fmt.n(last), spec.unit || '', { size: 18, fill: s.muted ? c.ink2 : c.ink, unitFill: c.ink2 });
     });
     // 주석(콜아웃): 점선 아님 — 헤어라인 리더
     if (spec.note) {
@@ -213,9 +242,10 @@
       const y = M.t + i * pitch + (pitch - th) / 2, w = Math.max(2, sx(v)), top = i < hi;
       const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${v.toFixed(d)}${unit}`, style: 'outline:none;cursor:default' }, svg);
       text(g, name, { x: M.l - 12, y: y + th / 2 + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': top ? 700 : 500, fill: top ? c.ink : c.ink2 });
-      const bar = svgEl('path', { d: barH(M.l, y, w, th, 5), fill: top ? c.s[0] : c.mute }, g);
+      if (cfg.soft) svgEl('rect', { x: M.l, y, width: iw, height: th, rx: th / 2, fill: c.grid, opacity: .55 }, g);       // 은은한 트랙
+      const bar = svgEl('path', { d: barH(M.l, y, w, th, cfg.soft ? th / 2 : 5), fill: top ? c.s[0] : c.mute }, g);
       if (!reduced() && spec.animate !== false) { bar.style.transformOrigin = `${M.l}px ${y}px`; bar.style.transform = 'scaleX(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .7s cubic-bezier(.22,.8,.3,1) ${i * 45}ms`; bar.style.transform = 'scaleX(1)'; }
-      text(g, v.toFixed(d) + unit, { x: M.l + w + 10, y: y + th / 2 + 5, 'font-size': 14, 'font-weight': 700, fill: top ? c.ink : c.ink2, style: 'font-variant-numeric:tabular-nums' });
+      valUnit(g, M.l + w + 12, y + th / 2 + 6, v.toFixed(d), unit, { size: 16, fill: top ? c.ink : c.ink2, unitFill: c.ink2 });
       svgEl('rect', { x: 0, y: M.t + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);   // 히트 영역 = 행 전체
       const on = e => { bar.style.filter = 'brightness(1.08)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, M.l + w, y); tp.show(px, py, name, [{ value: v.toFixed(d) + unit, label: spec.metric || '' }, ...(spec.ref ? [{ value: fmt.signed((v / spec.ref.value - 1) * 100, 0) + '%', label: '평균 대비' }] : [])]); };
       g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
@@ -227,30 +257,34 @@
    * ============================================================ */
   function donut(host, spec) {
     const { svg, W, H, c } = frame(host, spec), tp = tip(host);
-    const total = spec.items.reduce((a, i) => a + i[1], 0), R = Math.min(H / 2 - 6, 190), r = R - 30, cx = R + 12, cy = H / 2, gap = 2.2 / R;
-    let a0 = -Math.PI / 2; const slices = [];
-    const cLab = text(svg, spec.center.label, { x: cx, y: cy - 18, 'text-anchor': 'middle', 'font-size': 14, fill: c.ink2 });
-    const cVal = text(svg, spec.center.value, { x: cx, y: cy + 28, 'text-anchor': 'middle', 'font-size': 44, 'font-weight': 700, fill: c.ink });
-    const arc = (a, b, R2) => { const p = (ang, rr) => [cx + rr * Math.cos(ang), cy + rr * Math.sin(ang)], big = b - a > Math.PI ? 1 : 0, [x1, y1] = p(a, R2), [x2, y2] = p(b, R2), [x3, y3] = p(b, r), [x4, y4] = p(a, r); return `M${x1} ${y1}A${R2} ${R2} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${r} ${r} 0 ${big} 0 ${x4} ${y4}Z`; };
-    const reset = () => { cLab.textContent = spec.center.label; cVal.textContent = spec.center.value; slices.forEach(s => { s.el.setAttribute('d', arc(s.a, s.b, R)); s.el.style.opacity = 1; }); lis.forEach(l => l.style.opacity = 1); tp.hide(); };
-    const lis = [];
+    const total = spec.items.reduce((a, i) => a + i[1], 0), R = Math.min(H / 2 - 8, 190), sw = cfg.soft ? 22 : 28, rm = R - sw / 2, cx = R + 12, cy = H / 2;
+    const capA = cfg.soft ? (sw / 2) / rm : 0, gapA = (cfg.soft ? 7 : 3) / rm;                    // 둥근 캡이 튀어나오는 만큼 각도를 줄여 간격 유지
+    const P = ang => [cx + rm * Math.cos(ang), cy + rm * Math.sin(ang)];
+    const arc = (a, b) => { const [x1, y1] = P(a), [x2, y2] = P(b); return `M${x1.toFixed(2)} ${y1.toFixed(2)}A${rm} ${rm} 0 ${b - a > Math.PI ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`; };
+    svgEl('circle', { cx, cy, r: rm, fill: 'none', stroke: c.grid, 'stroke-width': sw, opacity: .5 }, svg);            // 트랙 링
+    const cLab = text(svg, spec.center.label, { x: cx, y: cy - 20, 'text-anchor': 'middle', 'font-size': 14, fill: c.ink2 });
+    let cVal = null;
+    const setCenter = (lab, val) => { cLab.textContent = lab; if (cVal) cVal.remove(); const m = /^([\d,.]+)(.*)$/.exec(val) || [0, val, '']; cVal = valUnit(svg, cx, cy + 28, m[1], m[2], { size: 46, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'middle' } }); };
+    setCenter(spec.center.label, spec.center.value);
+    const slices = [], lis = []; let a0 = -Math.PI / 2;
+    const reset = () => { setCenter(spec.center.label, spec.center.value); slices.forEach(s => { s.el.setAttribute('stroke-width', sw); s.el.style.opacity = 1; }); lis.forEach(l => l.style.opacity = 1); tp.hide(); };
     const list = { x: cx + R + 72, y: cy - spec.items.length * 26 };
     spec.items.forEach(([name, v], k) => {
       const a = a0, b = a0 + v / total * Math.PI * 2; a0 = b;
-      const el = svgEl('path', { d: arc(a + gap, b - gap, R), fill: c.s[k], tabindex: 0, 'aria-label': `${name} ${v}${spec.unit || ''} ${(v / total * 100).toFixed(0)}%`, style: 'outline:none;transition:opacity .15s' }, svg);
-      slices.push({ el, a: a + gap, b: b - gap });
-      const y = list.y + k * 52;
-      const row = svgEl('g', { style: 'transition:opacity .15s' }, svg); lis.push(row);
-      svgEl('rect', { x: list.x, y: y - 11, width: 12, height: 12, rx: 3, fill: c.s[k] }, row);
-      text(row, name, { x: list.x + 22, y: y, 'font-size': 15, fill: c.ink });
-      text(row, v + (spec.unit || ''), { x: list.x + 300, y: y, 'text-anchor': 'end', 'font-size': 15, 'font-weight': 700, fill: c.ink, style: 'font-variant-numeric:tabular-nums' });
+      const a2 = a + gapA / 2 + capA, b2 = Math.max(a2 + .002, b - gapA / 2 - capA);
+      const el = svgEl('path', { d: arc(a2, b2), fill: 'none', stroke: c.s[k], 'stroke-width': sw, 'stroke-linecap': cfg.soft ? 'round' : 'butt', tabindex: 0, 'aria-label': `${name} ${v}${spec.unit || ''} ${(v / total * 100).toFixed(0)}%`, style: 'outline:none;transition:opacity .15s,stroke-width .15s' }, svg);
+      slices.push({ el });
+      const y = list.y + k * 52, row = svgEl('g', { style: 'transition:opacity .15s' }, svg); lis.push(row);
+      svgEl('rect', { x: list.x, y: y - 12, width: 14, height: 14, rx: cfg.soft ? 7 : 3, fill: c.s[k] }, row);
+      text(row, name, { x: list.x + 24, y: y, 'font-size': 15, fill: c.ink });
+      valUnit(row, list.x + 300, y, String(v), spec.unit || '', { size: 16, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'end' } });
       text(row, (v / total * 100).toFixed(0) + '%', { x: list.x + 360, y: y, 'text-anchor': 'end', 'font-size': 14, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
       svgEl('line', { x1: list.x, x2: list.x + 360, y1: y + 20, y2: y + 20, stroke: c.grid }, row);
-      const on = e => { slices.forEach((s, j) => { s.el.style.opacity = j === k ? 1 : .35; lis[j].style.opacity = j === k ? 1 : .35; }); slices[k].el.setAttribute('d', arc(slices[k].a, slices[k].b, R + 5)); cLab.textContent = name; cVal.textContent = (v / total * 100).toFixed(0) + '%'; };
+      const on = () => { slices.forEach((s, j) => { s.el.style.opacity = j === k ? 1 : .3; lis[j].style.opacity = j === k ? 1 : .35; }); el.setAttribute('stroke-width', sw + 6); setCenter(name, (v / total * 100).toFixed(0) + '%'); };
       [el, row].forEach(t => { t.addEventListener('pointerenter', on); t.addEventListener('pointerleave', reset); });
       el.addEventListener('focus', on); el.addEventListener('blur', reset);
     });
-    text(svg, '합계', { x: list.x + 22, y: list.y + spec.items.length * 52 - 4, 'font-size': 13, fill: c.ink2 });
+    text(svg, '합계', { x: list.x + 24, y: list.y + spec.items.length * 52 - 4, 'font-size': 13, fill: c.ink2 });
     text(svg, total + (spec.unit || ''), { x: list.x + 300, y: list.y + spec.items.length * 52 - 4, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: c.ink2 });
   }
 
@@ -286,9 +320,9 @@
       text(svg, `${G.v}${unit} · ${(G.v / grand * 100).toFixed(0)}%`, { x: gx + gw, y: gy + 14, 'text-anchor': 'end', 'font-size': 13, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
       const kids = squarify(G.g.children.map(i => ({ n: i[0], v: i[1] })).sort((a, b) => b.v - a.v), gx, gy + HEAD, gw, gh - HEAD);
       kids.forEach(K => {
-        const x = K.x + 1, y = K.y + 1, w = K.w - 2, h = K.h - 2, fg = inkOn(color);                // 2px 서피스 갭
+        const gp = cfg.soft ? 2 : 1, x = K.x + gp, y = K.y + gp, w = K.w - 2 * gp, h = K.h - 2 * gp, fg = inkOn(color);                // 2px 서피스 갭
         const g = svgEl('g', { tabindex: 0, 'aria-label': `${G.g.name} ${K.n} ${K.v}${unit}`, style: 'outline:none' }, svg);
-        const rc = svgEl('rect', { x, y, width: w, height: h, rx: 4, fill: color, style: 'transition:filter .15s' }, g);
+        const rc = svgEl('rect', { x, y, width: w, height: h, rx: cfg.soft ? 14 : 4, fill: color, style: 'transition:filter .15s' }, g);
         const t1 = measure(K.n, 14, 700), t2 = measure(K.v + unit, 13, 500);
         if (w >= Math.max(t1, t2) + 20 && h >= 46) { text(g, K.n, { x: x + 12, y: y + 24, 'font-size': 14, 'font-weight': 700, fill: fg }); text(g, K.v + unit, { x: x + 12, y: y + 43, 'font-size': 13, fill: fg, opacity: .9, style: 'font-variant-numeric:tabular-nums' }); }
         else if (w >= t1 + 16 && h >= 26) text(g, K.n, { x: x + 10, y: y + 19, 'font-size': 13, 'font-weight': 700, fill: fg });       // 이름만
@@ -317,8 +351,8 @@
       spec.cols.forEach((cn, j) => {
         const val = v[i][j], fill = seqColor(ramp, (val - mn) / (mx - mn)), x = M.l + j * cw + G / 2, y = M.t + i * ch + G / 2, w = cw - G, h = ch - G;
         const g = svgEl('g', { tabindex: 0, 'aria-label': `${n} ${cn} ${val.toFixed(d)}${unit}`, style: 'outline:none' }, svg);
-        const rc = svgEl('rect', { x, y, width: w, height: h, rx: 5, fill, style: 'transition:filter .15s' }, g);
-        if (i === best[0] && j === best[1]) svgEl('rect', { x: x + 1.5, y: y + 1.5, width: w - 3, height: h - 3, rx: 4, fill: 'none', stroke: inkOn(fill), 'stroke-width': 2 }, g);
+        const rc = svgEl('rect', { x, y, width: w, height: h, rx: cfg.soft ? 16 : 5, fill, style: 'transition:filter .15s' }, g);
+        if (i === best[0] && j === best[1]) svgEl('rect', { x: x + 2, y: y + 2, width: w - 4, height: h - 4, rx: cfg.soft ? 14 : 4, fill: 'none', stroke: inkOn(fill), 'stroke-width': 2 }, g);
         text(g, val.toFixed(d) + unit, { x: x + w / 2, y: y + h / 2 + 6, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: inkOn(fill), style: 'font-variant-numeric:tabular-nums' });
         const on = e => { rc.style.filter = 'brightness(1.08)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, x + w / 2, y); tp.show(px, py, `${n} × ${cn}`, [{ value: val.toFixed(d) + unit, label: spec.metric || '' }, { value: fmt.signed(val - all, d) + 'p', label: '전체 평균 대비' }]); };
         g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { rc.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { rc.style.filter = ''; tp.hide(); });
@@ -340,6 +374,39 @@
   }
 
   /* ============================================================
+   * 5b) 교차 버블 매트릭스 — 면적 ∝ 값인 원 + 연한 둥근 타일. 히트맵의 "부드러운" 대안(곡선·타원 계열).
+   * ============================================================ */
+  function bubbles(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), ramp = seqRamp(host), d = spec.digits ?? 1, unit = spec.unit || '';
+    const R = spec.rows.length, C = spec.cols.length, v = spec.values, flat = v.flat(), mn = Math.min(...flat), mx = Math.max(...flat), all = flat.reduce((a, b) => a + b, 0) / flat.length;
+    const M = { l: 70, t: 44, r: 8, b: 44 }, cw = (W - M.l - M.r) / C, ch = (H - M.t - M.b) / R, rmax = Math.min(cw, ch) / 2 - 8;
+    let best = [0, 0]; v.forEach((r, i) => r.forEach((x, j) => { if (x > v[best[0]][best[1]]) best = [i, j]; }));
+    spec.cols.forEach((n, j) => text(svg, n, { x: M.l + j * cw + cw / 2, y: M.t - 16, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, fill: c.ink }));
+    spec.rows.forEach((n, i) => {
+      text(svg, n, { x: M.l - 14, y: M.t + i * ch + ch / 2 + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600, fill: c.ink });
+      spec.cols.forEach((cn, j) => {
+        const val = v[i][j], fill = seqColor(ramp, (val - mn) / (mx - mn)), x = M.l + j * cw + 3, y = M.t + i * ch + 3, w = cw - 6, h = ch - 6, cx = x + w / 2, cy = y + h / 2;
+        const r = Math.max(7, rmax * Math.sqrt(val / mx));
+        const g = svgEl('g', { tabindex: 0, 'aria-label': `${n} ${cn} ${val.toFixed(d)}${unit}`, style: 'outline:none' }, svg);
+        const tile = svgEl('rect', { x, y, width: w, height: h, rx: 22, fill: c.grid, opacity: .45, style: 'transition:opacity .15s' }, g);
+        svgEl('circle', { cx, cy, r: r + 5, fill, opacity: .18 }, g);                                   // 후광
+        const dot = svgEl('circle', { cx, cy, r, fill, stroke: seqColor(ramp, Math.min(1, (val - mn) / (mx - mn) + .28)), 'stroke-width': 1.5 }, g);   // 옅은 값도 윤곽이 보이도록 한 단계 진한 링
+        if (i === best[0] && j === best[1]) svgEl('circle', { cx, cy, r: r + 9, fill: 'none', stroke: c.ink, 'stroke-width': 1.5 }, g);
+        const txt = val.toFixed(d) + unit, tw = measure(txt, 15, 700);
+        if (2 * r >= tw + 12) text(g, txt, { x: cx, y: cy + 5.5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: inkOn(fill), 'pointer-events': 'none', style: 'font-variant-numeric:tabular-nums' });
+        else text(g, txt, { x: cx + r + 12, y: cy + 5.5, 'font-size': 14, 'font-weight': 700, fill: c.ink, 'pointer-events': 'none', style: 'font-variant-numeric:tabular-nums' });   // 작은 원: 값은 오른쪽 바깥
+        const on = e => { tile.setAttribute('opacity', .8); const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx, y); tp.show(px, py, `${n} × ${cn}`, [{ value: txt, label: spec.metric || '' }, { value: fmt.signed(val - all, d) + 'p', label: '전체 평균 대비' }]); };
+        const off = () => { tile.setAttribute('opacity', .45); tp.hide(); };
+        g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', off); g.addEventListener('blur', off);
+      });
+    });
+    // 크기 범례: 원 면적 = 값
+    const ly = H - 14; let lx = M.l; text(svg, '원 면적 = ' + (spec.metric || '값'), { x: lx, y: ly + 4, 'font-size': 12, fill: c.ink2 }); lx += 110;
+    [mn, (mn + mx) / 2, mx].forEach(val => { const r = Math.max(5, 13 * Math.sqrt(val / mx)); svgEl('circle', { cx: lx + r, cy: ly, r, fill: seqColor(ramp, (val - mn) / (mx - mn)), stroke: c.surface, 'stroke-width': 1.5 }, svg); text(svg, val.toFixed(d) + unit, { x: lx + 2 * r + 7, y: ly + 4, 'font-size': 12, fill: c.ink2 }); lx += 2 * r + 7 + measure(val.toFixed(d) + unit, 12) + 22; });
+    text(svg, '○ 바깥 링 = 최고 셀', { x: lx + 10, y: ly + 4, 'font-size': 12, fill: c.ink2 });
+  }
+
+  /* ============================================================
    * 6) KPI 드라이버 트리 — 가로 트리, 핵심 경로만 강조색. 라벨은 서피스 헤일로로 링크와 분리.
    * spec: { tree:{name,value,hl,children} }
    * ============================================================ */
@@ -356,8 +423,10 @@
     });
     nodes.forEach(n => {
       const g = svgEl('g', { tabindex: 0, 'aria-label': `${n.name} ${n.value}`, style: 'outline:none' }, svg), hl = n.hl || n.d === 0;
+      if (hl && cfg.soft) svgEl('circle', { cx: n.x, cy: n.y, r: 13, fill: c.s[0], opacity: .16 }, g);
       svgEl('circle', { cx: n.x, cy: n.y, r: hl ? 7 : 5.5, fill: hl ? c.s[0] : c.mute, stroke: c.surface, 'stroke-width': 2.5 }, g);
       const halo = { 'paint-order': 'stroke', stroke: c.surface, 'stroke-width': 5, 'stroke-linejoin': 'round' };
+      if (hl && cfg.soft) { const vw = measure(n.value, 15, 700) + 16; svgEl('rect', n.children ? { x: n.x - vw / 2, y: n.y - 28, width: vw, height: 23, rx: 11.5, fill: c.s[0], opacity: .13 } : { x: n.x + 14 - 8, y: n.y + 1, width: vw, height: 22, rx: 11, fill: c.s[0], opacity: .13 }, g); }
       if (n.children) {                                   // 부모: 노드 위 중앙 → 좌우로 드나드는 링크와 겹치지 않는다
         text(g, n.name, Object.assign({ x: n.x, y: n.y - 26, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': hl ? 700 : 500, fill: hl ? c.ink : c.ink2 }, halo));
         text(g, n.value, Object.assign({ x: n.x, y: n.y - 10, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: c.ink, style: 'font-variant-numeric:tabular-nums' }, halo));
@@ -382,12 +451,15 @@
     const P = ([x, y]) => [ox + (x - lo[0]) * k * sc, oy + (hi[1] - y) * sc];
     const vals = Object.values(spec.values), mn = Math.min(...vals), mx = Math.max(...vals), col = v => seqColor(ramp, (v - mn) / (mx - mn));
     const sorted = Object.entries(spec.values).sort((a, b) => b[1] - a[1]), label = new Set([sorted[0][0], sorted[1][0], sorted[2][0], sorted[sorted.length - 1][0]]);
-    const shapes = {};
+    const shapes = {}, fid = 'sh' + Math.random().toString(36).slice(2, 6);
+    const defs = svgEl('defs', null, svg), flt = svgEl('filter', { id: fid, x: '-10%', y: '-10%', width: '120%', height: '130%' }, defs);
+    svgEl('feDropShadow', { dx: 0, dy: cfg.soft ? 7 : 0, stdDeviation: cfg.soft ? 7 : 0, 'flood-color': c.ink, 'flood-opacity': .14 }, flt);
+    const mapG = svgEl('g', { filter: `url(#${fid})` }, svg);
     spec.geo.forEach(f => {
       const v = spec.values[f.name], fill = col(v);
       let d = '', best = { a: 0 };
       rings(f).forEach(poly => poly.forEach((ring, ri) => { const pts = ring.map(P); if (pts.length < 12 && ri === 0 && Math.abs(pts[0][0] - pts[Math.floor(pts.length / 2)][0]) < 5) return; d += 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z'; if (!ri) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bb = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; bb.a = (bb.x1 - bb.x0) * (bb.y1 - bb.y0); if (bb.a > best.a) best = bb; } }));
-      const g = svgEl('g', { tabindex: 0, 'aria-label': `${f.full} ${v}${unit}`, style: 'outline:none' }, svg);
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${f.full} ${v}${unit}`, style: 'outline:none' }, mapG);
       const p = svgEl('path', { d, fill, stroke: c.surface, 'stroke-width': 1.5, 'stroke-linejoin': 'round', style: 'transition:filter .15s' }, g);
       shapes[f.name] = { g, p, best, fill };
       const on = e => { p.style.filter = 'brightness(1.1) drop-shadow(0 1px 2px rgba(0,0,0,.35))'; g.parentNode.appendChild(g); rowHi(f.name, true); const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, (best.x0 + best.x1) / 2, best.y0); tp.show(px, py, f.full, [{ value: v + unit, label: spec.metric || '' }, { value: `${sorted.findIndex(s => s[0] === f.name) + 1}위 / ${sorted.length}`, label: '순위' }]); };
@@ -424,5 +496,5 @@
     host.appendChild(t);
   }
 
-  root.Viz = { line, bars, donut, treemap, heatmap, tree, choropleth, table, fmt, niceTicks, squarify, inkOn, seqColor, seqRamp, measure };
+  root.Viz = { cfg, monoPath, line, bars, donut, treemap, heatmap, bubbles, tree, choropleth, table, fmt, niceTicks, squarify, inkOn, seqColor, seqRamp, measure };
 })(window);

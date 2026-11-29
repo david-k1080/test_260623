@@ -3,7 +3,7 @@
  - 교차분석: 조건부 서식 컬러스케일 + 평균 수식
  - 트리맵·트리: xlsxwriter에 네이티브 트리맵이 없어 '그룹(개요) + 데이터 막대'로 대체
  - 지도: 17개 시도 타일 그리드 + 컬러스케일 (셀 값이 곧 데이터)
-실행: python3 build_xlsx.py  →  ../../showcase/showcase.xlsx
+실행: python3 build_xlsx.py [테마id]  →  ../../showcase/xlsx/<테마id>.xlsx  (기본 cloud)
 """
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -11,8 +11,10 @@ import xlsxwriter
 from xlsxwriter.utility import xl_rowcol_to_cell as rc
 import tokens as T
 
+THEME = sys.argv[1] if len(sys.argv) > 1 else 'cloud'
+T.use_theme(THEME)
 D, _ = T.load(); C = T.LIGHT
-out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "showcase.xlsx"
+out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "xlsx" / f"{THEME}.xlsx"; out.parent.mkdir(exist_ok=True)
 wb = xlsxwriter.Workbook(out)
 FN = T.FONT
 F = lambda **k: wb.add_format({"font_name": FN, "font_size": 11, "font_color": C["ink"], "valign": "vcenter", **k})

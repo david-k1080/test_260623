@@ -1,0 +1,212 @@
+[
+ {
+  "id": "cloud",
+  "name": "클라우드 댄서",
+  "pantone": "PANTONE 11-4201 Cloud Dancer (2026 올해의 색)",
+  "approx": "#F0EEE9",
+  "note": "hex는 Vistaprint 가이드 인용(Pantone 미공개). 동반색: Regatta 18-4039, Caramel 16-1439, Almost Aqua 13-6006, Dusky Citron 14-0827, Orchid Tint 13-3802",
+  "page": "#F0EEE9",
+  "surface": "#FBFAF8",
+  "ink": "#1f1d17",
+  "ink2": "#66635c",
+  "grid": "#e9e6df",
+  "axis": "#cac7bf",
+  "mute": "#bab7af",
+  "s": [
+   "#2e6da4",
+   "#c27a45",
+   "#159d8e",
+   "#cc9c21",
+   "#a5689e"
+  ],
+  "seq": [
+   "#e4edf4",
+   "#c9dbe9",
+   "#afc8dd",
+   "#95b6d2",
+   "#7ba4c6",
+   "#6291bb",
+   "#497fb0",
+   "#2e6da4",
+   "#296295",
+   "#255786",
+   "#204c77",
+   "#1b4268",
+   "#16385a"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#2e6da4",
+   "#c27a45"
+  ],
+  "accent_soft": "#F0EEE9"
+ },
+ {
+  "id": "mocha",
+  "name": "모카 무스",
+  "pantone": "PANTONE 17-1230 Mocha Mousse (2025)",
+  "approx": "#A47864",
+  "note": "hex는 W3Schools 인용. 모카 자체는 채도가 낮아 순차 램프/워시에 사용, 범주색은 번트시에나·딥틸 등으로 lift",
+  "page": "#EFE5DB",
+  "surface": "#FBF7F2",
+  "ink": "#211c17",
+  "ink2": "#68625c",
+  "grid": "#ebe5e0",
+  "axis": "#cdc6bf",
+  "mute": "#bdb6af",
+  "s": [
+   "#b8603f",
+   "#00939f",
+   "#cc9c21",
+   "#91578f",
+   "#7a8b3a"
+  ],
+  "seq": [
+   "#f3e6dd",
+   "#e7d6ca",
+   "#dcc6b8",
+   "#d1b6a6",
+   "#c5a695",
+   "#ba9784",
+   "#af8774",
+   "#a47864",
+   "#916755",
+   "#7f5746",
+   "#6d4837",
+   "#5b3929",
+   "#4a2a1c"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#A47864",
+   "#00939f"
+  ],
+  "accent_soft": "#EFE5DB"
+ },
+ {
+  "id": "peach",
+  "name": "피치 퍼즈",
+  "pantone": "PANTONE 13-1023 Peach Fuzz (2024)",
+  "approx": "#FEBE98",
+  "note": "hex는 Pantone 2024 페이지 인용 데이터셋. 파스텔이라 면/워시에 쓰고 데이터 잉크는 코랄로 lift",
+  "page": "#FBE9DC",
+  "surface": "#FFFBF8",
+  "ink": "#211c17",
+  "ink2": "#69625d",
+  "grid": "#ebe5e0",
+  "axis": "#cec6c0",
+  "mute": "#beb6b0",
+  "s": [
+   "#e2673f",
+   "#008e8c",
+   "#d5981a",
+   "#8a4f8c",
+   "#567fbe"
+  ],
+  "seq": [
+   "#ffe6d4",
+   "#fcd5bc",
+   "#f8c4a5",
+   "#f5b38f",
+   "#f1a17a",
+   "#ec8e66",
+   "#e77b52",
+   "#e2673f",
+   "#cc5a36",
+   "#b74e2e",
+   "#a24125",
+   "#8e361d",
+   "#7a2a14"
+  ],
+  "validated_slots": 4,
+  "decor": [
+   "#FEBE98",
+   "#008e8c"
+  ],
+  "accent_soft": "#FBE9DC"
+ },
+ {
+  "id": "peri",
+  "name": "베리 페리",
+  "pantone": "PANTONE 17-3938 Very Peri (2022)",
+  "approx": "#6667AB",
+  "note": "일반적으로 인용되는 근사값(이번 조사에서 출처 미확인)",
+  "page": "#ECECF8",
+  "surface": "#FAFAFE",
+  "ink": "#1c1c22",
+  "ink2": "#62626a",
+  "grid": "#e5e5ec",
+  "axis": "#c6c6cf",
+  "mute": "#b6b6bf",
+  "s": [
+   "#6667ad",
+   "#e07a3e",
+   "#239f8a",
+   "#ce9c11",
+   "#c9507a"
+  ],
+  "seq": [
+   "#e6e6f6",
+   "#d3d3ec",
+   "#c0c0e2",
+   "#adaed7",
+   "#9b9ccd",
+   "#898ac2",
+   "#7779b8",
+   "#6667ad",
+   "#585a9d",
+   "#4b4d8d",
+   "#3e407d",
+   "#32336e",
+   "#26275f"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#6667AB",
+   "#e07a3e"
+  ],
+  "accent_soft": "#ECECF8"
+ },
+ {
+  "id": "viva",
+  "name": "비바 마젠타",
+  "pantone": "PANTONE 18-1750 Viva Magenta (2023)",
+  "approx": "#BB2649",
+  "note": "hex는 W3Schools 인용",
+  "page": "#F6E8EA",
+  "surface": "#FFFBFB",
+  "ink": "#221b1c",
+  "ink2": "#6a6162",
+  "grid": "#ece4e5",
+  "axis": "#cfc4c6",
+  "mute": "#bfb4b6",
+  "s": [
+   "#bb2649",
+   "#007097",
+   "#d69727",
+   "#2d906a",
+   "#7a5bb0"
+  ],
+  "seq": [
+   "#fbe3e8",
+   "#f4cad2",
+   "#edb1bc",
+   "#e598a6",
+   "#dc7e8f",
+   "#d26478",
+   "#c74961",
+   "#bb2649",
+   "#a52145",
+   "#8f1d3f",
+   "#7a1939",
+   "#661432",
+   "#52102a"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#BB2649",
+   "#007097"
+  ],
+  "accent_soft": "#F6E8EA"
+ }
+]

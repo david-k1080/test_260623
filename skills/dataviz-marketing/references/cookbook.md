@@ -1,14 +1,14 @@
 # 코드 쿡북 — 목적 × 출력 타깃
 
 모든 코드는 `code/` 아래에 있고, 같은 샘플 데이터(`code/data/sample.json`)로 세 타깃을 동시에 만든다.
-빌드: `python3 code/html/build_html.py` · `python3 code/pptx/build_pptx.py` · `python3 code/xlsx/build_xlsx.py` (출력은 `showcase/`)
+빌드: `python3 code/build_all.py` (전체) 또는 `build_html.py` · `build_pptx.py <테마>` · `build_xlsx.py <테마>` (출력은 `showcase/`). 테마·소프트 스타일은 `pantone-and-soft.md`
 
 ## 1. 목적 × 타깃 매트릭스
 
 | 목적 (마케팅) | HTML 장표 (`vizkit.js`) | PPT (`build_pptx.py`) | 엑셀 (`build_xlsx.py`) |
 |---|---|---|---|
 | **시계열** | `Viz.line` — 강조형 2선, 캠페인 음영, 콜아웃, 십자선 툴팁 | **네이티브 라인** + 음영·콜아웃 도형 오버레이 (플롯 영역 고정) | **네이티브 라인+컬럼 콤보** (음영 = 보조 컬럼) |
-| **교차분석** | `Viz.heatmap` — 셀 수치, 평균 행·열, 최고 셀 테두리, 스케일 범례 | 라운드 사각형 그리드 (편집 가능, 데이터 연동 없음) | **조건부 서식 컬러스케일** + `AVERAGE` 수식 (값 수정 시 색 자동 갱신) |
+| **교차분석** | `Viz.heatmap` — 셀 수치, 평균 행·열, 최고 셀 테두리, 스케일 범례 / `Viz.bubbles` — 원 면적 ∝ 값 (소프트 대안, HTML 전용) | 라운드 사각형 그리드 (편집 가능, 데이터 연동 없음) | **조건부 서식 컬러스케일** + `AVERAGE` 수식 (값 수정 시 색 자동 갱신) |
 | **효율 비교 막대** | `Viz.bars` — 정렬, 상위 강조, 평균선, 끝 값 | **네이티브 막대** (포인트별 색, 외부 값 라벨) + 평균선 도형 | **네이티브 막대** |
 | **원그래프** | `Viz.donut` — ≤5조각, 중앙 값, 값 리스트 | **네이티브 도넛** (구멍 74%, 흰 갭) + 리스트 도형 | **네이티브 도넛** |
 | **트리(맵)** | `Viz.treemap` (squarify, 측정 후 라벨) | 사각형 도형 (squarify 포팅) | **대체**: 개요(그룹) + 데이터 막대 — xlsxwriter에 네이티브 트리맵 없음 |

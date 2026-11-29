@@ -28,17 +28,30 @@ body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendar
 .bar .seg{display:inline-flex;border:1px solid #c9c9c9;border-radius:999px;overflow:hidden}
 .bar button{font:inherit;background:transparent;border:0;padding:6px 14px;color:inherit;cursor:pointer}
 .bar button[aria-pressed=true]{background:#191919;color:#fff}
+.bar .themes{display:flex;gap:8px;flex-wrap:wrap}
+.bar .themes button{border:1px solid #cfcfcf;border-radius:999px;padding:6px 12px 6px 8px;display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.6)}
+.bar .themes button i{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:-6px;box-shadow:0 0 0 2px #fff}
+.bar .themes button[aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}
+.bar .themes button[disabled]{opacity:.4;cursor:not-allowed}
+.info{max-width:1280px;margin:0 auto 18px;color:#6b6b6b;font-size:12.5px;line-height:1.6}
 .wrap{max-width:1280px;margin:0 auto 28px;aspect-ratio:16/9;position:relative}
-.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px -12px rgba(0,0,0,.18);overflow:hidden}
-.eyebrow{position:absolute;left:64px;top:44px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink2);display:flex;align-items:center;gap:10px}
-.eyebrow i{width:22px;height:4px;border-radius:2px;background:var(--s1)}
-.slide h2{position:absolute;left:64px;top:70px;width:1152px;margin:0;font-size:32px;line-height:1.28;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
-.slide .sub{position:absolute;left:64px;top:138px;font-size:16px;color:var(--ink2)}
-.chart{position:absolute;left:64px;top:182px;width:1152px;height:450px}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:36px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.06),0 28px 60px -24px rgba(40,30,20,.28);overflow:hidden;isolation:isolate}
+/* 부드러운 타원 글로우 2개 — 테마 앵커 색, 데이터와 겹치지 않는 모서리에만 */
+.slide::before,.slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+.slide::before{width:640px;height:400px;right:-190px;top:-200px;background:radial-gradient(closest-side,var(--decor1,var(--s1)),transparent);opacity:.16}
+.slide::after{width:600px;height:380px;left:-210px;bottom:-230px;background:radial-gradient(closest-side,var(--decor2,var(--s2)),transparent);opacity:.12}
+.slide>*{z-index:1}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.55);opacity:.34}100%{transform:scale(1.5);opacity:0}}
+.eyebrow{position:absolute;left:60px;top:38px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;gap:8px;padding:6px 14px 6px 11px;border-radius:999px;background:color-mix(in srgb,var(--s1) 12%,transparent)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--s1)}
+.slide h2{position:absolute;left:64px;top:80px;width:1152px;margin:0;font-size:32px;line-height:1.28;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
+.slide .sub{position:absolute;left:64px;top:146px;font-size:16px;color:var(--ink2)}
+.chart{position:absolute;left:64px;top:188px;width:1152px;height:446px}
 .slide footer{position:absolute;left:64px;right:64px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);border-top:1px solid var(--grid);padding-top:12px}
-.slide footer button{font:inherit;color:var(--ink2);background:transparent;border:1px solid var(--axis);border-radius:999px;padding:3px 12px;cursor:pointer}
+.slide footer button{font:inherit;color:var(--ink2);background:transparent;border:1px solid var(--axis);border-radius:999px;padding:4px 14px;cursor:pointer}
 .slide footer button:hover{color:var(--ink);border-color:var(--ink2)}
-.viz-tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s;background:#191919;color:#efefef;border-radius:10px;padding:10px 13px;font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:120px}
+.viz-tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(28,26,24,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#efefef;border-radius:14px;padding:11px 15px;font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:120px}
 .viz-tip .tt-title{color:#a9a9a9;font-size:12px;margin-bottom:6px}
 .viz-tip .tt-row{display:flex;align-items:center;gap:8px;margin-top:3px}
 .viz-tip .tt-row b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -54,17 +67,22 @@ body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendar
 </style>
 </head>
 <body>
-<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (7종)</span><span class="seg" id="theme"><button data-t="auto" aria-pressed="true">자동</button><button data-t="light" aria-pressed="false">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (8종)</span><span class="seg" id="style"><button data-s="soft" aria-pressed="true">소프트</button><button data-s="crisp" aria-pressed="false">크리스프</button></span><span class="seg" id="theme"><button data-t="auto" aria-pressed="true">자동</button><button data-t="light" aria-pressed="false">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span class="themes" id="themes"></span></div>
+<div class="info" id="info"></div>
 <main id="deck"></main>
 <script>__VIZKIT__</script>
 <script>
-const D = __DATA__, GEO = __GEO__;
+const D = __DATA__, GEO = __GEO__, THEMES = __THEMES__;
 const SLIDES = [
  {id:'ts', eyebrow:'01  시계열 분석', title:'7월 여름 캠페인을 기점으로 매출이 전년 대비 격차를 벌렸다 — 11월 현재 +36%', sub:'월별 매출 (억 원), 2026 vs 2025',
   draw:h=>Viz.line(h,{aria:'월별 매출 2026년과 2025년 비교 라인 차트',x:D.months,unit:'억',unitLabel:'억 원',series:[{name:'2026',values:D.revenue['2026']},{name:'2025',values:D.revenue['2025'],muted:true}],band:D.campaign,note:{i:10,series:0,text:'전년 대비 +36%'}}),
   table:()=>[['월','2026 (억)','2025 (억)','증감'],D.months.map((m,i)=>[m,D.revenue['2026'][i],D.revenue['2025'][i],Viz.fmt.signed((D.revenue['2026'][i]/D.revenue['2025'][i]-1)*100,1)+'%'])]},
  {id:'xt', eyebrow:'02  교차분석', title:'전환은 20대 × SNS에서 가장 높고, 연령이 오를수록 오프라인으로 무게가 옮겨 간다', sub:'연령대 × 채널 구매 전환율 (%)',
   draw:h=>Viz.heatmap(h,{aria:'연령대와 채널의 전환율 교차 히트맵',rows:D.crosstab.rows,cols:D.crosstab.cols,values:D.crosstab.values,unit:'%',digits:1,metric:'전환율',colLabel:'채널 →'}),
+  table:()=>[['연령대',...D.crosstab.cols.map(c=>c+' (%)')],D.crosstab.rows.map((r,i)=>[r,...D.crosstab.values[i]])]},
+ {id:'xt2', eyebrow:'02b  교차분석 · 버블', title:'같은 데이터를 원의 면적으로 읽으면 20대 × SNS의 격차가 한층 선명하다', sub:'연령대 × 채널 구매 전환율 (%) — 원 면적 = 전환율',
+  draw:h=>Viz.bubbles(h,{aria:'연령대와 채널의 전환율 교차 버블 매트릭스',rows:D.crosstab.rows,cols:D.crosstab.cols,values:D.crosstab.values,unit:'%',digits:1,metric:'전환율'}),
   table:()=>[['연령대',...D.crosstab.cols.map(c=>c+' (%)')],D.crosstab.rows.map((r,i)=>[r,...D.crosstab.values[i]])]},
  {id:'bar', eyebrow:'03  효율 비교', title:'검색·커머스가 평균의 1.5배 이상 효율 — 하위 3개 채널은 예산 재배분 후보', sub:'채널별 ROAS (광고비 1원당 매출, 배)',
   draw:h=>Viz.bars(h,{aria:'채널별 ROAS 랭킹 막대 차트',items:D.roas,unit:'x',digits:1,highlight:2,metric:'ROAS',ref:{value:+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1),label:'평균 '+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1)+'x'}}),
@@ -97,11 +115,37 @@ function fit(){SLIDES.forEach(s=>{s.sl.style.transform=`scale(${s.wrap.clientWid
 let first=true;
 function paintAll(){SLIDES.forEach(paint);}
 addEventListener('resize',fit);fit();
-(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{paintAll();});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{applyTheme('cloud');});
+// ===== Pantone 영감 테마 =====
+const STEPS=[100,150,200,250,300,350,400,450,500,550,600,650,700];
+const VARN=['surface','ink','ink2','grid','axis','mute','s1','s2','s3','s4','s5','decor1','decor2',...STEPS.map(n=>'q'+n)];
+let curTheme='cloud';
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);};
+function applyTheme(id){
+  curTheme=id;const th=THEMES.find(t=>t.id===id),dark=isDark(),use=th&&!dark;
+  document.querySelectorAll('.viz-root').forEach(el=>{
+    VARN.forEach(v=>el.style.removeProperty('--'+v));
+    if(!use)return;
+    ['surface','ink','ink2','grid','axis','mute'].forEach(k=>el.style.setProperty('--'+k,th[k]));
+    th.s.forEach((c,i)=>el.style.setProperty('--s'+(i+1),c));
+    th.seq.forEach((c,i)=>el.style.setProperty('--q'+STEPS[i],c));
+    el.style.setProperty('--decor1',th.decor[0]);el.style.setProperty('--decor2',th.decor[1]);
+  });
+  document.documentElement.style.setProperty('--page',use?th.page:'');
+  document.getElementById('info').textContent=use?`${th.pantone} ≈ ${th.approx} · 검증 통과 데이터색 ${th.validated_slots}개까지 사용 · ${th.note}`:'dataviz 기본 팔레트 (8색 검증). 다크 모드는 기본 팔레트만 지원합니다.';
+  document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+  document.querySelectorAll('#themes button').forEach(b=>{b.disabled=dark&&b.dataset.id!=='classic';});
+  paintAll();
+}
+const tbar=document.getElementById('themes');
+[{id:'classic',name:'기본',s:['#257de0','#f47230']},...THEMES].forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.setAttribute('aria-pressed','false');
+  const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=t.s[0];i2.style.background=t.s[1];b.append(i1,i2,document.createTextNode(' '+t.name));b.onclick=()=>applyTheme(t.id);tbar.appendChild(b);});
+document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
+
 // 테마 토글
 const th=document.getElementById('theme');
-th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;t==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(paintAll,30)};
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(paintAll,30));
+th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;t==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(()=>applyTheme(curTheme),30)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(()=>applyTheme(curTheme),30));
 </script>
 </body>
 </html>

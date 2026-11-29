@@ -1,7 +1,7 @@
 """마케팅 차트 7종 → PPTX (네이티브 차트 우선, 불가능한 형태는 '편집 가능한 도형'으로).
  - 라인/랭킹바/도넛: PowerPoint 네이티브 차트 (데이터 편집 가능)
  - 히트맵/트리맵/트리/지도: 도형 (텍스트·색 편집 가능, 데이터 연동은 없음)
-실행: python3 build_pptx.py  →  ../../showcase/showcase.pptx
+실행: python3 build_pptx.py [테마id]  →  ../../showcase/pptx/<테마id>.pptx  (기본 cloud)
 """
 import sys, pathlib, copy
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -16,6 +16,8 @@ from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.oxml.ns import qn
 import tokens as T
 
+THEME = sys.argv[1] if len(sys.argv) > 1 else 'cloud'
+T.use_theme(THEME)
 D, GEO = T.load()
 C = T.LIGHT
 RGB = lambda h: RGBColor.from_string(h.lstrip("#").upper())
@@ -58,12 +60,32 @@ def rect(sl, x, y, w, h, fill, radius=None, shape=None, name=None, line=None):
     return sp
 
 
+def alpha(sp, pct):
+    clr = sp.fill._xPr.find(qn("a:solidFill"))[0]; etree.SubElement(clr, qn("a:alpha")).set("val", str(int(pct * 1000)))
+
+
+def glow(sl, x, y, w, h, color, center_alpha, name):
+    """방사형 투명 그라데이션 타원 — 중심 불투명도 → 가장자리 0 (HTML의 radial-gradient 글로우와 같은 느낌)."""
+    sp = rect(sl, x, y, w, h, color, shape=MSO_SHAPE.OVAL, name=name)
+    spPr = sp._element.spPr; old = spPr.find(qn("a:solidFill")); idx = list(spPr).index(old); spPr.remove(old)
+    xml = (f'<a:gradFill xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" rotWithShape="1"><a:gsLst>'
+           f'<a:gs pos="0"><a:srgbClr val="{color.lstrip("#").upper()}"><a:alpha val="{int(center_alpha * 1000)}"/></a:srgbClr></a:gs>'
+           f'<a:gs pos="100000"><a:srgbClr val="{color.lstrip("#").upper()}"><a:alpha val="0"/></a:srgbClr></a:gs></a:gsLst>'
+           f'<a:path path="circle"><a:fillToRect l="50000" t="50000" r="50000" b="50000"/></a:path></a:gradFill>')
+    spPr.insert(idx, etree.fromstring(xml)); return sp
+
+
 def frame(eyebrow, title, sub, n):
     sl = prs.slides.add_slide(BLANK)
-    rect(sl, .67, .62, .32, .055, C["s"][0], radius=.03)
-    tbox(sl, 1.1, .54, 6, .25, eyebrow, 11, True, C["ink2"], name="eyebrow")
-    tbox(sl, .67, .92, 12, .85, title, 26, True, C["ink"], name="title")
-    tbox(sl, .67, 1.82, 12, .3, sub, 14, False, C["ink2"], name="subtitle")
+    sl.background.fill.solid(); sl.background.fill.fore_color.rgb = RGB(C["surface"])
+    glow(sl, SW - 5.4, -2.6, 8.4, 5.4, C["decor"][0], 22, "glow_1")                                                  # 모서리 타원 글로우 (슬라이드 밖으로 잘림)
+    glow(sl, -3.6, SH - 2.7, 8.0, 5.2, C["decor"][1], 18, "glow_2")
+    w = .42 + .105 * len(eyebrow)                                                                                      # 아이브로 알약 칩
+    chip = rect(sl, .6, .42, w, .34, C["s"][0], radius=.17, name="eyebrow_chip"); alpha(chip, 12)
+    rect(sl, .74, .55, .08, .08, C["s"][0], shape=MSO_SHAPE.OVAL, name="eyebrow_dot")
+    tbox(sl, .93, .485, w, .25, eyebrow, 11, True, C["ink"], name="eyebrow")
+    tbox(sl, .67, 1.0, 12, .85, title, 26 if len(title) <= 40 else 23, True, C["ink"], name="title")        # 긴 제목은 한 줄에 맞게 축소
+    tbox(sl, .67, 1.86, 12, .3, sub, 14, False, C["ink2"], name="subtitle")
     ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(.67), Inches(6.95), Inches(SW - .67), Inches(6.95)); ln.line.color.rgb = RGB(C["grid"]); ln.line.width = Pt(.75)
     tbox(sl, .67, 7.03, 9, .25, "출처: 샘플 데이터 (가상)", 10, False, C["ink2"], name="source")
     tbox(sl, SW - 1.67, 7.03, 1, .25, str(n), 10, False, C["ink2"], PP_ALIGN.RIGHT, name="page")
@@ -140,7 +162,7 @@ def s_heat(n):
         tbox(sl, CX, ty + i * ch_, .75, ch_, r, 14, True, C["ink"], PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE)
         for j in range(Cn):
             val = v[i][j]; fill = T.seq_color((val - mn) / (mx - mn))
-            sp = rect(sl, lx + j * cw + .02, ty + i * ch_ + .02, cw - .04, ch_ - .04, fill, radius=.07, name=f"cell_{r}_{cols[j]}")
+            sp = rect(sl, lx + j * cw + .02, ty + i * ch_ + .02, cw - .04, ch_ - .04, fill, radius=.16, name=f"cell_{r}_{cols[j]}")
             if (i, j) == best: sp.line.color.rgb = RGB(T.ink_on(fill)); sp.line.width = Pt(2)
             tf = sp.text_frame; tf.vertical_anchor = MSO_ANCHOR.MIDDLE; p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
             rr = p.add_run(); rr.text = f"{val:.1f}%"; style_run(rr, 18, True, T.ink_on(fill))
@@ -217,7 +239,7 @@ def s_treemap(n):
         kids = T.squarify([dict(n=c[0], v=c[1]) for c in sorted(g["g"]["children"], key=lambda c: -c[1])], gx, gy + HEAD, gw, gh - HEAD)
         for k in kids:
             x, y, w, h = CX + k["x"] + .015, CY + k["y"] + .015, k["w"] - .03, k["h"] - .03
-            sp = rect(sl, x, y, w, h, col, radius=.05, name=f'{g["g"]["name"]}_{k["n"]}')
+            sp = rect(sl, x, y, w, h, col, radius=.12, name=f'{g["g"]["name"]}_{k["n"]}')
             tf = sp.text_frame; tf.word_wrap = True; tf.margin_left = tf.margin_right = Inches(.1); tf.margin_top = Inches(.08); tf.vertical_anchor = MSO_ANCHOR.TOP
             fg = T.ink_on(col); big = w >= .9 and h >= .62
             p = tf.paragraphs[0]; p.alignment = PP_ALIGN.LEFT; r = p.add_run(); r.text = k["n"]; style_run(r, 14 if big else 12, True, fg)
@@ -285,9 +307,11 @@ def s_map(n):
 
 if __name__ == "__main__":
     for i, f in enumerate((s_line, s_heat, s_bar, s_donut, s_treemap, s_tree, s_map), 1): f(i)
-    out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "showcase.pptx"
+    out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "pptx" / f"{THEME}.pptx"; out.parent.mkdir(exist_ok=True)
     for sl in prs.slides:                                   # 커넥터에 테마 그림자가 붙는 것을 제거
         for sh in sl.shapes:
+            if sh._element.tag.endswith("}sp") and sh._element.find(qn("p:style")) is not None:
+                sh._element.remove(sh._element.find(qn("p:style")))        # 도형 그림자(테마 effectRef) 제거 — 채움·선·글자색은 모두 명시했다
             if sh._element.tag.endswith("}cxnSp"):
                 sp = sh._element.spPr
                 if sp.find(qn("a:effectLst")) is None: etree.SubElement(sp, qn("a:effectLst"))
