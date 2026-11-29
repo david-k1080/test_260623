@@ -14,16 +14,19 @@
 import csv
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from pathlib import Path
 
 N = r"\d[\d,\.]*"
-RE_HEAD = re.compile(r"^.{0,6}?(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s+POS\s*:?\s*(\d{4})\s*-\s*(\d{4})")
+J = r"[\s_«»=~—–:;'`^|·•]"   # OCR이 열 사이에 끼워 넣는 잡문자
+# OCR이 POS를 『05, ㅁ05 등으로, 18:41을 1841로 읽기도 하므로 "줄 끝의 기계번호-거래번호"를 기준으로 인식
+RE_HEAD = re.compile(r"^.{0,6}?(\d{4}-\d{2}-\d{2})\s+(\d{2}):?(\d{2})\b.*?(\d{4})\s*-\s*(\d{4})\s*$")
 RE_BARCODE = re.compile(r"^\s*(\d{10,14})\s*$")
-RE_A_PRICE = re.compile(rf"^\s*(\d{{10,14}})\s+({N})\s+(-?\d{{1,3}})\s+(-?{N})\s*$")
+RE_A_PRICE = re.compile(rf"^\s*(\d{{10,14}}){J}+({N}){J}+(-?\d{{1,3}}){J}+-?({N})\s*$")
 RE_A_NAME = re.compile(r"^\s*(\d{2})\s*([*△▲]?)\s+(\S.*?)\s*$")
-RE_B_ITEM = re.compile(rf"^\s*([*△▲]*)\s*(\S.*?)\s+({N})\s+(-?\d{{1,3}})\s+(-?{N})\s*$")
+RE_B_ITEM = re.compile(rf"^\s*([*△▲]*)\s*(\S.*?){J}+({N}){J}+(-?\d{{1,3}}){J}+-?({N})\s*$")
 RE_NEG = re.compile(rf"^\s*(\S.*?)\s*(?::\s*\d+)?\s+[-−–]\s?({N})\s*$")
 RE_TAIL_NUM = re.compile(rf"({N})\s*$")
 RE_DECL = re.compile(r"[총종]\s*품목\s*수량\s+(\d+)")
@@ -54,13 +57,18 @@ def discount_type(label):
     return "기타할인"
 
 
+def clean(line):
+    s = unicodedata.normalize("NFKC", line).rstrip()
+    return re.sub(r"[\s:;'`\"~_|=.,·•]+$", "", s)
+
+
 def split_receipts(text):
     heads = []
     lines = text.splitlines()
     for i, ln in enumerate(lines):
         if "발행" in ln:
             continue
-        m = RE_HEAD.match(ln)
+        m = RE_HEAD.match(clean(ln))
         if m:
             heads.append((i, m))
     for k, (i, m) in enumerate(heads):
@@ -79,13 +87,14 @@ def is_noise(s):
 
 
 def parse_one(lines, m, store, source):
-    r = {"date": m.group(1), "time": m.group(2), "pos_machine": m.group(3), "pos_txn": m.group(4),
+    r = {"date": m.group(1), "time": f"{m.group(2)}:{m.group(3)}", "pos_machine": m.group(4), "pos_txn": m.group(5),
          "store": store, "source": source, "coupons": [], "tenders": [], "goods": [],
          "format": "", "unparsed": []}
     items, cur, pending = [], None, None
-    zone = "items"
+    zone, seen_vat, after_vat = "items", False, []
     for raw in lines:
-        s = raw.rstrip()
+        s = unicodedata.normalize("NFKC", raw).rstrip()
+        s = re.sub(r"[\s:;'`\"~_|=.,·•]+$", "", s)      # 줄 끝 잡문자
         if is_noise(s):
             continue
         flat = re.sub(r"\s+", "", s)
@@ -96,7 +105,7 @@ def parse_one(lines, m, store, source):
             else:
                 if (mm := RE_A_PRICE.match(s)) and pending is not None:
                     pending.update(barcode=mm.group(1), unit=num(mm.group(2)), qty=int(mm.group(3)),
-                                   amount=num(mm.group(4)) * (-1 if mm.group(4).startswith("-") else 1))
+                                   amount=num(mm.group(4)) * (-1 if int(mm.group(3)) < 0 else 1))
                     items.append(pending); cur, pending = pending, None; r["format"] = r["format"] or "A"
                     continue
                 if (mm := RE_BARCODE.match(s)) and cur is not None and not cur.get("barcode"):
@@ -104,18 +113,18 @@ def parse_one(lines, m, store, source):
                 if mm := RE_B_ITEM.match(s):
                     cur = {"seq": len(items) + 1, "tax_free": bool(set(mm.group(1)) & set(STAR)),
                            "name": mm.group(2).lstrip(STAR + " "), "barcode": "", "unit": num(mm.group(3)),
-                           "qty": int(mm.group(4)), "amount": num(mm.group(5)) * (-1 if mm.group(5).startswith("-") else 1),
+                           "qty": int(mm.group(4)), "amount": num(mm.group(5)) * (-1 if int(mm.group(4)) < 0 else 1),
                            "discounts": []}
                     items.append(cur); r["format"] = r["format"] or "B"
                     continue
+                if (mm := RE_NEG.match(s)) and cur is not None:
+                    cur["discounts"].append((mm.group(1).strip(), num(mm.group(2)))); continue
                 if mm := RE_A_NAME.match(s):
                     if pending is not None:
                         r["unparsed"].append(("items", pending["name"]))
                     pending = {"seq": int(mm.group(1)), "tax_free": mm.group(2) in tuple(STAR) and mm.group(2) != "",
                                "name": mm.group(3).lstrip(STAR + " "), "barcode": "", "discounts": []}
                     continue
-                if (mm := RE_NEG.match(s)) and cur is not None:
-                    cur["discounts"].append((mm.group(1).strip(), num(mm.group(2)))); continue
                 r["unparsed"].append(("items", s.strip()))
                 continue
 
@@ -126,16 +135,20 @@ def parse_one(lines, m, store, source):
                 r["pay_target"] = num(t.group(1)); zone = "pay"; continue
             if re.search(r"물\s*품", s) and (t := RE_TAIL_NUM.search(s)):
                 r["goods"].append((s, num(t.group(1)))); continue
-            if re.search(r"부\s*가\s*세", s) and (t := RE_TAIL_NUM.search(s)):
-                r["vat"] = num(t.group(1)); continue
+            if re.search(r"부\s*가", s) and (t := RE_TAIL_NUM.search(s)):
+                r["vat"] = num(t.group(1)); seen_vat = True; continue
             if re.search(r"공\s*병", s) and (t := RE_TAIL_NUM.search(s)):
                 r["deposit"] = num(t.group(1)); continue
-            if re.match(r"^\s*합\s*계", s) and (t := RE_TAIL_NUM.search(s)):
+            if re.match(r"^\s*[합한함]\s*계", s) and (t := RE_TAIL_NUM.search(s)):
                 r["total"] = num(t.group(1)); continue
             if mm := RE_NEG.match(s):
                 r["coupons"].append((mm.group(1).strip(), num(mm.group(2)))); continue
-            if re.search(r"일시불|할부", s):
+            if re.search(r"일시불|할부|개월", s):
                 zone = "pay"   # 결제대상금액 줄을 못 읽은 경우
+            elif (t := RE_TAIL_NUM.search(s)) and not re.search(r"수\s*량|품\s*목|쿠폰|할인", s):
+                # 라벨이 깨진 숫자 줄: 부가세 앞은 면세/과세, 뒤는 합계
+                (after_vat if seen_vat else r["goods"]).append((s, num(t.group(1))))
+                continue
             else:
                 continue
 
@@ -145,7 +158,7 @@ def parse_one(lines, m, store, source):
             else:
                 if (cm := re.match(r"^\s*(\d{4})\s+(\S+)", s)):
                     r["card_company"] = cm.group(2)
-                if (pm := re.search(r"(일시불|할부\S*)\s*/\s*(" + N + ")", s)):
+                if (pm := re.search(r"(일시불|할부\S*|\d+\s*개월)\s*/\s*(" + N + ")", s)):
                     r["tenders"].append(("카드/페이:" + pm.group(1), num(pm.group(2)))); continue
                 if (tm := re.match(rf"^\s*(\S.*?)\s*:?\s+({N})\s*$", s)) and not re.search(
                         r"승인|식별|잔액|문의|받은|POS|캐셔|차량|입차|주문", s):
@@ -171,26 +184,92 @@ def parse_one(lines, m, store, source):
     if pending is not None:
         r["unparsed"].append(("items", pending["name"]))
     r["items"] = items
+    if "total" not in r and "pay_target" in r:
+        r["total"] = r["pay_target"] + sum(a for _, a in r["coupons"])
+        r["total_inferred"] = True
     r["coupon_total"] = sum(a for _, a in r["coupons"])
     r["receipt_id"] = f"{r['date'].replace('-', '')}-{r['pos_machine']}-{r['pos_txn']}"
     r["channel"] = "셀프(SCO)" if r.get("sco") else ("유인" if r.get("staffed") else "")
+    if "total" not in r and after_vat:
+        r["total"] = after_vat[0][1]
     # 면세/과세 라벨이 깨져도 구조로 복원
     tf = tx = None
+    unl = []
     for label, v in r["goods"]:
         if "면" in label or "(*)" in label:
             tf = v
         elif "과" in label:
             tx = v
-    rest = [v for l, v in r["goods"] if not ("면" in l or "(*)" in l or "과" in l)]
-    if len(r["goods"]) == 2 and (tf is None or tx is None):
-        tf, tx = r["goods"][0][1], r["goods"][1][1]
-    elif len(rest) == 1 and tf is None and tx is None:
-        if r.get("vat", 0) > 0:
-            tx = rest[0]
         else:
-            tf = rest[0]
+            unl.append(v)
+    if unl:
+        if tf is None and tx is None:
+            if len(unl) >= 2:
+                tf, tx = unl[0], unl[1]
+            elif r.get("vat", 0) > 0:
+                tx = unl[0]
+            else:
+                tf = unl[0]
+        elif tf is None:
+            tf = unl[0]
+        elif tx is None:
+            tx = unl[0]
     r["tax_free"], r["taxable"] = tf or 0, tx or 0
+    if "total" in r and not r.get("total_inferred") and "deposit" not in r:   # 라벨이 깨진 공병 줄
+        gap = r["total"] - r["tax_free"] - r["taxable"] - r.get("vat", 0)
+        if gap > 0 and any(v == gap for _, v in after_vat):
+            r["deposit"] = gap
     return r
+
+
+def repair_tax(r):
+    """면세+과세+부가세(+공병)≠합계일 때 숫자 하나가 OCR 오류인 경우: 부가세≈과세÷10 관계로 판별."""
+    total = r.get("total")
+    if total is None or not r.get("goods") and "vat" not in r:
+        return
+    tf, tx, vat, dep = r["tax_free"], r["taxable"], r.get("vat", 0), r.get("deposit", 0)
+    if tf + tx + vat + dep == total:
+        return
+    star = sum(i["amount"] - sum(a for _, a in i["discounts"]) for i in r["items"] if i["tax_free"])
+    cands = []
+    v2 = total - tf - tx - dep
+    if v2 >= 0 and abs(v2 - round(tx / 10)) <= 1:
+        cands.append(("vat", v2))
+    t2 = total - tf - vat - dep
+    if t2 >= 0 and abs(vat - round(t2 / 10)) <= 1:
+        cands.append(("taxable", t2))
+    f2 = total - tx - vat - dep
+    if f2 >= 0 and f2 == star:
+        cands.append(("tax_free", f2))
+    if len(cands) == 1:
+        k, v = cands[0]
+        r[{"vat": "vat", "taxable": "taxable", "tax_free": "tax_free"}[k]] = v
+        r["tax_repaired"] = k
+
+
+def repair(r):
+    """단가×수량≠금액인 품목: 단가 또는 금액 중 하나를 고쳐서 합계가 정확히 맞으면 채택."""
+    repair_tax(r)
+    total, dep = r.get("total"), r.get("deposit", 0)
+    if total is None:
+        return
+
+    def net():
+        return sum(i["amount"] for i in r["items"]) - sum(a for i in r["items"] for _, a in i["discounts"])
+    for i in r["items"]:
+        if i["qty"] == 0 or i["unit"] * i["qty"] == i["amount"]:
+            continue
+        orig = (i["unit"], i["amount"])
+        cands = [(i["unit"], i["unit"] * i["qty"])]
+        if i["amount"] % i["qty"] == 0:
+            cands.append((i["amount"] // i["qty"], i["amount"]))
+        for u, a in cands:
+            i["unit"], i["amount"] = u, a
+            if net() in (total, total - dep):
+                i["repaired"] = True
+                break
+        else:
+            i["unit"], i["amount"] = orig
 
 
 def validate(r):
@@ -218,10 +297,17 @@ def validate(r):
         soft.append("결제대상금액 미인식")
     elif r["tenders"] and sum(a for _, a in r["tenders"]) != r["pay_target"]:
         soft.append(f"결제수단 합({sum(a for _, a in r['tenders']):,}) ≠ 결제대상")
+    if any(i.get("repaired") for i in items):
+        soft.append(f"{sum(1 for i in items if i.get('repaired'))}개 품목 숫자 자동 보정(합계로 검증됨)")
+    if r.get("tax_repaired"):
+        soft.append(f"세금부 숫자 보정({r['tax_repaired']}; 합계·부가세 관계로 검증)")
+    if r.get("total_inferred"):
+        soft.append("합계 라벨 미인식→결제대상+쿠폰으로 추정")
     if "declared_qty" in r and sum(i["qty"] for i in items) != r["declared_qty"]:
         soft.append("총 품목 수량 불일치")
     b = r.get("receipt_barcode", "")
-    if b and not b.startswith(r["date"].replace("-", "") + r["pos_machine"] + r["pos_txn"]):
+    # 스캔본 바코드는 날짜+기계번호+거래번호 앞 3자리 뒤를 0으로 채움
+    if b and b[:15] != (r["date"].replace("-", "") + r["pos_machine"] + r["pos_txn"])[:15]:
         soft.append("헤더≠바코드(OCR 의심)")
     if not r.get("points_earned") and r.get("points_earned") != 0:
         soft.append("포인트 미인식")
@@ -252,6 +338,7 @@ def main(src, out):
         store = re.sub(r"\s+", " ", ms.group(1)) if ms else ""
         for lines, m in split_receipts(text):
             r = parse_one(lines, m, store, f.name)
+            repair(r)
             r["hard"], r["soft"], r["gross"], r["disc"] = validate(r)
             parsed.append(r)
 
