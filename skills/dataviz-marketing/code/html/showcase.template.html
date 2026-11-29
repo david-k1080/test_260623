@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마케팅 차트 쇼케이스</title>
+<style>
+/* Pretendard: 로컬 설치 우선, 없으면 CDN. 오프라인 납품 시 woff2를 같은 폴더에 두고 @font-face로 교체 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+:root{--page:#f3f3f2}
+.viz-root{
+  color-scheme:light; --mode:light;
+  --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2; --mute:#b9b9b9;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
+  --q100:#cce3fd;--q150:#b6d5f8;--q200:#9dc8f7;--q250:#84b9f3;--q300:#6aabf1;--q350:#519ced;--q400:#338ced;--q450:#257de0;--q500:#2370cd;--q550:#1b64be;--q600:#1757ac;--q650:#0f4a96;--q700:#0e3d7e;
+  --up:#006c10;--down:#dc3c3d;
+}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--page:#0b0b0b} :root:where(:not([data-theme="light"])) .viz-root{
+  color-scheme:dark;--mode:dark;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--mute:#6b6b6b;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--up:#53c556}}
+:root[data-theme="dark"]{--page:#0b0b0b}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--mode:dark;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--mute:#6b6b6b;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--up:#53c556}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;padding:28px 20px 80px}
+.bar{max-width:1280px;margin:0 auto 18px;display:flex;justify-content:space-between;align-items:center;color:#777;font-size:13px}
+.bar .seg{display:inline-flex;border:1px solid #c9c9c9;border-radius:999px;overflow:hidden}
+.bar button{font:inherit;background:transparent;border:0;padding:6px 14px;color:inherit;cursor:pointer}
+.bar button[aria-pressed=true]{background:#191919;color:#fff}
+.wrap{max-width:1280px;margin:0 auto 28px;aspect-ratio:16/9;position:relative}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px -12px rgba(0,0,0,.18);overflow:hidden}
+.eyebrow{position:absolute;left:64px;top:44px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink2);display:flex;align-items:center;gap:10px}
+.eyebrow i{width:22px;height:4px;border-radius:2px;background:var(--s1)}
+.slide h2{position:absolute;left:64px;top:70px;width:1152px;margin:0;font-size:32px;line-height:1.28;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
+.slide .sub{position:absolute;left:64px;top:138px;font-size:16px;color:var(--ink2)}
+.chart{position:absolute;left:64px;top:182px;width:1152px;height:450px}
+.slide footer{position:absolute;left:64px;right:64px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);border-top:1px solid var(--grid);padding-top:12px}
+.slide footer button{font:inherit;color:var(--ink2);background:transparent;border:1px solid var(--axis);border-radius:999px;padding:3px 12px;cursor:pointer}
+.slide footer button:hover{color:var(--ink);border-color:var(--ink2)}
+.viz-tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s;background:#191919;color:#efefef;border-radius:10px;padding:10px 13px;font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:120px}
+.viz-tip .tt-title{color:#a9a9a9;font-size:12px;margin-bottom:6px}
+.viz-tip .tt-row{display:flex;align-items:center;gap:8px;margin-top:3px}
+.viz-tip .tt-row b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.viz-tip .tt-row span{color:#a9a9a9;font-size:12px}
+.viz-tip i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.viz-table{border-collapse:collapse;width:100%;font-size:14px}
+.viz-table th{text-align:left;color:var(--ink2);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--axis)}
+.viz-table td{padding:7px 12px;border-bottom:1px solid var(--grid)}
+.viz-table .num{font-variant-numeric:tabular-nums}
+.viz-table th:not(:first-child){text-align:right}.viz-table td.num{text-align:right}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (7종)</span><span class="seg" id="theme"><button data-t="auto" aria-pressed="true">자동</button><button data-t="light" aria-pressed="false">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<main id="deck"></main>
+<script>__VIZKIT__</script>
+<script>
+const D = __DATA__, GEO = __GEO__;
+const SLIDES = [
+ {id:'ts', eyebrow:'01  시계열 분석', title:'7월 여름 캠페인을 기점으로 매출이 전년 대비 격차를 벌렸다 — 11월 현재 +36%', sub:'월별 매출 (억 원), 2026 vs 2025',
+  draw:h=>Viz.line(h,{aria:'월별 매출 2026년과 2025년 비교 라인 차트',x:D.months,unit:'억',unitLabel:'억 원',series:[{name:'2026',values:D.revenue['2026']},{name:'2025',values:D.revenue['2025'],muted:true}],band:D.campaign,note:{i:10,series:0,text:'전년 대비 +36%'}}),
+  table:()=>[['월','2026 (억)','2025 (억)','증감'],D.months.map((m,i)=>[m,D.revenue['2026'][i],D.revenue['2025'][i],Viz.fmt.signed((D.revenue['2026'][i]/D.revenue['2025'][i]-1)*100,1)+'%'])]},
+ {id:'xt', eyebrow:'02  교차분석', title:'전환은 20대 × SNS에서 가장 높고, 연령이 오를수록 오프라인으로 무게가 옮겨 간다', sub:'연령대 × 채널 구매 전환율 (%)',
+  draw:h=>Viz.heatmap(h,{aria:'연령대와 채널의 전환율 교차 히트맵',rows:D.crosstab.rows,cols:D.crosstab.cols,values:D.crosstab.values,unit:'%',digits:1,metric:'전환율',colLabel:'채널 →'}),
+  table:()=>[['연령대',...D.crosstab.cols.map(c=>c+' (%)')],D.crosstab.rows.map((r,i)=>[r,...D.crosstab.values[i]])]},
+ {id:'bar', eyebrow:'03  효율 비교', title:'검색·커머스가 평균의 1.5배 이상 효율 — 하위 3개 채널은 예산 재배분 후보', sub:'채널별 ROAS (광고비 1원당 매출, 배)',
+  draw:h=>Viz.bars(h,{aria:'채널별 ROAS 랭킹 막대 차트',items:D.roas,unit:'x',digits:1,highlight:2,metric:'ROAS',ref:{value:+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1),label:'평균 '+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1)+'x'}}),
+  table:()=>[['채널','ROAS (x)'],D.roas.map(r=>[r[0],r[1].toFixed(1)])]},
+ {id:'donut', eyebrow:'04  구성 비율', title:'예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다', sub:'2026 매체군별 집행 예산 (억 원, 합계 100억)',
+  draw:h=>Viz.donut(h,{aria:'매체군별 예산 구성 도넛 차트',items:D.budget,unit:'억',center:{label:'총 집행',value:'100억'}}),
+  table:()=>[['매체군','예산 (억)','비중'],D.budget.map(r=>[r[0],r[1],r[1]+'%'])]},
+ {id:'tm', eyebrow:'05  트리맵', title:'유튜브 한 매체가 전체의 20% — 상위 3개 매체가 절반에 육박한다 (46%)', sub:'매체군 › 매체별 집행 예산 (억 원)',
+  draw:h=>Viz.treemap(h,{aria:'매체군과 매체별 예산 트리맵',unit:'억',groups:D.treemap.map(g=>({name:g.name,children:g.children}))}),
+  table:()=>[['매체군','매체','예산 (억)'],D.treemap.flatMap(g=>g.children.map(c=>[g.name,c[0],c[1]]))]},
+ {id:'tree', eyebrow:'06  KPI 드라이버 트리', title:'매출 95억의 가장 큰 레버는 유료 검색 유입 — 방문자 축이 성장을 이끈다', sub:'매출 = 방문자 × 구매전환율 × 객단가',
+  draw:h=>Viz.tree(h,{aria:'매출 KPI 드라이버 트리',tree:JSON.parse(JSON.stringify(D.tree))}),
+  table:()=>{const r=[];(function w(n,d){r.push(['  '.repeat(d)+n.name,n.value]);(n.children||[]).forEach(k=>w(k,d+1));})(D.tree,0);return [['지표','값'],r];}},
+ {id:'map', eyebrow:'07  지역 분석', title:'브랜드 인지도는 수도권이 앞서고 전남·전북·제주가 가장 낮다', sub:'시도별 브랜드 인지도 (%)',
+  draw:h=>Viz.choropleth(h,{aria:'시도별 브랜드 인지도 단계구분도',geo:GEO,values:D.map,unit:'%',metric:'인지도',labelShift:{'경기':[.22,.3]}}),
+  table:()=>[['시도','인지도 (%)'],Object.entries(D.map).sort((a,b)=>b[1]-a[1]).map(r=>[r[0],r[1]])]}
+];
+const deck=document.getElementById('deck');
+SLIDES.forEach((s,i)=>{
+  const w=document.createElement('div');w.className='wrap';w.id=s.id;
+  const sl=document.createElement('section');sl.className='slide viz-root';
+  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span>출처: 샘플 데이터 (가상) · 단위는 각 차트 부제 참조</span><button type="button" aria-pressed="false">표로 보기</button></footer>`;
+  sl.querySelector('.eyebrow span').textContent=s.eyebrow;sl.querySelector('h2').textContent=s.title;sl.querySelector('.sub').textContent=s.sub;
+  w.appendChild(sl);deck.appendChild(w);
+  const host=sl.querySelector('.chart'),btn=sl.querySelector('button');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
+  btn.onclick=()=>{s.showTable=!s.showTable;btn.setAttribute('aria-pressed',s.showTable);btn.textContent=s.showTable?'차트로 보기':'표로 보기';paint(s)};
+});
+function paint(s){ if(s.showTable){const [h,r]=s.table();Viz.table(s.host,h,r);} else s.draw(s.host); }
+function fit(){SLIDES.forEach(s=>{s.sl.style.transform=`scale(${s.wrap.clientWidth/1280})`;});}
+let first=true;
+function paintAll(){SLIDES.forEach(paint);}
+addEventListener('resize',fit);fit();
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{paintAll();});
+// 테마 토글
+const th=document.getElementById('theme');
+th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;t==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(paintAll,30)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(paintAll,30));
+</script>
+</body>
+</html>
