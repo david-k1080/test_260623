@@ -208,6 +208,40 @@ def s_bar(n):
     tbox(sl, rx - .8, CY - .02, 1.6, .22, f"평균 {avg:.1f}x", 12, True, C["ink2"], PP_ALIGN.CENTER)
 
 
+# ---------- 3b. 퍼널 (도형: 막대 + 리본 + 전환 칩) ----------
+def s_funnel(n):
+    F = D["funnel"]; st = F["stages"]; k = len(st); v0 = st[0][1]
+    sl = frame("03b  퍼널 전환", "가장 큰 이탈은 장바구니 이후 — 담은 10명 중 7명이 구매하지 않았다 (이탈 71.8%)", "단계별 사용자 수 (명), 클릭 이후 · 막대 너비 = 사용자 수", n)
+    colL, colR = 2.3, 2.9; cx = CX + colL + (CW - colL - colR) / 2; fullW = CW - colL - colR - .1; top = CY + .3; pitch = (CH - .35) / k; th = .26
+    conv = [None] + [st[i][1] / st[i - 1][1] for i in range(1, k)]; worst = min(range(2, k), key=lambda i: conv[i]) if k > 2 else 1
+    col = lambda i: T.seq_color(.3 + .65 * (i / (k - 1)))
+    yT = lambda i: top + i * pitch + (pitch - th) / 2; wOf = lambda i: max(.1, fullW * st[i][1] / v0)
+    tbox(sl, CX, CY, 6, .25, F["lead"], 12, False, C["ink2"], name="lead")
+    tbox(sl, CX + CW - colR + .15, CY, 2.7, .25, "전 단계 대비 전환", 11, False, C["ink2"], name="chip_header")
+    for i in range(k - 1):                                                                       # 리본: 막대 뒤
+        ya, yb = yT(i) + th, yT(i + 1); L1, R1, L2, R2 = cx - wOf(i) / 2, cx + wOf(i) / 2, cx - wOf(i + 1) / 2, cx + wOf(i + 1) / 2
+        fb = sl.shapes.build_freeform(Inches(L1), Inches(ya), scale=1.0); fb.add_line_segments([(Inches(L2), Inches(yb)), (Inches(R2), Inches(yb)), (Inches(R1), Inches(ya))], close=True)
+        rb = fb.convert_to_shape(); rb.name = f"ribbon_{i + 1}"; rb.fill.solid(); rb.fill.fore_color.rgb = RGB(col(i + 1)); rb.line.fill.background(); rb.shadow.inherit = False
+        alpha(rb, 34 if i + 1 == worst else 15)
+    for i, (name, v) in enumerate(st):
+        yc = yT(i) + th / 2; w = wOf(i)
+        rect(sl, cx - w / 2, yT(i), w, th, col(i), radius=(th / 2 if SOFT else .04), name=f"bar_{name}")
+        chipc = rect(sl, CX, yc - .13, .26, .26, col(i), shape=MSO_SHAPE.OVAL, name=f"ordinal_{i + 1}")                # 서수 칩
+        tf = chipc.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        pp = tf.paragraphs[0]; pp.alignment = PP_ALIGN.CENTER; rr = pp.add_run(); rr.text = str(i + 1); style_run(rr, 11, True, T.ink_on(col(i)))
+        tbox(sl, CX + .38, yc - .27, 1.9, .26, name, 14, True, C["ink"], name=f"stage_{name}")
+        tbox(sl, CX + .38, yc - .02, 1.9, .26, f"{v:,}{F['unit']}", 14, True, C["ink"], name=f"count_{name}")
+        if i:
+            ym = (yT(i - 1) + th + yT(i)) / 2; isW = i == worst; txt = f"{conv[i] * 100:.1f}%"; cw = .22 + .1 * len(txt); chipX = CX + CW - colR + .15
+            edge = cx + (wOf(i - 1) + wOf(i)) / 4 + .06
+            ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(edge), Inches(ym), Inches(chipX - .06), Inches(ym)); ln.line.color.rgb = RGB(C["axis"]); ln.line.width = Pt(.75); ln.name = f"leader_{i}"
+            rect(sl, edge - .035, ym - .035, .07, .07, col(i), shape=MSO_SHAPE.OVAL, name=f"leader_dot_{i}")
+            ch = rect(sl, chipX, ym - .15, cw, .3, C["ink"] if isW else C["grid"], radius=(.15 if SOFT else .06), name=f"conv_chip_{i}")
+            tf = ch.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            pp = tf.paragraphs[0]; pp.alignment = PP_ALIGN.CENTER; rr = pp.add_run(); rr.text = txt; style_run(rr, 13, True, C["surface"] if isW else C["ink"])
+            tbox(sl, chipX + cw + .1, ym - .11, 1.7, .22, f"이탈 {st[i - 1][1] - v:,}" + (" · 병목" if isW else ""), 11, isW, C["ink"] if isW else C["ink2"], name=f"leak_{i}")
+
+
 # ---------- 4. 도넛 (네이티브) ----------
 def s_donut(n):
     sl = frame("04  구성 비율", "예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다", "2026 매체군별 집행 예산 (억 원, 합계 100억)", n)
@@ -312,7 +346,7 @@ def s_map(n):
 
 
 if __name__ == "__main__":
-    for i, f in enumerate((s_line, s_heat, s_bar, s_donut, s_treemap, s_tree, s_map), 1): f(i)
+    for i, f in enumerate((s_line, s_heat, s_bar, s_funnel, s_donut, s_treemap, s_tree, s_map), 1): f(i)
     out = pathlib.Path(__file__).resolve().parents[2] / "showcase" / "pptx" / f"{THEME}{'-dark' if DARK else ''}{'-soft' if SOFT else ''}.pptx"; out.parent.mkdir(exist_ok=True)
     for sl in prs.slides:                                   # 커넥터에 테마 그림자가 붙는 것을 제거
         for sh in sl.shapes:

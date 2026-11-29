@@ -70,7 +70,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 </style>
 </head>
 <body>
-<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (8종)</span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span>샘플 데이터 · 마케팅 차트 쇼케이스 (9종)</span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
 <div class="bar"><span class="themes" id="themes"></span></div>
 <div class="info" id="info"></div>
 <main id="deck"></main>
@@ -90,6 +90,9 @@ const SLIDES = [
  {id:'bar', eyebrow:'03  효율 비교', title:'검색·커머스가 평균의 1.5배 이상 효율 — 하위 3개 채널은 예산 재배분 후보', sub:'채널별 ROAS (광고비 1원당 매출, 배)',
   draw:h=>Viz.bars(h,{aria:'채널별 ROAS 랭킹 막대 차트',items:D.roas,unit:'x',digits:1,highlight:2,metric:'ROAS',ref:{value:+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1),label:'평균 '+(D.roas.reduce((a,r)=>a+r[1],0)/D.roas.length).toFixed(1)+'x'}}),
   table:()=>[['채널','ROAS (x)'],D.roas.map(r=>[r[0],r[1].toFixed(1)])]},
+ {id:'funnel', eyebrow:'03b  퍼널 전환', title:'가장 큰 이탈은 장바구니 이후 — 담은 10명 중 7명이 구매하지 않았다 (이탈 71.8%)', sub:'단계별 사용자 수 (명), 클릭 이후 · 막대 너비 = 사용자 수',
+  draw:h=>Viz.funnel(h,{aria:'클릭에서 구매까지 단계별 퍼널',stages:D.funnel.stages,unit:D.funnel.unit,lead:D.funnel.lead}),
+  table:()=>{const s=D.funnel.stages;return [['단계','사용자 (명)','전 단계 대비','첫 단계 대비'],s.map((r,i)=>[r[0],r[1],i?(r[1]/s[i-1][1]*100).toFixed(1)+'%':'—',(r[1]/s[0][1]*100).toFixed(1)+'%'])];}},
  {id:'donut', eyebrow:'04  구성 비율', title:'예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다', sub:'2026 매체군별 집행 예산 (억 원, 합계 100억)',
   draw:h=>Viz.donut(h,{aria:'매체군별 예산 구성 도넛 차트',items:D.budget,unit:'억',center:{label:'총 집행',value:'100억'}}),
   table:()=>[['매체군','예산 (억)','비중'],D.budget.map(r=>[r[0],r[1],r[1]+'%'])]},

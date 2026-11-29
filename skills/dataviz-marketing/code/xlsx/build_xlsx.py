@@ -94,6 +94,33 @@ bc.set_y_axis({"reverse": True, "num_font": {"name": FN, "size": 12, "color": C[
 bc.set_x_axis({"visible": False, "min": 0, "max": 6, "major_gridlines": {"visible": False}})
 ws.insert_chart("E5", bc)
 
+# ---------- 3b. 퍼널 (네이티브: 보이지 않는 여백 + 값 누적 막대로 중앙 정렬) ----------
+F_ = D["funnel"]; fs_ = F_["stages"]; fk = len(fs_)
+ws = sheet("03b_퍼널", "가장 큰 이탈은 장바구니 이후 — 담은 10명 중 7명이 구매하지 않았다 (이탈 71.8%)", "단계별 사용자 수 (명), 클릭 이후  ·  " + F_["lead"] + "  ·  값을 바꾸면 차트·전환율이 갱신됩니다")
+ws.set_column("B:B", 12); ws.set_column("C:G", 14)
+for j, h in enumerate(["단계", "사용자 (명)", "전 단계 대비", "첫 단계 대비", "이탈 (명)", "차트용 여백"]): ws.write(4, 1 + j, h, head_l if j == 0 else head_f)
+vmax = max(v for _, v in fs_)
+for i, (nm, v) in enumerate(fs_):
+    r_ = 5 + i; ws.write(r_, 1, nm, txt_f); ws.write(r_, 2, v, num_f)
+    if i:
+        ws.write_formula(r_, 3, f"=C{r_ + 1}/C{r_}", F(num_format="0.0%"), v / fs_[i - 1][1]); ws.write_formula(r_, 5, f"=C{r_}-C{r_ + 1}", num_f, fs_[i - 1][1] - v)
+    else:
+        ws.write(r_, 3, "—", F(align="right", font_color=C["ink2"])); ws.write(r_, 5, "—", F(align="right", font_color=C["ink2"]))
+    ws.write_formula(r_, 4, f"=C{r_ + 1}/$C$6", F(num_format="0.0%"), v / fs_[0][1])
+    ws.write_formula(r_, 6, f"=(MAX($C$6:$C${5 + fk})-C{r_ + 1})/2", F(num_format="#,##0", font_color=C["ink2"]), (vmax - v) / 2)
+ws.conditional_format(f"D7:D{5 + fk}", {"type": "bottom", "value": 1, "format": wb.add_format({"bold": True, "font_color": C["surface"], "bg_color": C["ink"]})})   # 최저 전환 = 병목
+ws.write(6 + fk, 1, "※ 진한 셀 = 최저 전환 단계(병목). '차트용 여백'은 막대를 가운데로 모으는 보조 열이며 차트에서 투명 처리됩니다.", src_f)
+fc = wb.add_chart({"type": "bar", "subtype": "stacked"})
+fc.add_series({"name": "여백", "categories": ["03b_퍼널", 5, 1, 4 + fk, 1], "values": ["03b_퍼널", 5, 6, 4 + fk, 6], "fill": {"none": True}, "border": {"none": True}, "gap": 40})
+fc.add_series({"name": "사용자", "categories": ["03b_퍼널", 5, 1, 4 + fk, 1], "values": ["03b_퍼널", 5, 2, 4 + fk, 2],
+               "points": [{"fill": {"color": T.seq_color(.3 + .65 * i / (fk - 1))}} for i in range(fk)],
+               "data_labels": {"value": True, "num_format": "#,##0", "position": "inside_end", "font": {"name": FN, "size": 11, "bold": True, "color": "#FFFFFF"},
+                               "custom": [({"delete": True} if v / vmax < .14 else {}) for _, v in fs_]}})   # 좁은 막대는 라벨 생략(표가 값을 보유) — 측정 후 라벨 원칙
+style_chart(fc, 760, 380); fc.set_legend({"none": True})
+fc.set_y_axis({"reverse": True, "num_font": {"name": FN, "size": 12, "color": C["ink2"]}, "line": {"color": C["axis"]}, "major_tick_mark": "none"})
+fc.set_x_axis({"visible": False, "min": 0, "max": vmax, "major_gridlines": {"visible": False}})
+ws.insert_chart("B" + str(9 + fk), fc)
+
 # ---------- 4. 구성 비율 ----------
 ws = sheet("04_구성비", "예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다", "2026 매체군별 집행 예산 (억 원, 합계 100억)")
 ws.set_column("B:B", 14); ws.set_column("C:D", 12)

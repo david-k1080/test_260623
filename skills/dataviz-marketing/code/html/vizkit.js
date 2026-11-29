@@ -407,6 +407,53 @@
   }
 
   /* ============================================================
+   * 5c) 퍼널 — 중앙 정렬 막대(너비 ∝ 값) + 단계 사이 리본 + 전 단계 전환 칩 + 최저 전환 단계(병목) 강조.
+   *     사다리꼴 깔때기 대신 막대 폭으로 인코딩해 값 비교를 정직하게 유지한다.
+   * spec: { stages:[[이름,값]], unit:'명', lead:'노출 1,240만 → 클릭률 3.0%' }
+   * ============================================================ */
+  function funnel(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), ramp = seqRamp(host), unit = spec.unit || '', soft = cfg.soft;
+    const st = spec.stages, n = st.length, v0 = st[0][1];
+    const colL = 214, colR = 262, top = spec.lead ? 36 : 10, bot = 6, cx = colL + (W - colL - colR) / 2, fullW = W - colL - colR - 6;
+    const pitch = (H - top - bot) / n, th = 24;
+    const conv = st.map((s, i) => i ? s[1] / st[i - 1][1] : null);
+    let worst = 1; for (let i = 2; i < n; i++) if (conv[i] < conv[worst]) worst = i;                  // 최저 전환 = 병목
+    const col = i => seqColor(ramp, .3 + .65 * (n > 1 ? i / (n - 1) : 0));                                // 서수 램프(순서 있는 단계)
+    const yT = i => top + i * pitch + (pitch - th) / 2, wOf = i => Math.max(8, fullW * st[i][1] / v0);
+    if (spec.lead) text(svg, spec.lead, { x: 0, y: 16, 'font-size': 13, fill: c.ink2 });
+    text(svg, '전 단계 대비 전환', { x: W - colR + 16, y: 16, 'font-size': 12, fill: c.ink2 });
+    // 리본(단계 사이) — 막대 뒤에 먼저 그린다
+    for (let i = 0; i < n - 1; i++) {
+      const ya = yT(i) + th, yb = yT(i + 1), ym = (ya + yb) / 2, L1 = cx - wOf(i) / 2, R1 = cx + wOf(i) / 2, L2 = cx - wOf(i + 1) / 2, R2 = cx + wOf(i + 1) / 2;
+      const d = soft ? `M${L1} ${ya}C${L1} ${ym} ${L2} ${ym} ${L2} ${yb}L${R2} ${yb}C${R2} ${ym} ${R1} ${ym} ${R1} ${ya}Z` : `M${L1} ${ya}L${L2} ${yb}L${R2} ${yb}L${R1} ${ya}Z`;
+      svgEl('path', { d, fill: col(i + 1), opacity: i + 1 === worst ? .34 : .15 }, svg);
+    }
+    st.forEach(([name, v], i) => {
+      const yc = yT(i) + th / 2, w = wOf(i), x = cx - w / 2;
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${fmt.n(v)}${unit}${i ? ' 전 단계 대비 ' + (conv[i] * 100).toFixed(1) + '%' : ''}`, style: 'outline:none' }, svg);
+      const bar = svgEl('rect', { x, y: yT(i), width: w, height: th, rx: soft ? th / 2 : 4, fill: col(i), style: 'transition:filter .15s' }, g);
+      if (!reduced() && spec.animate !== false) { bar.style.transformBox = 'fill-box'; bar.style.transformOrigin = 'center'; bar.style.transform = 'scaleX(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .6s cubic-bezier(.22,.8,.3,1) ${i * 70}ms, filter .15s`; bar.style.transform = 'scaleX(1)'; }
+      svgEl('circle', { cx: 11, cy: yc, r: 11, fill: col(i) }, g);                                                            // 서수 칩
+      text(g, String(i + 1), { x: 11, y: yc + 4.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: inkOn(col(i)) });
+      text(g, name, { x: 32, y: yc - 3, 'font-size': 15, 'font-weight': 600, fill: c.ink });
+      valUnit(g, 32, yc + 17, fmt.n(v), unit, { size: 16, fill: c.ink, unitFill: c.ink2 });
+      svgEl('rect', { x: 0, y: top + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);                           // 히트 영역 = 행 전체
+      if (i) {                                                                                                               // 전환 칩 + 지시선 + 이탈 수
+        const ym = (yT(i - 1) + th + yT(i)) / 2, isW = i === worst, txt = (conv[i] * 100).toFixed(1) + '%', cw = measure(txt, 15, 700) + 22, chipX = W - colR + 16;
+        const edge = cx + (wOf(i - 1) + wOf(i)) / 4 + 6;
+        svgEl('line', { x1: edge, x2: chipX - 6, y1: ym, y2: ym, stroke: c.axis, 'stroke-width': 1 }, g);
+        svgEl('circle', { cx: edge, cy: ym, r: 3.5, fill: col(i), stroke: c.surface, 'stroke-width': 1.5 }, g);
+        svgEl('rect', { x: chipX, y: ym - 14, width: cw, height: 28, rx: soft ? 14 : 6, fill: isW ? c.ink : c.grid }, g);
+        text(g, txt, { x: chipX + cw / 2, y: ym + 5.5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: isW ? c.surface : c.ink, style: 'font-variant-numeric:tabular-nums' });
+        text(g, `이탈 ${fmt.n(st[i - 1][1] - v)}${isW ? ' · 병목' : ''}`, { x: chipX + cw + 10, y: ym + 4.5, 'font-size': 12, 'font-weight': isW ? 700 : 500, fill: isW ? c.ink : c.ink2 });
+      }
+      const on = e => { bar.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx + w / 2, yc);
+        tp.show(px, py, name, [{ value: fmt.n(v) + unit, label: '사용자' }, ...(i ? [{ value: (conv[i] * 100).toFixed(1) + '%', label: '전 단계 대비' }, { value: fmt.n(st[i - 1][1] - v) + unit, label: '이탈' }] : []), { value: (v / v0 * 100).toFixed(1) + '%', label: st[0][0] + ' 대비' }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
    * 6) KPI 드라이버 트리 — 가로 트리, 핵심 경로만 강조색. 라벨은 서피스 헤일로로 링크와 분리.
    * spec: { tree:{name,value,hl,children} }
    * ============================================================ */
@@ -496,5 +543,5 @@
     host.appendChild(t);
   }
 
-  root.Viz = { cfg, monoPath, line, bars, donut, treemap, heatmap, bubbles, tree, choropleth, table, fmt, niceTicks, squarify, inkOn, seqColor, seqRamp, measure };
+  root.Viz = { cfg, monoPath, line, bars, donut, treemap, heatmap, bubbles, funnel, tree, choropleth, table, fmt, niceTicks, squarify, inkOn, seqColor, seqRamp, measure };
 })(window);
