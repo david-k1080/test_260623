@@ -11,7 +11,10 @@
   5. 테마: 모든 테마가 라이트·다크에서 데이터색 4슬롯 이상 검증을 통과하는가
   6. 브라우저(선택): 슬라이드 생성, Viz.register, 내보내기(CSV/SVG/PNG), 접근성 패턴, 범례 강조·드래그 확대·동기화·다운샘플링·결측, 페이지 오류 없음
 """
-import json, pathlib, shutil, subprocess, sys, tempfile
+import json, os, pathlib, shutil, subprocess, sys, tempfile
+
+if os.name == "nt" and not sys.flags.utf8_mode:   # Windows 한글 콘솔(cp949)에서는 출력·git 경로가 깨져 멈추므로 UTF-8 모드로 다시 실행 (하위 빌드 스크립트까지)
+    sys.exit(subprocess.call([sys.executable, *sys.argv], env={**os.environ, "PYTHONUTF8": "1"}))
 
 ROOT = pathlib.Path(__file__).resolve().parent
 PY = sys.executable

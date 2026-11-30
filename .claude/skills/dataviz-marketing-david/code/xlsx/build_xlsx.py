@@ -28,6 +28,7 @@ title_f, sub_f = F(bold=True, font_size=20), F(font_color=C["ink2"], font_size=1
 head_f = F(bold=True, font_color=C["ink2"], bottom=1, bottom_color=C["axis"], align="right"); head_l = F(bold=True, font_color=C["ink2"], bottom=1, bottom_color=C["axis"])
 txt_f = F(); num_f = F(num_format="#,##0"); src_f = F(font_color=C["ink2"], font_size=10)
 AXF = dict(name=FN, size=11, color=C["ink2"])
+NF = lambda dg, u='': '#,##0' + ('.' + '0' * dg if dg else '') + (f'"{u}"' if u else '')
 
 
 nice_ticks = T.nice_ticks
@@ -52,7 +53,7 @@ def x_line(ch):
     b = o.get("band"); heads = [o.get("x_label", "구분")] + [s["name"] for s in S] + (["구간"] if b else [])
     for j, h in enumerate(heads): ws.write(4, 1 + j, h, head_l if j == 0 else head_f)
     allv = [v for s in S for v in s["values"] if v is not None] + [r["value"] for r in o.get("refs", [])]; lo, hi, step = nice_ticks(min(allv) * .8, max(allv) * 1.05)
-    dec = any(v % 1 for v in allv); vf = F(num_format="#,##0.0#" if dec else "#,##0"); lab_nf = ('0.0' if dec else '0') + (f'"{u}"' if u else "")
+    dec = any(v % 1 for v in allv); vf = F(num_format="#,##0.0#" if dec else "#,##0"); lab_nf = ('#,##0.0' if dec else '#,##0') + (f'"{u}"' if u else "")
     for i, x in enumerate(d["x"]):
         r = 5 + i; ws.write(r, 1, x, txt_f)
         for k, s in enumerate(S): ws.write(r, 2 + k, s["values"][i], vf)
@@ -86,7 +87,7 @@ def x_line(ch):
 def x_heatmap(ch):
     d, o = ch["data"], ch.get("options", {}); u = o.get("unit", ""); dg = o.get("digits", 1); R, Cn = len(d["rows"]), len(d["cols"]); V = d["values"]
     ws, sn = sheet(ch, "색은 조건부 서식(컬러 스케일)이라 값을 바꾸면 자동 갱신"); ws.set_column("B:B", 10); ws.set_column("C:G", 13); ws.set_column("H:H", 3); ws.set_column("I:I", 11)
-    nf = f'0.{"0" * dg}"{u}"' if dg else f'0"{u}"'
+    nf = NF(dg, u)
     ws.write(4, 1, "", head_l)
     for j, c in enumerate(d["cols"]): ws.write(4, 2 + j, c, head_f)
     ws.write(4, 3 + Cn, "평균", head_f)
@@ -108,7 +109,7 @@ def x_heatmap(ch):
 # ---------- bars ----------
 def x_bars(ch):
     d, o = ch["data"], ch.get("options", {}); u = o.get("unit", ""); dg = o.get("digits", 1); hl = o.get("highlight", 1); met = o.get("metric", "값")
-    items = sorted(d["items"], key=lambda r: -r[1]); n = len(items); nf = f'0.{"0" * dg}"{u}"'
+    items = sorted(d["items"], key=lambda r: -r[1]); n = len(items); nf = NF(dg, u)
     ws, sn = sheet(ch); ws.set_column("B:C", 12)
     ws.write(4, 1, "항목", head_l); ws.write(4, 2, f"{met} ({u})" if u else met, head_f)
     for i, (nm, v) in enumerate(items): ws.write(5 + i, 1, nm, txt_f); ws.write(5 + i, 2, v, F(num_format=nf))
@@ -219,9 +220,9 @@ def x_waterfall(ch):
     d, o = ch["data"], ch.get("options", {}); u = o.get("unit", ""); st = d["steps"]; k = len(st)
     ws, sn = sheet(ch, "증감 값을 바꾸면 누계·차트가 갱신됩니다"); ws.set_column("B:B", 12); ws.set_column("C:H", 11)
     for j, h in enumerate(["단계", f"값 ({u})" if u else "값", "누계", "기준(보조)", "증가", "감소", "합계"]): ws.write(4, 1 + j, h, head_l if j == 0 else head_f)
-    cum = 0
+    cum = 0; wdec = any(round(r[1] * 1e6) % 1000000 for r in st); num_f = F(num_format="#,##0.0" if wdec else "#,##0")
     for i, r in enumerate(st):
-        r_ = 5 + i; tot = len(r) > 2; prev = cum; cum = r[1] if tot else cum + r[1]; ws.write(r_, 1, r[0], F(bold=tot)); ws.write(r_, 2, r[1], F(num_format="#,##0;−#,##0", bold=tot))
+        r_ = 5 + i; tot = len(r) > 2; prev = cum; cum = r[1] if tot else cum + r[1]; ws.write(r_, 1, r[0], F(bold=tot)); ws.write(r_, 2, r[1], F(num_format="#,##0.0;−#,##0.0" if wdec else "#,##0;−#,##0", bold=tot))
         ws.write_formula(r_, 3, f"=C{r_ + 1}" if (tot or i == 0) else f"=D{r_}+C{r_ + 1}", num_f, cum)
         if tot: ws.write(r_, 4, 0, num_f); ws.write(r_, 5, None); ws.write(r_, 6, None); ws.write_formula(r_, 7, f"=C{r_ + 1}", num_f, r[1])
         else:
@@ -229,10 +230,10 @@ def x_waterfall(ch):
     ws.conditional_format(f"F6:G{5 + k}", {"type": "errors", "format": wb.add_format({"font_color": C["surface"]})})            # 보조 열의 #N/A는 숨김
     wc = wb.add_chart({"type": "column", "subtype": "stacked"}); cats = [sn, 5, 1, 4 + k, 1]
     wc.add_series({"name": "기준", "categories": cats, "values": [sn, 5, 4, 4 + k, 4], "fill": {"none": True}, "border": {"none": True}, "gap": 45})
-    for nm, col, vc, fmt_ in (("증가", C["s"][0], 5, f'"+"#,##0"{u}"'), ("감소", C["down"], 6, f'"−"#,##0"{u}"'), ("합계", C["ink2"], 7, f'#,##0"{u}"')):
+    for nm, col, vc, fmt_ in (("증가", C["s"][0], 5, f'"+"#,##0{".0" if wdec else ""}'), ("감소", C["down"], 6, f'"−"#,##0{".0" if wdec else ""}'), ("합계", C["ink2"], 7, f'#,##0{".0" if wdec else ""}')):
         wc.add_series({"name": nm, "categories": cats, "values": [sn, 5, vc, 4 + k, vc], "fill": {"color": col}, "border": {"none": True}, "data_labels": {"value": True, "num_format": fmt_, "position": "inside_end", "font": {"name": FN, "size": 11, "bold": True, "color": "#FFFFFF"}}})
     style_chart(wc, 880, 400); wc.set_legend({"position": "top", "font": AXF, "delete_series": [0]})
-    wc.set_x_axis({"num_font": AXF, "line": {"color": C["axis"]}, "major_tick_mark": "none"}); wc.set_y_axis({"num_font": AXF, "line": {"none": True}, "min": 0, "major_gridlines": {"visible": True, "line": {"color": C["grid"], "width": .75}}})
+    wc.set_x_axis({"num_font": AXF, "line": {"color": C["axis"]}, "major_tick_mark": "none"}); wc.set_y_axis({"num_font": AXF, "num_format": "#,##0", "line": {"none": True}, "min": 0, "major_gridlines": {"visible": True, "line": {"color": C["grid"], "width": .75}}})
     ws.insert_chart("B" + str(8 + k), wc)
 
 
@@ -240,13 +241,13 @@ def x_waterfall(ch):
 def x_wing(ch):
     d, o = ch["data"], ch.get("options", {}); u = o.get("unit", ""); dg = o.get("digits", 1); R = len(d["rows"]); L, Rt = d["left"], d["right"]
     ws, sn = sheet(ch, "값을 바꾸면 차트가 갱신됩니다 (왼쪽 막대는 보조 열의 음수 값)"); ws.set_column("B:B", 10); ws.set_column("C:G", 12)
-    nf = f'0.{"0" * dg}"{u}"'
+    nf = NF(dg, u)
     for j, h in enumerate([o.get("row_label", "구분"), L["name"], Rt["name"], "격차", f"{L['name']}(차트용 −)"]): ws.write(4, 1 + j, h, head_l if j == 0 else head_f)
     for i, nm in enumerate(d["rows"]):
         r_ = 5 + i; ws.write(r_, 1, nm, F(bold=True)); ws.write(r_, 2, L["values"][i], F(num_format=nf)); ws.write(r_, 3, Rt["values"][i], F(num_format=nf))
-        ws.write_formula(r_, 4, f"=D{r_ + 1}-C{r_ + 1}", F(num_format=f'+0.{"0" * dg};−0.{"0" * dg}', bold=True), Rt["values"][i] - L["values"][i]); ws.write_formula(r_, 5, f"=-C{r_ + 1}", F(num_format=nf, font_color=C["ink2"]), -L["values"][i])
-    ws.conditional_format(f"E6:E{5 + R}", {"type": "top", "value": 1, "format": wb.add_format({"bold": True, "font_color": C["surface"], "bg_color": C["ink"]})})
-    mx = max(max(L["values"]), max(Rt["values"])) * 1.18
+        ws.write_formula(r_, 4, f"=D{r_ + 1}-C{r_ + 1}", F(num_format=f'+{NF(dg)};−{NF(dg)}', bold=True), Rt["values"][i] - L["values"][i]); ws.write_formula(r_, 5, f"=-C{r_ + 1}", F(num_format=nf, font_color=C["ink2"]), -L["values"][i])
+    ws.conditional_format(f"E6:E{5 + R}", {"type": "formula", "criteria": f"=ABS(E6)=MAX(INDEX(ABS($E$6:$E${5 + R}),0))", "format": wb.add_format({"bold": True, "font_color": C["surface"], "bg_color": C["ink"]})})
+    mx = max(max(L["values"]), max(Rt["values"])) * 1.45
     wc = wb.add_chart({"type": "bar"}); cats = [sn, 5, 1, 4 + R, 1]
     wc.add_series({"name": L["name"], "categories": cats, "values": [sn, 5, 5, 4 + R, 5], "fill": {"color": C["s"][0]}, "border": {"none": True}, "gap": 55, "overlap": 100, "data_labels": {"value": True, "num_format": f"{nf};{nf}", "position": "outside_end", "font": {"name": FN, "size": 12, "bold": True, "color": C["ink"]}}})
     wc.add_series({"name": Rt["name"], "categories": cats, "values": [sn, 5, 3, 4 + R, 3], "fill": {"color": C["s"][1]}, "border": {"none": True}, "data_labels": {"value": True, "num_format": nf, "position": "outside_end", "font": {"name": FN, "size": 12, "bold": True, "color": C["ink"]}}})
@@ -263,9 +264,9 @@ def x_quadrant(ch):
     cls = lambda p: ("t" if p["y"] >= yr else "b") + ("l" if p["x"] < xr else "r")
     P = sorted(P, key=lambda p: ({"tl": 0, "br": 1}.get(cls(p), 2), -p["x"])); k = len(P)
     for j, h in enumerate(["항목", o.get("x_label", "x"), o.get("y_label", "y"), o.get("size_label", "크기"), "사분면"]): ws.write(4, 1 + j, h, head_l if j == 0 else head_f)
-    ws.write(5 + k, 1, "기준선", F(bold=True, font_color=C["ink2"], top=1, top_color=C["grid"])); ws.write_formula(5 + k, 2, f"=AVERAGE(C6:C{5 + k})", F(num_format="0.0", bold=True, top=1, top_color=C["grid"]), xr); ws.write_formula(5 + k, 3, f"=AVERAGE(D6:D{5 + k})", F(num_format="0.0", bold=True, top=1, top_color=C["grid"]), yr)
+    ws.write(5 + k, 1, "기준선", F(bold=True, font_color=C["ink2"], top=1, top_color=C["grid"])); ws.write_formula(5 + k, 2, f"=AVERAGE(C6:C{5 + k})", F(num_format="#,##0.0", bold=True, top=1, top_color=C["grid"]), xr); ws.write_formula(5 + k, 3, f"=AVERAGE(D6:D{5 + k})", F(num_format="#,##0.0", bold=True, top=1, top_color=C["grid"]), yr)
     for i, p in enumerate(P):
-        r_ = 5 + i; ws.write(r_, 1, p["name"], txt_f); ws.write(r_, 2, p["x"], F(num_format="0.0")); ws.write(r_, 3, p["y"], F(num_format="0.0")); ws.write(r_, 4, p.get("size", ""), F(num_format="0.0"))
+        r_ = 5 + i; ws.write(r_, 1, p["name"], txt_f); ws.write(r_, 2, p["x"], F(num_format="#,##0.0")); ws.write(r_, 3, p["y"], F(num_format="#,##0.0")); ws.write(r_, 4, p.get("size", ""), F(num_format="#,##0.0"))
         ws.write_formula(r_, 5, f'=IF(D{r_ + 1}>=$D${6 + k},IF(C{r_ + 1}<$C${6 + k},"{Q.get("tl", "tl")}","{Q.get("tr", "tr")}"),IF(C{r_ + 1}<$C${6 + k},"{Q.get("bl", "bl")}","{Q.get("br", "br")}"))', F(align="right"), Q.get(cls(p), cls(p)))
     ymax = nice_ticks(0, max(p["y"] for p in P) * 1.12, 5)[1]; xmax = nice_ticks(0, max(p["x"] for p in P) * 1.1, 5)[1]
     hr = 8 + k; ws.write(hr, 1, "기준선(보조)", src_f); ws.write(hr, 2, xr); ws.write(hr, 3, 0); ws.write(hr + 1, 2, xr); ws.write(hr + 1, 3, ymax); ws.write(hr + 2, 2, 0); ws.write(hr + 2, 3, yr); ws.write(hr + 3, 2, xmax); ws.write(hr + 3, 3, yr)
@@ -291,7 +292,7 @@ def x_bullet(ch):
     ach = []
     for i, it in enumerate(I):
         r_ = 5 + i; a = (it["target"] / it["actual"]) if it.get("lower_is_better") else (it["actual"] / it["target"]); ach.append(a); u = it.get("unit", "")
-        ws.write(r_, 1, it["name"], F(bold=True)); ws.write(r_, 2, it["actual"], F(num_format=f'0.0#"{u}"')); ws.write(r_, 3, it["target"], F(num_format=f'0.0#"{u}"')); ws.write(r_, 4, "예" if it.get("lower_is_better") else "아니오", F(align="right", font_color=C["ink2"]))
+        ws.write(r_, 1, it["name"], F(bold=True)); ws.write(r_, 2, it["actual"], F(num_format=f'#,##0"{u}"')); ws.write(r_, 3, it["target"], F(num_format=f'#,##0"{u}"')); ws.write(r_, 4, "예" if it.get("lower_is_better") else "아니오", F(align="right", font_color=C["ink2"]))
         ws.write_formula(r_, 5, f'=IF(E{r_ + 1}="예",D{r_ + 1}/C{r_ + 1},C{r_ + 1}/D{r_ + 1})', F(num_format="0%", bold=True), a); ws.write_formula(r_, 6, f'=IF(F{r_ + 1}>=1,"달성","미달")', F(align="right", bold=True), "달성" if a >= 1 else "미달"); ws.write(r_, 7, 1, F(num_format="0%", font_color=C["ink2"]))
     ws.conditional_format(f"F6:F{5 + k}", {"type": "data_bar", "bar_solid": True, "bar_color": C["s"][1], "bar_no_border": True, "min_type": "num", "min_value": 0, "max_type": "num", "max_value": max(1.3, max(ach) * 1.08)})
     ws.conditional_format(f"G6:G{5 + k}", {"type": "cell", "criteria": "==", "value": '"달성"', "format": wb.add_format({"font_color": C["surface"], "bg_color": C["s"][0]})})
