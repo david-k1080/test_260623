@@ -92,6 +92,16 @@ try:
         from pptx import Presentation; import openpyxl
         n_sl = len(Presentation(str(tmp / "예시 덱.pptx")).slides); n_sh = len(openpyxl.load_workbook(tmp / "예시 덱.xlsx").sheetnames)
         check("PPTX 재열기·슬라이드 수", n_sl == 6, f"{n_sl}장"); check("XLSX 재열기·시트 수", n_sh == 6, f"{n_sh}개")
+        # 엑셀 불렛 표: 수식을 엑셀처럼 다시 계산해 달성률이 스펙과 같은지 (v1.0.5: '낮을수록 좋음' 열이 비면 단가 달성률이 뒤집힘), 소수 값은 소수 서식인지 (99.5원 → '100원' 방지)
+        items = [c for c in load(spec)["charts"] if c["type"] == "bullet"][0]["data"]["items"]
+        ws = [w for w in openpyxl.load_workbook(tmp / "예시 덱.xlsx").worksheets if w.cell(5, 5).value == "낮을수록 좋음"][0]
+        bad = []
+        for i, it in enumerate(items):
+            c, d, e = (ws.cell(6 + i, j) for j in (3, 4, 5)); lb = e.value == "예"
+            want = it["target"] / it["actual"] if it.get("lower_is_better") else it["actual"] / it["target"]
+            if lb != bool(it.get("lower_is_better")) or abs((d.value / c.value if lb else c.value / d.value) - want) > 1e-9: bad.append(f"{it['name']} 달성률")
+            bad += [f"{it['name']} 소수 서식" for x in (c, d) if not float(x.value).is_integer() and "." not in x.number_format]
+        check("XLSX 불렛: 재계산 달성률·소수 서식", not bad, ", ".join(bad))
     except Exception as e: check("PPTX/XLSX 재열기", False, str(e))
     ok, out = run(ROOT / "pptx" / "build_pptx.py", "viva", "dark", "soft", "--spec", spec, "--out", tmp / "ds.pptx"); check("PPTX 다크+소프트 변형", ok, out[-120:])
 
