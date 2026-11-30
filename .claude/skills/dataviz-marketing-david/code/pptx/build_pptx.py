@@ -31,6 +31,8 @@ CX, CY, CW, CH = 0.67, 2.25, 12.0, 4.55          # 차트 영역 (inch)
 
 prs = Presentation(); prs.slide_width = Inches(SW); prs.slide_height = Inches(SH)
 BLANK = prs.slide_layouts[6]
+NF = lambda dg, u='': '#,##0' + ('.' + '0' * dg if dg else '') + (f'"{u}"' if u else '')
+AUTO = lambda v: f"{v:,.2f}".rstrip('0').rstrip('.')                       # 값 그대로(소수 최대 2자리) + 천 단위 쉼표
 
 
 def style_run(r, size, bold=False, color=C["ink"]):
@@ -146,10 +148,12 @@ def s_line(spec, n):
     for s_ in S: cd.add_series(s_["name"], s_["values"])
     gf = sl.shapes.add_chart(XL_CHART_TYPE.LINE, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch); plot_layout(ch, PX, PY, PW, PH)
-    ch.has_legend = True; ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(12)
+    ch.has_legend = len(S) > 1
+    if ch.has_legend: ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(12)
+    ch.plots[0].vary_by_categories = False
     va, ca = ch.value_axis, ch.category_axis
     allv = [v for s_ in S for v in s_["values"] if v is not None] + [r["value"] for r in o.get("refs", [])]; lo_, hi_, st_ = T.nice_ticks(min(allv) * .8, max(allv) * 1.05)
-    va.minimum_scale, va.maximum_scale, va.major_unit = lo_, hi_, st_
+    va.minimum_scale, va.maximum_scale, va.major_unit = lo_, hi_, st_; va.tick_labels.number_format = '#,##0'; va.tick_labels.number_format_is_linked = False
     va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.major_gridlines.format.line.width = Pt(.75); va.format.line.fill.background()
     va.major_tick_mark = XL_TICK_MARK.NONE; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"])
     for k_, (s, src_) in enumerate(zip(ch.plots[0].series, S)):
@@ -158,7 +162,7 @@ def s_line(spec, n):
         li = max(i for i, v in enumerate(src_["values"]) if v is not None)                                   # 결측이면 마지막 유효값에 라벨
         last = s.points[li]; last.marker.style = XL_MARKER_STYLE.CIRCLE; last.marker.size = 9
         last.marker.format.fill.solid(); last.marker.format.fill.fore_color.rgb = RGB(col); last.marker.format.line.color.rgb = RGB(C["surface"]); last.marker.format.line.width = Pt(2)
-        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[li]:.{1 if any(v % 1 for v in allv) else 0}f}{unit}"
+        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[li]:,.{1 if any(v % 1 for v in allv) else 0}f}{unit}"
         r = tf.paragraphs[0].runs[0]; style_run(r, 15, True, C["ink2"] if src_.get("muted") else C["ink"])
     tr = o.get("trend")
     if tr:                                                                   # 이동평균 추세선(네이티브 trendline)
@@ -181,7 +185,7 @@ def s_line(spec, n):
 
 # ---------- 2. 교차분석 히트맵 (도형) ----------
 def s_heat(spec, n):
-    o = spec.get("options", {}); u, dg = o.get("unit", ""), o.get("digits", 1); fm = lambda x: f"{x:.{dg}f}{u}"
+    o = spec.get("options", {}); u, dg = o.get("unit", ""), o.get("digits", 1); fm = lambda x: f"{x:,.{dg}f}{u}"
     sl = frame_for(spec, n)
     X = spec["data"]; rows, cols, v = X["rows"], X["cols"], X["values"]; R, Cn = len(rows), len(cols)
     flat = [a for r in v for a in r]; mn, mx = min(flat), max(flat)
@@ -219,7 +223,7 @@ def s_bar(spec, n):
     cd = CategoryChartData(); cd.categories = [r[0] for r in items]; cd.add_series(met, [r[1] for r in items])
     gf = sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(CX), Inches(CY + .2), Inches(CW), Inches(CH - .2), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch, 14); ch.has_legend = False
-    PX, PY, PW, PH = .08, .02, .84, .96; plot_layout(ch, PX, PY, PW, PH)
+    lw = max(sum(.2 if '가' <= ch_ <= '힣' else .11 for ch_ in r[0]) for r in items) + .3; PX = min(.42, max(.08, lw / CW)); PY, PW, PH = .02, .92 - PX, .96; plot_layout(ch, PX, PY, PW, PH)
     pl = ch.plots[0]; pl.gap_width = 90; pl.vary_by_categories = False
     ca, va = ch.category_axis, ch.value_axis
     ca.reverse_order = True; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"]); ca.tick_labels.font.size = Pt(14); ca.tick_labels.font.color.rgb = RGB(C["ink2"])
@@ -227,7 +231,7 @@ def s_bar(spec, n):
     s = pl.series[0]
     for i in range(len(items)):
         pt = s.points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][0] if isHi(i) else C["mute"])
-    pl.has_data_labels = True; dls = pl.data_labels; dls.number_format = f'0.{"0" * dg}"{u}"'; dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
+    pl.has_data_labels = True; dls = pl.data_labels; dls.number_format = NF(dg, u); dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
     dls.font.size = Pt(14); dls.font.bold = True; dls.font.color.rgb = RGB(C["ink"]); dls.font.name = T.FONT
     if ref:                                                                     # 기준선(평균 등)
         gx, gw = CX + CW * PX, CW * PW; rx = gx + gw * ref["value"] / axmax
@@ -289,7 +293,7 @@ def s_donut(spec, n):
     for i, (name, v) in enumerate(it):
         y = ly + i * .72
         rect(sl, lx, y + .06, .17, .17, C["s"][i], radius=.04, name=f"swatch_{name}")
-        tbox(sl, lx + .35, y, 2.6, .3, name, 15, False, C["ink"]); tbox(sl, lx + 3.0, y, 1.0, .3, f"{v}{unit}", 15, True, C["ink"], PP_ALIGN.RIGHT); tbox(sl, lx + 4.1, y, .8, .3, f"{v / tot * 100:.0f}%", 14, False, C["ink2"], PP_ALIGN.RIGHT)
+        tbox(sl, lx + .35, y, 2.6, .3, name, 15, False, C["ink"]); tbox(sl, lx + 3.0, y, 1.0, .3, f"{AUTO(v)}{unit}", 15, True, C["ink"], PP_ALIGN.RIGHT); tbox(sl, lx + 4.1, y, .8, .3, f"{v / tot * 100:.0f}%", 14, False, C["ink2"], PP_ALIGN.RIGHT)
         ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(lx), Inches(y + .5), Inches(lx + 4.9), Inches(y + .5)); ln.line.color.rgb = RGB(C["grid"]); ln.line.width = Pt(.75)
 
 
@@ -304,7 +308,7 @@ def s_treemap(spec, n):
         gw = g["w"] - (G / 2 if g["x"] > 0 else 0) - (G / 2 if g["x"] + g["w"] < W_ - .01 else 0); gh = g["h"] - (G / 2 if g["y"] > 0 else 0) - (G / 2 if g["y"] + g["h"] < H_ - .01 else 0)
         col = C["s"][g["k"]]
         rect(sl, CX + gx, CY + gy + .06, .13, .13, col, radius=.03); tbox(sl, CX + gx + .22, CY + gy, 3, .28, g["g"]["name"], 14, True, C["ink"])
-        tbox(sl, CX + gx + gw - 2, CY + gy, 2, .28, f'{g["v"]}{u} · {g["v"] / grand * 100:.0f}%', 12, False, C["ink2"], PP_ALIGN.RIGHT)
+        tbox(sl, CX + gx + gw - 2, CY + gy, 2, .28, f'{AUTO(g["v"])}{u} · {g["v"] / grand * 100:.0f}%', 12, False, C["ink2"], PP_ALIGN.RIGHT)
         kids = T.squarify([dict(n=c[0], v=c[1]) for c in sorted(g["g"]["children"], key=lambda c: -c[1])], gx, gy + HEAD, gw, gh - HEAD)
         for k in kids:
             x, y, w, h = CX + k["x"] + .015, CY + k["y"] + .015, k["w"] - .03, k["h"] - .03
@@ -371,7 +375,7 @@ def s_map(spec, n):
     for i, (nm, v) in enumerate(order):
         y = CY + .3 + i * rh; fill = T.seq_color((v - mn) / (mx - mn)); bw = (5.9 - 1.5) * v / mx
         tbox(sl, lx, y, .3, rh, str(i + 1), 11, False, C["ink2"], anchor=MSO_ANCHOR.MIDDLE); tbox(sl, lx + .3, y, .7, rh, nm, 13, i < 3, C["ink"] if i < 3 else C["ink2"], anchor=MSO_ANCHOR.MIDDLE)
-        rect(sl, lx + 1.1, y + rh / 2 - .045, bw, .09, fill, radius=.045, name=f"bar_{nm}"); tbox(sl, lx + 1.1 + bw + .08, y, .6, rh, f"{v}{u}", 12, True, C["ink"] if i < 3 else C["ink2"], anchor=MSO_ANCHOR.MIDDLE)
+        rect(sl, lx + 1.1, y + rh / 2 - .045, bw, .09, fill, radius=.045, name=f"bar_{nm}"); tbox(sl, lx + 1.1 + bw + .08, y, .6, rh, f"{AUTO(v)}{u}", 12, True, C["ink"] if i < 3 else C["ink2"], anchor=MSO_ANCHOR.MIDDLE)
 
 
 # ---------- 8. 워터폴 (네이티브 누적 막대: 보이지 않는 기준 + 증가/감소/합계) ----------
@@ -393,11 +397,11 @@ def s_waterfall(spec, n):
         if i_ == 0: s_.format.fill.background(); s_.format.line.fill.background()
         else: s_.format.fill.solid(); s_.format.fill.fore_color.rgb = RGB(cols[i_]); s_.format.line.fill.background()
     va, ca = ch.value_axis, ch.category_axis
-    va.minimum_scale, va.maximum_scale = 0, ymax; va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.format.line.fill.background(); va.major_tick_mark = XL_TICK_MARK.NONE
+    va.minimum_scale, va.maximum_scale = 0, ymax; va.tick_labels.number_format = '#,##0'; va.tick_labels.number_format_is_linked = False; va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.format.line.fill.background(); va.major_tick_mark = XL_TICK_MARK.NONE
     ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"])
     gx, gy, gw, gh = CX + CW * PX, CY + CH * PY, CW * PW, CH * PH
     for i_, b in enumerate(B):                                                    # 값 라벨: 막대 위 텍스트 (데이터 연동은 없음)
-        txt = f"{b['v']:,}{unit}" if b["tot"] else f"{'+' if b['v'] > 0 else '−'}{abs(b['v'])}{unit}"
+        wd = 1 if any(round(x['v'] * 1e6) % 1000000 for x in B) else 0; txt = f"{b['v']:,.{wd}f}{unit}" if b["tot"] else f"{'+' if b['v'] > 0 else '−'}{abs(b['v']):,.{wd}f}{unit}"
         tbox(sl, gx + gw * (i_ + .5) / k - .6, gy + gh * (1 - b["hi"] / ymax) - .3, 1.2, .26, txt, 13, True, C["ink"], PP_ALIGN.CENTER, name=f"label_{b['name']}")
     lx = CX
     for lab, col in (("증가", C["s"][0]), ("감소", C["down"]), ("합계", C["ink2"])):
@@ -413,15 +417,15 @@ def s_wing(spec, n):
     gf = sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch, 13); plot_layout(ch, PX, PY, PW, PH); ch.has_legend = True; ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(13)
     pl = ch.plots[0]; pl.gap_width = 55; pl.overlap = 100
-    for s_, col in zip(pl.series, (C["s"][0], C["s"][1])): s_.format.fill.solid(); s_.format.fill.fore_color.rgb = RGB(col); s_.format.line.fill.background()
-    mx = max(max(d["left"]["values"]), max(d["right"]["values"])) * 1.18
+    for s_, col in zip(pl.series, (C["s"][0], C["s"][1])): s_.invert_if_negative = False; s_.format.fill.solid(); s_.format.fill.fore_color.rgb = RGB(col); s_.format.line.fill.background()
+    mx = max(max(d["left"]["values"]), max(d["right"]["values"])) * 1.45
     va, ca = ch.value_axis, ch.category_axis
     va.minimum_scale, va.maximum_scale = -mx, mx; va.visible = False; va.has_major_gridlines = False
     ca.reverse_order = True; ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"]); ca.tick_labels.font.size = Pt(14); ca.tick_labels.font.bold = True; ca.tick_labels.font.color.rgb = RGB(C["ink"])
-    pl.has_data_labels = True; dls = pl.data_labels; fm = f'0.{"0" * dg}"{u}"'; dls.number_format = f"{fm};{fm}"; dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
+    pl.has_data_labels = True; dls = pl.data_labels; fm = NF(dg, u); dls.number_format = f"{fm};{fm}"; dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
     dls.font.size = Pt(14); dls.font.bold = True; dls.font.color.rgb = RGB(C["ink"]); dls.font.name = T.FONT
     hi = spec["derived"]["max_gap_index"]; yc = CY + CH * (PY + PH * (hi + .5) / R); gap = d["right"]["values"][hi] - d["left"]["values"][hi]
-    txt = f"{d['right']['name'] if gap > 0 else d['left']['name']} +{abs(gap):.{dg}f}{'%p' if u == '%' else u}"; w_ = .5 + .11 * len(txt)
+    txt = f"{d['right']['name'] if gap > 0 else d['left']['name']} +{abs(gap):,.{dg}f}{'%p' if u == '%' else u}"; w_ = .5 + .11 * len(txt)
     chip = rect(sl, CX + CW - w_, yc - .15, w_, .3, C["ink"], radius=(.15 if SOFT else .05), name="gap_chip")
     tf = chip.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = txt; style_run(r, 12, True, C["surface"])
@@ -454,7 +458,7 @@ def s_quadrant(spec, n):
     gx, gy, gw, gh = CX + CW * PX, CY + CH * PY, CW * PW, CH * PH; X_ = lambda v: gx + gw * v / xmax; Y_ = lambda v: gy + gh * (1 - v / ymax)
     for (x1, y1, x2, y2, nm) in ((X_(xr), gy, X_(xr), gy + gh, "x_ref"), (gx, Y_(yr), gx + gw, Y_(yr), "y_ref")):
         ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2)); ln.line.color.rgb = RGB(C["ink2"]); ln.line.width = Pt(1); ln.name = nm
-    tbox(sl, X_(xr) - .8, gy - .2, 1.6, .2, f"평균 {xr:.1f}{o.get('x_unit', '')}", 11, True, C["ink2"], PP_ALIGN.CENTER); tbox(sl, gx + gw - 1.6, Y_(yr) - .24, 1.6, .22, f"평균 {yr:.1f}{o.get('y_unit', '')}", 11, True, C["ink2"], PP_ALIGN.RIGHT)
+    tbox(sl, X_(xr) - .8, gy - .2, 1.6, .2, f"평균 {xr:,.1f}{o.get('x_unit', '')}", 11, True, C["ink2"], PP_ALIGN.CENTER); tbox(sl, gx + gw - 1.6, Y_(yr) - .24, 1.6, .22, f"평균 {yr:,.1f}{o.get('y_unit', '')}", 11, True, C["ink2"], PP_ALIGN.RIGHT)
     for k_, (x_, y_, al) in {"tl": (gx + .1, gy + .06, PP_ALIGN.LEFT), "tr": (gx + gw - 2.1, gy + .06, PP_ALIGN.RIGHT), "bl": (gx + .1, gy + gh - .3, PP_ALIGN.LEFT), "br": (gx + gw - 2.1, gy + gh - .3, PP_ALIGN.RIGHT)}.items():
         if Q.get(k_): tbox(sl, x_, y_, 2, .24, Q[k_], 12, True, C["ink"] if k_ in ("tl", "br") else C["ink2"], al, name=f"quad_{k_}")
 
@@ -467,7 +471,7 @@ def s_bullet(spec, n):
     for i, it in enumerate(I):
         yc = top + i * pitch + pitch / 2; a = ach[i]; met = a >= 1; col = C["s"][0] if met else C["s"][1]; u = it.get("unit", ""); th = .3
         tbox(sl, CX, yc - .27, 3.0, .26, it["name"], 14, True, C["ink"], name=f"name_{it['name']}")
-        tbox(sl, CX, yc - .01, 3.0, .22, f"실적 {it['actual']:g}{u} · 목표 {it['target']:g}{u}" + (" · 낮을수록 좋음" if it.get("lower_is_better") else ""), 10, False, C["ink2"])
+        tbox(sl, CX, yc - .01, 3.0, .22, f"실적 {AUTO(it['actual'])}{u} · 목표 {AUTO(it['target'])}{u}" + (" · 낮을수록 좋음" if it.get("lower_is_better") else ""), 10, False, C["ink2"])
         for a0, a1, al in ((0, .9, 95), (.9, 1, 60), (1, ax, 30)):
             bd = rect(sl, X_(a0), yc - th / 2, X_(a1) - X_(a0), th, C["grid"], name=f"band_{i}_{a0}"); alpha(bd, al)
         rect(sl, x0, yc - .06, max(.05, X_(min(a, ax)) - x0), .12, col, radius=(.06 if SOFT else .02), name=f"actual_{it['name']}")

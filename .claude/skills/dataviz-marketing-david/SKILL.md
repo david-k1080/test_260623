@@ -45,6 +45,8 @@ description: 마케팅 제안서·리포트용 차트를 스펙(JSON) 하나로 
 5. **렌더해서 눈으로 확인** — 검증기는 색만 본다. 레이아웃은 직접 본다.
    - HTML: `node code/html/shoot.js <html> <outDir> light|dark [테마id] [슬라이드id]` (Playwright, 슬라이드별 PNG + 콘솔 에러)
    - PPTX / XLSX: `soffice --headless --convert-to pdf <file>` → `pdftoppm -png`
+   - Windows에 soffice·Playwright가 없으면: PowerPoint COM `Slide.Export(png, "PNG", 1600, 900)`, Excel COM `ExportAsFixedFormat(0, pdf)` → pymupdf로 PNG, HTML은 브라우저로 열어 콘솔 에러 확인
+   - 큰 수에 천 단위 쉼표, 정수 서식 끝의 마침표, 막대 이름 잘림, 음수 막대 색 반전(PPT), 범례 항목 나열(단일 시리즈)도 본다.
    - 라벨 겹침, 잘림, 제목 2줄 충돌, 자동 생성 차트 제목, 커넥터 그림자를 특히 본다.
 
 ## 빠른 시작 — 새 덱 만들기
@@ -67,10 +69,10 @@ description: 마케팅 제안서·리포트용 차트를 스펙(JSON) 하나로 
 | 산출물 | 렌더 확인 | 비고 |
 |---|---|---|
 | `showcase/showcase.html` 8종 × 테마 8 × 크리스프/소프트 × 라이트/다크 | ✅ Chromium: cloud는 전 슬라이드 라이트·다크·소프트 확인, SS27 2종은 시계열 슬라이드 라이트·다크 확인 | 호버/키보드 동작은 코드 경로만 구현, 자동 테스트 없음. 나머지 테마·슬라이드 조합은 눈으로 전수 확인하지 않음 |
-| `showcase/pptx/<테마>[-dark][-soft].pptx` 7장 | ✅ cloud(라이트/다크) 등 일부 LibreOffice 렌더 확인, 나머지는 같은 코드로 생성만 | PowerPoint 렌더는 미확인 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
-| `showcase/xlsx/<테마>.xlsx` 7시트 (라이트만) | ✅ cloud 렌더 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
+| `showcase/pptx/<테마>[-dark][-soft].pptx` 7장 | ✅ cloud(라이트/다크) 등 일부 LibreOffice 렌더 확인, 나머지는 같은 코드로 생성만. v1.0.4: cloud 13장·데모 6장 Windows PowerPoint 렌더 확인 | 다른 테마·다크·소프트는 PowerPoint 미확인. 도넛 구멍 크기(`holeSize` 74%)는 PowerPoint에서 반영 확인 |
+| `showcase/xlsx/<테마>.xlsx` 7시트 (라이트만) | ✅ cloud 렌더 확인. v1.0.4: cloud·데모 Windows Excel 렌더(PDF) 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 다른 테마는 Excel 미확인 |
 | `references/external-libs.md` 스니펫 | ⚠️ 미실행 | 버전 고정 후 실행 검증 필요 |
-| 새 차트 5종 (워터폴·윙·사분면·불렛·범프) | ✅ HTML·PPT(LibreOffice)·XLSX(LibreOffice) 렌더 확인, 데모 덱으로 3타깃 빌드 | PowerPoint·Excel 실제 화면은 미확인. 엑셀 사분면·불렛은 대체 형태 |
+| 새 차트 5종 (워터폴·윙·사분면·불렛·범프) | ✅ HTML·PPT(LibreOffice)·XLSX(LibreOffice) 렌더 확인, 데모 덱으로 3타깃 빌드. v1.0.4: 실제 결산 덱(막대·윙·불렛·선·워터폴 7장)과 데모를 PowerPoint·Excel로 렌더 확인 | 엑셀 사분면·불렛은 대체 형태 (엑셀 불렛 대체 차트는 140%에서 잘림) |
 | 공통 기능 (내보내기·패턴·추세선·기준선·라벨 솎기) | ✅ 브라우저에서 CSV/SVG/PNG Blob 생성과 패턴 토글 확인, 추세선·기준선은 3타깃 렌더 확인 | 패턴·내보내기·라벨 솎기는 HTML 전용 |
 | 스펙 해석기 `code/spec/resolve.py` | ✅ 정상 스펙 14종 빌드, 부정 테스트 3종(주장 불일치·없는 키·퍼널 단조 위반) 통과, 사용자 예시 스펙 2종으로 3타깃 빌드 | `checks`는 6종뿐, 제목 폭 점검은 어림값 |
 | `Viz.register` / `Viz.render` | ✅ 등록·렌더·미등록 type 오류를 브라우저에서 확인 (`html/spec_test.js`) | |
