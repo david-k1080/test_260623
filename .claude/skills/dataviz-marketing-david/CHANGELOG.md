@@ -1,5 +1,10 @@
 # 변경 이력
 
+## v1.0.3 (2026-11-30)
+- **스킬 이름 변경**: `dataviz-marketing` → `dataviz-marketing-david` (폴더·`SKILL.md`의 `name`·호출 `/dataviz-marketing-david`·업데이트 스크립트 기본 경로)
+- `update.sh`/`update.ps1`: 옛 이름 폴더가 있으면 백업(`~/.claude/skill-backups/dataviz-marketing-legacy-*`)으로 옮겨 같은 스킬이 두 번 로드되지 않게 함
+- ⚠️ v1.0.2 이하 설치본의 `update.sh`는 옛 경로를 찾으므로 **1회 수동 재설치**가 필요 (README "이름 변경 안내")
+
 ## v1.0.2 (2026-11-30)
 - `VERSION` 파일 추가, `selftest.py`가 VERSION과 CHANGELOG의 일치를 점검
 - `update.sh`(macOS/Linux/Git Bash)·`update.ps1`(Windows): 설치 버전과 최신 버전을 비교해 스킬 폴더를 교체하고 기존 폴더는 `~/.claude/skill-backups/`로 백업 (`--check`로 비교만 가능)

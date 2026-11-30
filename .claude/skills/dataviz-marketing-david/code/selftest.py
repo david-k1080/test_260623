@@ -33,7 +33,7 @@ def load(p): return json.loads(pathlib.Path(p).read_text(encoding="utf8"))
 
 SKILL = ROOT.parent
 ver = (SKILL / "VERSION").read_text(encoding="utf8").strip() if (SKILL / "VERSION").exists() else "(VERSION 없음)"
-print(f"dataviz-marketing {ver}")
+print(f"dataviz-marketing-david {ver}")
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="dvm_selftest_"))
 try:
     print("0. 버전·업데이트")
@@ -43,15 +43,19 @@ try:
     check("update.sh·update.ps1 존재", (SKILL / "update.sh").exists() and (SKILL / "update.ps1").exists())
     top_git = subprocess.run(["git", "-C", str(SKILL), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     br = subprocess.run(["git", "-C", str(SKILL), "branch", "--show-current"], capture_output=True, text=True).stdout.strip() if top_git.returncode == 0 else ""
-    committed = top_git.returncode == 0 and subprocess.run(["git", "-C", top_git.stdout.strip(), "cat-file", "-e", "HEAD:.claude/skills/dataviz-marketing/update.sh"], capture_output=True).returncode == 0
+    committed = top_git.returncode == 0 and subprocess.run(["git", "-C", top_git.stdout.strip(), "cat-file", "-e", "HEAD:.claude/skills/dataviz-marketing-david/update.sh"], capture_output=True).returncode == 0
     if shutil.which("bash") and br and committed:
-        tgt = tmp / "installed" / "dataviz-marketing"; env = dict(__import__("os").environ, HOME=str(tmp))                        # 홈을 임시 폴더로 바꿔 실제 환경을 건드리지 않는다
+        tgt = tmp / "installed" / "dataviz-marketing-david"; env = dict(__import__("os").environ, HOME=str(tmp))                        # 홈을 임시 폴더로 바꿔 실제 환경을 건드리지 않는다
         def upd(*a): return subprocess.run(["bash", str(SKILL / "update.sh"), "--repo", top_git.stdout.strip(), "--ref", br, "--target", str(tgt), *a], capture_output=True, text=True, env=env)
         r1 = upd(); check("update.sh 최초 설치", r1.returncode == 0 and (tgt / "SKILL.md").exists(), (r1.stdout + r1.stderr)[-200:])
         r2 = upd("--check"); check("update.sh --check: 이미 최신", "이미 최신" in r2.stdout, (r2.stdout + r2.stderr)[-200:])
         (tgt / "VERSION").write_text("0.0.1\n", encoding="utf8"); r3 = upd("--check"); check("update.sh --check: 옛 버전 감지", "업데이트가 있습니다" in r3.stdout, (r3.stdout + r3.stderr)[-200:])
-        r4 = upd(); bk = list((tmp / ".claude" / "skill-backups").glob("dataviz-marketing-0.0.1-*")) if (tmp / ".claude" / "skill-backups").exists() else []
+        r4 = upd(); bk = list((tmp / ".claude" / "skill-backups").glob("dataviz-marketing-david-0.0.1-*")) if (tmp / ".claude" / "skill-backups").exists() else []
         check("update.sh 교체 + 백업(스킬 폴더 밖)", r4.returncode == 0 and len(bk) == 1 and (tgt / "VERSION").read_text(encoding="utf8").strip() == ver, (r4.stdout + r4.stderr)[-200:])
+        legacy = tgt.parent / "dataviz-marketing"; legacy.mkdir(parents=True, exist_ok=True); (legacy / "SKILL.md").write_text("옛 이름", encoding="utf8")
+        r5 = upd("--check"); check("update.sh --check: 옛 이름 폴더 감지", "옛 이름 폴더가 있습니다" in r5.stdout, (r5.stdout + r5.stderr)[-200:])
+        r6 = upd(); lb = list((tmp / ".claude" / "skill-backups").glob("dataviz-marketing-legacy-*"))
+        check("update.sh 옛 이름 폴더를 백업으로 이동(중복 로드 방지)", r6.returncode == 0 and not legacy.exists() and len(lb) == 1, (r6.stdout + r6.stderr)[-200:])
     else: print("  ⚠️  update.sh 동작 테스트는 건너뜀 (git 저장소·커밋·bash 필요)")
 
     print("1. 스펙 해석 (--strict)")
