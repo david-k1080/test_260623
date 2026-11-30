@@ -6,7 +6,7 @@
   python3 resolve.py [입력.json] [출력.json] [--lenient] [--strict]   (--lenient: 주장 불일치를 경고로, --strict: 경고가 있으면 실패)     # 기본: spec/charts.json → data/charts.resolved.json
 
 자리표시자 문법:  {{키}}  {{키:서식}}  {{키@조사}}  {{키:서식@조사}}
-  서식: pct0 pct1 spct0(부호 포함 %) n n1 x1 floor1 ko(만/억) raw      조사: 이/가 은/는 을/를 와/과 으로/로
+  서식: pct0 pct1 spct0(부호 포함 %) n n1 x1 floor1 ko(만/억) krw(…만원) kdate(2026년 11월 30일) raw      조사: 이/가 은/는 을/를 와/과 으로/로
 """
 import json, math, pathlib, re, sys
 
@@ -51,8 +51,13 @@ FMT = {
     "pct0": lambda v: f"{v * 100:.0f}%", "pct1": lambda v: f"{v * 100:.1f}%",
     "spct0": lambda v: ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v) * 100:.0f}%",
     "n": lambda v: f"{v:,.0f}", "n1": lambda v: f"{v:,.1f}", "x1": lambda v: f"{v:.1f}x", "floor1": lambda v: f"{math.floor(v * 10 + 1e-9) / 10:.1f}",
-    "ko": _ko, "raw": lambda v: str(v),
+    "ko": _ko, "krw": lambda v: _ko(v) + "원", "kdate": lambda v: _kdate(v), "raw": lambda v: str(v),
 }
+
+
+def _kdate(v):
+    """'2026-11-30' → '2026년 11월 30일'"""
+    y, m, d = str(v)[:10].split("-"); return f"{int(y)}년 {int(m)}월 {int(d)}일"
 
 
 def _default(v):
@@ -140,12 +145,14 @@ def _flat_treemap(groups): return [(c[0], c[1]) for g in groups for c in g["chil
 def derive(ch):
     t, d, o = ch["type"], ch["data"], ch.get("options", {})
     if t == "line":
-        s = d["series"]; out = {"last_label": d["x"][-1], "s0_name": s[0]["name"], "s0_last": s[0]["values"][-1]}
-        if len(s) > 1: out["yoy_last"] = s[0]["values"][-1] / s[1]["values"][-1] - 1
-        out["s0_first"] = s[0]["values"][0]; out["growth_total"] = s[0]["values"][-1] / s[0]["values"][0] - 1
+        s = d["series"]; nn = lambda v: [x for x in v if x is not None]; v0 = nn(s[0]["values"])            # 결측(None)은 건너뛰고 마지막·처음 유효값을 쓴다
+        li = max(i for i, x in enumerate(s[0]["values"]) if x is not None)
+        out = {"last_label": d["x"][li], "s0_name": s[0]["name"], "s0_last": v0[-1]}
+        if len(s) > 1 and s[1]["values"][li] is not None: out["yoy_last"] = v0[-1] / s[1]["values"][li] - 1
+        out["s0_first"] = v0[0]; out["growth_total"] = v0[-1] / v0[0] - 1
         hl = [r for r in o.get("refs", []) if r.get("kind") == "hline"]
         if hl:                                                         # 기준선을 처음 넘은 시점 (넘은 적이 없으면 '미달')
-            ref = hl[0]["value"]; ix = next((i for i, v in enumerate(s[0]["values"]) if v >= ref), None)
+            ref = hl[0]["value"]; ix = next((i for i, v in enumerate(s[0]["values"]) if v is not None and v >= ref), None)
             out["ref_value"] = ref; out["cross_label"] = d["x"][ix] if ix is not None else "미달"
         b = o.get("band")
         if b: out.update(band_label=b["label"], band_from_label=d["x"][b["from"]], band_to_label=d["x"][b["to"]])
@@ -155,7 +162,10 @@ def derive(ch):
         return {"max_val": mx[0], "best_row": d["rows"][mx[1]], "best_col": d["cols"][mx[2]], "best_pair": f"{d['rows'][mx[1]]} × {d['cols'][mx[2]]}", "mean": sum(a for a, _, _ in flat) / len(flat)}
     if t == "bars":
         it = sorted(d["items"], key=lambda r: -r[1]); mean = sum(r[1] for r in it) / len(it)
-        return {"mean": mean, "top1_name": it[0][0], "top1": it[0][1], "top2_join": _join([r[0] for r in it[:2]]), "top2_min_ratio": it[1][1] / mean, "bottom3_join": _join([r[0] for r in it[-3:]]), "n": len(it)}
+        out = {"mean": mean, "top1_name": it[0][0], "top1": it[0][1], "top2_join": _join([r[0] for r in it[:2]]), "top2_min_ratio": it[1][1] / mean, "bottom3_join": _join([r[0] for r in it[-3:]]), "n": len(it)}
+        th = o.get("threshold")
+        if th: ab = [r[0] for r in it if r[1] >= th["value"]]; out.update(n_above=len(ab), above_join=_join(ab) if ab else "없음", threshold_value=th["value"])
+        return out
     if t == "funnel":
         st = d["stages"]; conv = [None] + [st[i][1] / st[i - 1][1] for i in range(1, len(st))]
         w = min(range(1, len(st)), key=lambda i: conv[i]); out = {"worst_index": w, "worst_name": st[w][0], "worst_prev_name": st[w - 1][0], "worst_conv": conv[w], "worst_leak": 1 - conv[w],
@@ -236,7 +246,7 @@ def run_check(ch, k):
         r0, r1 = a[i0] / b[i0], a[-1] / b[-1]; return r1 > r0, f"비율이 {r0:.2f}→{r1:.2f}로 커지지 않음"
     if kind == "stays_above_ref":                                  # 기준선을 처음 넘은 뒤로 계속 위에 있는가 ("넘어섰다")
         ref = [r for r in ch.get("options", {}).get("refs", []) if r.get("kind") == "hline"][0]["value"]; v = d["series"][0]["values"]; ix = next((i for i, a in enumerate(v) if a >= ref), None)
-        return ix is not None and all(a >= ref for a in v[ix:]), f"기준선 {ref}을 넘은 뒤 다시 내려온 구간이 있거나 넘은 적이 없음"
+        return ix is not None and all(a >= ref for a in v[ix:] if a is not None), f"기준선 {ref}을 넘은 뒤 다시 내려온 구간이 있거나 넘은 적이 없음"
     if kind == "biggest_up_is": v = derive(ch)["up_name"]; return v == k["name"], f"가장 크게 늘린 항목은 '{v}'인데 '{k['name']}'라고 주장함"
     if kind == "biggest_down_is": v = derive(ch)["down_name"]; return v == k["name"], f"가장 크게 줄인 항목은 '{v}'인데 '{k['name']}'라고 주장함"
     if kind == "max_gap_is": v = derive(ch)["max_gap_row"]; return v == k["row"], f"격차가 가장 큰 행은 '{v}'인데 '{k['row']}'라고 주장함"
@@ -253,7 +263,8 @@ def make_table(ch):
     u = o.get("unit", ""); m = o.get("metric", "값")
     if t == "line":
         s = d["series"]; head = [o.get("x_label", "구분")] + [f"{x['name']}" + (f" ({u})" if u else "") for x in s] + (["증감"] if len(s) == 2 else [])
-        rows = [[d["x"][i]] + [x["values"][i] for x in s] + ([f"{(s[0]['values'][i] / s[1]['values'][i] - 1) * 100:+.1f}%".replace("-", "−")] if len(s) == 2 else []) for i in range(len(d["x"]))]
+        both = lambda i: len(s) == 2 and s[0]["values"][i] is not None and s[1]["values"][i] is not None
+        rows = [[d["x"][i]] + [("—" if x["values"][i] is None else x["values"][i]) for x in s] + ([f"{(s[0]['values'][i] / s[1]['values'][i] - 1) * 100:+.1f}%".replace("-", "−") if both(i) else "—"] if len(s) == 2 else []) for i in range(len(d["x"]))]
     elif t in ("heatmap", "bubbles"):
         head = [o.get("row_label", "구분")] + [f"{c} ({u})" if u else c for c in d["cols"]]; rows = [[d["rows"][i]] + d["values"][i] for i in range(len(d["rows"]))]
     elif t == "bars":

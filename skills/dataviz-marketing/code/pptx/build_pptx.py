@@ -148,16 +148,17 @@ def s_line(spec, n):
     base_chart_style(ch); plot_layout(ch, PX, PY, PW, PH)
     ch.has_legend = True; ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(12)
     va, ca = ch.value_axis, ch.category_axis
-    allv = [v for s_ in S for v in s_["values"]] + [r["value"] for r in o.get("refs", [])]; lo_, hi_, st_ = T.nice_ticks(min(allv) * .8, max(allv) * 1.05)
+    allv = [v for s_ in S for v in s_["values"] if v is not None] + [r["value"] for r in o.get("refs", [])]; lo_, hi_, st_ = T.nice_ticks(min(allv) * .8, max(allv) * 1.05)
     va.minimum_scale, va.maximum_scale, va.major_unit = lo_, hi_, st_
     va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.major_gridlines.format.line.width = Pt(.75); va.format.line.fill.background()
     va.major_tick_mark = XL_TICK_MARK.NONE; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"])
     for k_, (s, src_) in enumerate(zip(ch.plots[0].series, S)):
         col, w = (C["mute"], 2) if src_.get("muted") else (C["s"][k_], 2.75)
         s.smooth = False; s.format.line.color.rgb = RGB(col); s.format.line.width = Pt(w); s.marker.style = XL_MARKER_STYLE.NONE
-        last = s.points[m - 1]; last.marker.style = XL_MARKER_STYLE.CIRCLE; last.marker.size = 9
+        li = max(i for i, v in enumerate(src_["values"]) if v is not None)                                   # 결측이면 마지막 유효값에 라벨
+        last = s.points[li]; last.marker.style = XL_MARKER_STYLE.CIRCLE; last.marker.size = 9
         last.marker.format.fill.solid(); last.marker.format.fill.fore_color.rgb = RGB(col); last.marker.format.line.color.rgb = RGB(C["surface"]); last.marker.format.line.width = Pt(2)
-        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[-1]:.{1 if any(v % 1 for v in allv) else 0}f}{unit}"
+        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[li]:.{1 if any(v % 1 for v in allv) else 0}f}{unit}"
         r = tf.paragraphs[0].runs[0]; style_run(r, 15, True, C["ink2"] if src_.get("muted") else C["ink"])
     tr = o.get("trend")
     if tr:                                                                   # 이동평균 추세선(네이티브 trendline)
@@ -213,7 +214,8 @@ def s_heat(spec, n):
 def s_bar(spec, n):
     o = spec.get("options", {}); u, dg, hl_n, met, ref = o.get("unit", ""), o.get("digits", 1), o.get("highlight", 1), o.get("metric", "값"), o.get("ref")
     sl = frame_for(spec, n)
-    items = sorted(spec["data"]["items"], key=lambda r: -r[1]); axmax = math.ceil(items[0][1] * 1.15)
+    items = sorted(spec["data"]["items"], key=lambda r: -r[1]); axmax = math.ceil(items[0][1] * 1.15); thr = o.get("threshold")
+    isHi = lambda i: (items[i][1] >= thr["value"]) if thr else (i < hl_n)                       # 임계값 규칙이 있으면 상위 N 대신 임계값으로 강조
     cd = CategoryChartData(); cd.categories = [r[0] for r in items]; cd.add_series(met, [r[1] for r in items])
     gf = sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(CX), Inches(CY + .2), Inches(CW), Inches(CH - .2), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch, 14); ch.has_legend = False
@@ -224,7 +226,7 @@ def s_bar(spec, n):
     va.visible = False; va.has_major_gridlines = False; va.minimum_scale = 0; va.maximum_scale = axmax
     s = pl.series[0]
     for i in range(len(items)):
-        pt = s.points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][0] if i < hl_n else C["mute"])
+        pt = s.points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][0] if isHi(i) else C["mute"])
     pl.has_data_labels = True; dls = pl.data_labels; dls.number_format = f'0.{"0" * dg}"{u}"'; dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
     dls.font.size = Pt(14); dls.font.bold = True; dls.font.color.rgb = RGB(C["ink"]); dls.font.name = T.FONT
     if ref:                                                                     # 기준선(평균 등)

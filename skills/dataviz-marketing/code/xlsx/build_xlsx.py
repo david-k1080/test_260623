@@ -51,13 +51,13 @@ def x_line(ch):
     ws, sn = sheet(ch, "표의 값을 바꾸면 차트가 갱신됩니다"); ws.set_column("B:B", 10); ws.set_column("C:H", 12)
     b = o.get("band"); heads = [o.get("x_label", "구분")] + [s["name"] for s in S] + (["구간"] if b else [])
     for j, h in enumerate(heads): ws.write(4, 1 + j, h, head_l if j == 0 else head_f)
-    allv = [v for s in S for v in s["values"]] + [r["value"] for r in o.get("refs", [])]; lo, hi, step = nice_ticks(min(allv) * .8, max(allv) * 1.05)
+    allv = [v for s in S for v in s["values"] if v is not None] + [r["value"] for r in o.get("refs", [])]; lo, hi, step = nice_ticks(min(allv) * .8, max(allv) * 1.05)
     dec = any(v % 1 for v in allv); vf = F(num_format="#,##0.0#" if dec else "#,##0"); lab_nf = ('0.0' if dec else '0') + (f'"{u}"' if u else "")
     for i, x in enumerate(d["x"]):
         r = 5 + i; ws.write(r, 1, x, txt_f)
         for k, s in enumerate(S): ws.write(r, 2 + k, s["values"][i], vf)
         if b and b["from"] <= i <= b["to"]: ws.write(r, 2 + ns, hi, num_f)                    # 막대 높이 = 축 최댓값 → 구간 음영
-    if ns == 2: ws.write(5 + m, 1, "증감", txt_f); ws.write_formula(5 + m, 2, f"=C{5 + m}/D{5 + m}-1", F(num_format="+0.0%;-0.0%", bold=True, font_color=C["s"][0]), S[0]["values"][-1] / S[1]["values"][-1] - 1)
+    if ns == 2 and S[0]["values"][-1] is not None and S[1]["values"][-1] is not None: ws.write(5 + m, 1, "증감", txt_f); ws.write_formula(5 + m, 2, f"=C{5 + m}/D{5 + m}-1", F(num_format="+0.0%;-0.0%", bold=True, font_color=C["s"][0]), S[0]["values"][-1] / S[1]["values"][-1] - 1)
     cats = [sn, 5, 1, 4 + m, 1]
     ln = wb.add_chart({"type": "line"})
     refs = [r for r in o.get("refs", []) if r.get("kind") == "hline"]                                   # 기준선: 보조 열(상수) + 선 시리즈
@@ -70,7 +70,7 @@ def x_line(ch):
         tr = o.get("trend")
         ln.add_series({"name": [sn, 4, 2 + k], "categories": cats, "values": [sn, 5, 2 + k, 4 + m, 2 + k], "line": {"color": col, "width": 2 if s.get("muted") else 2.75}, "marker": {"type": "none"},
                        **({"trendline": {"type": "moving_average", "period": tr["window"], "name": tr.get("label", f"{tr['window']}기간 이동평균"), "line": {"color": C["ink2"], "width": 1.5}}} if tr and tr.get("series", 0) == k else {}),
-                       "data_labels": {"value": True, "position": "right", "num_format": lab_nf, "font": {"name": FN, "size": 13, "bold": True, "color": C["ink2"] if s.get("muted") else C["ink"]}, "custom": [{"delete": True}] * (m - 1)}})
+                       "data_labels": {"value": True, "position": "right", "num_format": lab_nf, "font": {"name": FN, "size": 13, "bold": True, "color": C["ink2"] if s.get("muted") else C["ink"]}, "custom": [({"delete": True} if i != max(j for j, v in enumerate(s["values"]) if v is not None) else {}) for i in range(m)]}})
     base = ln
     if b:
         band = wb.add_chart({"type": "column"}); band.add_series({"name": b["label"], "categories": cats, "values": [sn, 5, 2 + ns, 4 + m, 2 + ns], "fill": {"color": C["ink"], "transparency": 94}, "border": {"none": True}, "gap": 0})
@@ -114,7 +114,7 @@ def x_bars(ch):
     for i, (nm, v) in enumerate(items): ws.write(5 + i, 1, nm, txt_f); ws.write(5 + i, 2, v, F(num_format=nf))
     ws.write(5 + n, 1, "평균", F(bold=True, font_color=C["ink2"], top=1, top_color=C["grid"])); ws.write_formula(5 + n, 2, f"=AVERAGE(C6:C{5 + n})", F(num_format=nf, bold=True, top=1, top_color=C["grid"]), sum(v for _, v in items) / n)
     bc = wb.add_chart({"type": "bar"})
-    bc.add_series({"name": met, "categories": [sn, 5, 1, 4 + n, 1], "values": [sn, 5, 2, 4 + n, 2], "gap": 80, "points": [{"fill": {"color": C["s"][0] if i < hl else C["mute"]}} for i in range(n)],
+    bc.add_series({"name": met, "categories": [sn, 5, 1, 4 + n, 1], "values": [sn, 5, 2, 4 + n, 2], "gap": 80, "points": [{"fill": {"color": C["s"][0] if ((items[i][1] >= o["threshold"]["value"]) if o.get("threshold") else i < hl) else C["mute"]}} for i in range(n)],
                    "data_labels": {"value": True, "num_format": nf, "position": "outside_end", "font": {"name": FN, "size": 12, "bold": True, "color": C["ink"]}}})
     style_chart(bc, 760, 400); bc.set_legend({"none": True})
     bc.set_y_axis({"reverse": True, "num_font": {"name": FN, "size": 12, "color": C["ink2"]}, "line": {"color": C["axis"]}, "major_tick_mark": "none"})   # bar 차트: y_axis = 세로 범주축
