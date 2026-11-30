@@ -1,5 +1,10 @@
 # 변경 이력
 
+## v1.0.2 (2026-11-30)
+- `VERSION` 파일 추가, `selftest.py`가 VERSION과 CHANGELOG의 일치를 점검
+- `update.sh`(macOS/Linux/Git Bash)·`update.ps1`(Windows): 설치 버전과 최신 버전을 비교해 스킬 폴더를 교체하고 기존 폴더는 `~/.claude/skill-backups/`로 백업 (`--check`로 비교만 가능)
+- ⚠️ `update.ps1`은 PowerShell이 없는 환경에서 작성해 **실행 검증을 하지 못했다**
+
 ## v1.0.1 (2026-11-30)
 - 스킬 폴더를 `.claude/skills/dataviz-marketing/`의 **실제 폴더**로 이동 (기존: `skills/` + 심볼릭 링크 → Windows에서 깨질 수 있음)
 - 팔레트 검증기 경로의 하드코딩 제거: 동적 탐색(`DATAVIZ_VALIDATOR`, 프로젝트·사용자 스킬 폴더, 클라우드 번들)
