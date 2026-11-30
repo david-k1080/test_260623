@@ -15,7 +15,7 @@ const KEY = process.env.GEMINI_API_KEY || '';
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-image';
 const BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com';
 const MAX_BODY = 8 * 1024 * 1024;
-const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
+const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
 
 const send = (res, code, obj) => { res.writeHead(code, {'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(obj)); };
 
@@ -61,10 +61,12 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/api/status' && req.method === 'GET') return send(res, 200, {tryon: !!KEY});
   if (url.pathname === '/api/tryon' && req.method === 'POST') return tryon(req, res);
   if (req.method !== 'GET') return send(res, 405, {error: 'method_not_allowed'});
-  let p = decodeURIComponent(url.pathname); if (p === '/') p = '/index.html';
-  const file = path.join(__dirname, path.normalize(p));
-  const allowed = ['index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js'];
-  if (path.dirname(file) !== __dirname || !allowed.includes(path.basename(file))) return send(res, 404, {error: 'not_found'});
+  let p; try { p = decodeURIComponent(url.pathname); } catch { return send(res, 400, {error: 'bad_request'}); }
+  if (p === '/') p = '/index.html';
+  const rel = path.normalize(p).replace(/^[\\/]+/, '');
+  const ok = ['index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js'].includes(rel) || /^photos[\\/][A-Za-z0-9_.-]+$/.test(rel);
+  if (!ok) return send(res, 404, {error: 'not_found'});
+  const file = path.join(__dirname, rel);
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, {error: 'not_found'});
     res.writeHead(200, {'Content-Type': MIME[path.extname(file)] || 'application/octet-stream'}); res.end(data);

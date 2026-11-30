@@ -81,6 +81,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:14px;width:min(94vw,480px)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 [hidden]{display:none!important}
+.result .pic img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px}
 @media (max-width:420px){ .result{grid-template-columns:84px 1fr} .grid3{gap:8px} }
 button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
@@ -492,7 +493,7 @@ const photoReady=()=>!!img&&pts.length===8;
 function card(r,i){
   const st=r.st, fav=FAV.includes(st.id);
   return `<article class="card result" aria-label="${st.name}">
-   <div class="pic">${hairSvg(st)}</div>
+   <div class="pic">${PHOTOS[st.id]?`<img src="photos/${PHOTOS[st.id]}" alt="${st.name} 예시 사진" loading="lazy" onerror="this.outerHTML=hairSvg(STYLES.find(s=>s.id==='${st.id}'))">`:hairSvg(st)}</div>
    <div>
      <span class="match">${r.pct}% 어울림</span><div class="rank">추천 ${i+1}</div>
      <h4>${st.name}</h4>
@@ -578,6 +579,9 @@ $('#tryPrev').onclick=()=>{tryIdx=(tryIdx-1+lastRanked.length)%lastRanked.length
 $('#tryNext').onclick=()=>{tryIdx=(tryIdx+1)%lastRanked.length;drawTry();};
 $('#tryClose').onclick=()=>$('#tryon').close();
 
+/* 스타일 예시 사진 (photos/index.json 이 있으면 사용) */
+let PHOTOS={};
+fetch('photos/index.json').then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}; if(Object.keys(PHOTOS).length){ $('footer').insertAdjacentHTML('afterbegin','예시 사진은 AI로 생성한 이미지예요. 실제 시술 결과와 다를 수 있어요.<br>'); if(step===3) renderResults(); }}).catch(()=>{});
 /* 실사 합성(서버 프록시 경유) */
 let realOn=false;
 fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{realOn=!!j?.tryon;}).catch(()=>{});
