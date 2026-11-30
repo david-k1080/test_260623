@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "meta": {"deck": "내 데이터 예시", "source": "출처: 자체 집계 (예시)"},
+ "charts": [
+  {"id": "f1", "type": "funnel", "eyebrow": "01  가입 퍼널",
+   "title": "가입 과정에서 {{worst_prev_name}} 이후 이탈이 가장 크다 (이탈 {{worst_leak:pct0}})",
+   "sub": "단계별 사용자 수 (명)",
+   "data": {"stages": [["앱 설치", 50000], ["회원가입 시작", 21000], ["본인 인증", 12600], ["가입 완료", 11800]]},
+   "options": {"unit": "명"},
+   "checks": [{"kind": "worst_is", "name": "회원가입 시작"}]},
+  {"id": "b1", "type": "bars", "eyebrow": "02  채널별 CPA",
+   "title": "{{top1_name}}의 CPA가 평균의 {{top2_min_ratio:floor1}}배 이상",
+   "sub": "채널별 CPA (천 원)",
+   "data": {"items": [["A 채널", 9.5], ["B 채널", 7.1], ["C 채널", 4.2], ["D 채널", 3.0]]},
+   "options": {"unit": "천원", "digits": 1, "highlight": 1, "metric": "CPA", "ref": {"auto": "mean", "label": "평균 {{mean:x1}}"}}}
+ ]
+}

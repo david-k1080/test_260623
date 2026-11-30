@@ -1,0 +1,415 @@
+[
+ {
+  "id": "cloud",
+  "name": "클라우드 댄서",
+  "pantone": "PANTONE 11-4201 Cloud Dancer (2026 올해의 색)",
+  "approx": "#F0EEE9",
+  "note": "hex는 Vistaprint 가이드 인용(Pantone 미공개). 동반색: Regatta 18-4039, Caramel 16-1439, Almost Aqua 13-6006, Dusky Citron 14-0827, Orchid Tint 13-3802",
+  "page": "#F0EEE9",
+  "surface": "#FBFAF8",
+  "ink": "#1f1d17",
+  "ink2": "#66635c",
+  "grid": "#e9e6df",
+  "axis": "#cac7bf",
+  "mute": "#bab7af",
+  "s": [
+   "#2a6da6",
+   "#c27a45",
+   "#009e8e",
+   "#cc9c21",
+   "#a7679f"
+  ],
+  "seq": [
+   "#e4edf4",
+   "#c9dbe9",
+   "#aec8de",
+   "#94b6d3",
+   "#7aa4c8",
+   "#6092bd",
+   "#467fb1",
+   "#2a6da6",
+   "#266296",
+   "#225787",
+   "#1e4c77",
+   "#1a4269",
+   "#16385a"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#2a6da6",
+   "#c27a45"
+  ],
+  "accent_soft": "#F0EEE9",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16140e",
+   "ink": "#edebe5",
+   "ink2": "#a19e98",
+   "grid": "#2d2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#256da9",
+    "#c47941",
+    "#009e8e",
+    "#c19207",
+    "#a865a1"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "mocha",
+  "name": "모카 무스",
+  "pantone": "PANTONE 17-1230 Mocha Mousse (2025)",
+  "approx": "#A47864",
+  "note": "hex는 W3Schools 인용. 모카 자체는 채도가 낮아 순차 램프/워시에 사용, 범주색은 번트시에나·딥틸 등으로 lift",
+  "page": "#EFE5DB",
+  "surface": "#FBF7F2",
+  "ink": "#211c17",
+  "ink2": "#68625c",
+  "grid": "#ebe5e0",
+  "axis": "#cdc6bf",
+  "mute": "#bdb6af",
+  "s": [
+   "#b8603f",
+   "#00939f",
+   "#cc9c21",
+   "#925690",
+   "#7a8b37"
+  ],
+  "seq": [
+   "#f3e6dd",
+   "#e7d6ca",
+   "#dcc6b8",
+   "#d1b6a6",
+   "#c5a695",
+   "#ba9784",
+   "#af8774",
+   "#a47864",
+   "#916755",
+   "#7f5746",
+   "#6d4837",
+   "#5b3929",
+   "#4a2a1c"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#A47864",
+   "#00939f"
+  ],
+  "accent_soft": "#EFE5DB",
+  "dark": {
+   "page": "#0c0805",
+   "surface": "#17130e",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a26",
+   "axis": "#4b4742",
+   "mute": "#6c6864",
+   "s": [
+    "#b8603f",
+    "#00939f",
+    "#c19207",
+    "#945492",
+    "#798c30"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "peach",
+  "name": "피치 퍼즈",
+  "pantone": "PANTONE 13-1023 Peach Fuzz (2024)",
+  "approx": "#FEBE98",
+  "note": "hex는 Pantone 2024 페이지 인용 데이터셋. 파스텔이라 면/워시에 쓰고 데이터 잉크는 코랄로 lift",
+  "page": "#FBE9DC",
+  "surface": "#FFFBF8",
+  "ink": "#211c17",
+  "ink2": "#69625d",
+  "grid": "#ebe5e0",
+  "axis": "#cec6c0",
+  "mute": "#beb6b0",
+  "s": [
+   "#e2673f",
+   "#008e8c",
+   "#8a4f8c",
+   "#d5981a",
+   "#547ec0"
+  ],
+  "seq": [
+   "#ffe6d4",
+   "#fcd5bc",
+   "#f8c4a5",
+   "#f5b38f",
+   "#f1a17a",
+   "#ec8e66",
+   "#e77b52",
+   "#e2673f",
+   "#cc5a36",
+   "#b74e2e",
+   "#a24125",
+   "#8e361d",
+   "#7a2a14"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#FEBE98",
+   "#008e8c"
+  ],
+  "accent_soft": "#FBE9DC",
+  "dark": {
+   "page": "#0d0805",
+   "surface": "#18130f",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a27",
+   "axis": "#4c4642",
+   "mute": "#6d6864",
+   "s": [
+    "#e2673f",
+    "#008e8c",
+    "#c98d00",
+    "#8b4e8d",
+    "#517ec4"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "peri",
+  "name": "베리 페리",
+  "pantone": "PANTONE 17-3938 Very Peri (2022)",
+  "approx": "#6667AB",
+  "note": "일반적으로 인용되는 근사값(이번 조사에서 출처 미확인)",
+  "page": "#ECECF8",
+  "surface": "#FAFAFE",
+  "ink": "#1c1c22",
+  "ink2": "#62626a",
+  "grid": "#e5e5ec",
+  "axis": "#c6c6cf",
+  "mute": "#b6b6bf",
+  "s": [
+   "#6666af",
+   "#e07a3e",
+   "#17a08a",
+   "#ce9c11",
+   "#c9507a"
+  ],
+  "seq": [
+   "#e6e6f6",
+   "#d3d3ec",
+   "#c0c0e2",
+   "#adaed8",
+   "#9b9cce",
+   "#898ac4",
+   "#7778ba",
+   "#6666af",
+   "#58599e",
+   "#4b4c8e",
+   "#3e3f7e",
+   "#32336e",
+   "#26275f"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#6667AB",
+   "#e07a3e"
+  ],
+  "accent_soft": "#ECECF8",
+  "dark": {
+   "page": "#09080e",
+   "surface": "#131319",
+   "ink": "#eaeaf0",
+   "ink2": "#9e9ea4",
+   "grid": "#2b2b30",
+   "axis": "#47474d",
+   "mute": "#68686d",
+   "s": [
+    "#6565b2",
+    "#e07a3e",
+    "#00a08a",
+    "#c19100",
+    "#c9507a"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "viva",
+  "name": "비바 마젠타",
+  "pantone": "PANTONE 18-1750 Viva Magenta (2023)",
+  "approx": "#BB2649",
+  "note": "hex는 W3Schools 인용",
+  "page": "#F6E8EA",
+  "surface": "#FFFBFB",
+  "ink": "#221b1c",
+  "ink2": "#6a6162",
+  "grid": "#ece4e5",
+  "axis": "#cfc4c6",
+  "mute": "#bfb4b6",
+  "s": [
+   "#bb2649",
+   "#007097",
+   "#d69727",
+   "#27906a",
+   "#7a5bb0"
+  ],
+  "seq": [
+   "#fbe3e8",
+   "#f4cad2",
+   "#edb1bc",
+   "#e598a6",
+   "#dc7e8f",
+   "#d26478",
+   "#c74961",
+   "#bb2649",
+   "#a52145",
+   "#8f1d3f",
+   "#7a1939",
+   "#661432",
+   "#52102a"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#BB2649",
+   "#007097"
+  ],
+  "accent_soft": "#F6E8EA",
+  "dark": {
+   "page": "#0e0708",
+   "surface": "#191213",
+   "ink": "#f0e9ea",
+   "ink2": "#a49c9d",
+   "grid": "#30292a",
+   "axis": "#4d4647",
+   "mute": "#6d6768",
+   "s": [
+    "#bb2649",
+    "#00739a",
+    "#cb8c13",
+    "#1b9168",
+    "#7a5bb0"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27blue",
+  "name": "SS27 프린세스 블루",
+  "pantone": "PANTONE SS27 NYFW: 19-4150 Princess Blue + 15-5516 Waterfall + 16-1460 Dragon Fire (+ 11-0105 Antique White)",
+  "approx": "#00539C",
+  "note": "hex는 W3Schools 단일 출처(Waterfall만 2중 확인). 상세: references/ss27-colors.md",
+  "page": "#EEE5D3",
+  "surface": "#FBF8F2",
+  "ink": "#201d17",
+  "ink2": "#66635c",
+  "grid": "#e9e6df",
+  "axis": "#cbc7bf",
+  "mute": "#bbb7af",
+  "s": [
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#c0a14a",
+   "#c18ed3"
+  ],
+  "seq": [
+   "#dde9f5",
+   "#bfd4ea",
+   "#a2bfde",
+   "#86abd2",
+   "#6996c6",
+   "#4d82ba",
+   "#306dae",
+   "#0958a1",
+   "#074e90",
+   "#054580",
+   "#043c70",
+   "#033361",
+   "#022a52"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#00539C",
+   "#fd652d"
+  ],
+  "accent_soft": "#EEE5D3",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16130e",
+   "ink": "#eeebe5",
+   "ink2": "#a19e98",
+   "grid": "#2e2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2",
+    "#b69637",
+    "#b882ca"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27citrus",
+  "name": "SS27 시트러스",
+  "pantone": "PANTONE SS27 NYFW: 12-0435 Daiquiri Green + 16-1460 Dragon Fire + 15-1910 Rosy Future + 19-4150 Princess Blue",
+  "approx": "#C9D77E",
+  "note": "hex는 W3Schools 단일 출처. 라임은 채도·명도를 올려 올리브 라임으로 사용",
+  "page": "#F5F7E6",
+  "surface": "#FDFEF8",
+  "ink": "#1d1e17",
+  "ink2": "#63645c",
+  "grid": "#e6e7e0",
+  "axis": "#c7c8bf",
+  "mute": "#b7b8b0",
+  "s": [
+   "#a1ae55",
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#ef7a97"
+  ],
+  "seq": [
+   "#eef3cf",
+   "#e2e8bd",
+   "#d6ddab",
+   "#cad299",
+   "#bec787",
+   "#b2bc75",
+   "#a7b262",
+   "#9ba74f",
+   "#859241",
+   "#6f7e34",
+   "#5b6a27",
+   "#47571a",
+   "#35440c"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#C9D77E",
+   "#0958a1"
+  ],
+  "accent_soft": "#F5F7E6",
+  "dark": {
+   "page": "#090a05",
+   "surface": "#14140e",
+   "ink": "#ebece6",
+   "ink2": "#9e9f98",
+   "grid": "#2b2c26",
+   "axis": "#484842",
+   "mute": "#696964",
+   "s": [
+    "#96a347",
+    "#e26f8d",
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2"
+   ],
+   "validated_slots": 5
+  }
+ }
+]

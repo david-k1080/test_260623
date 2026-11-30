@@ -1,0 +1,864 @@
+{
+ "version": 1,
+ "meta": {
+  "deck": "마케팅 차트 쇼케이스",
+  "source": "출처: 샘플 데이터 (가상)"
+ },
+ "charts": [
+  {
+   "id": "ts",
+   "type": "line",
+   "eyebrow": "01  시계열 분석",
+   "title": "{{band_from_label}} {{band_label@을/를}} 기점으로 매출이 전년 대비 격차를 벌렸다 — {{last_label}} 현재 {{yoy_last:spct0}}",
+   "sub": "월별 매출 (억 원), 2026 vs 2025",
+   "data": {
+    "x": [
+     "1월",
+     "2월",
+     "3월",
+     "4월",
+     "5월",
+     "6월",
+     "7월",
+     "8월",
+     "9월",
+     "10월",
+     "11월"
+    ],
+    "series": [
+     {
+      "name": "2026",
+      "values": [
+       46,
+       44,
+       50,
+       55,
+       60,
+       58,
+       76,
+       82,
+       79,
+       84,
+       95
+      ]
+     },
+     {
+      "name": "2025",
+      "values": [
+       42,
+       40,
+       45,
+       48,
+       52,
+       50,
+       55,
+       53,
+       58,
+       62,
+       70
+      ],
+      "muted": true
+     }
+    ]
+   },
+   "options": {
+    "unit": "억",
+    "unitLabel": "억 원",
+    "x_label": "월",
+    "band": {
+     "from": 6,
+     "to": 8,
+     "label": "여름 캠페인"
+    },
+    "note": {
+     "i": "last",
+     "series": 0,
+     "text": "전년 대비 {{yoy_last:spct0}}"
+    }
+   },
+   "checks": [
+    {
+     "kind": "ratio_increases",
+     "a": 0,
+     "b": 1,
+     "from": 5
+    }
+   ]
+  },
+  {
+   "id": "xt",
+   "type": "heatmap",
+   "eyebrow": "02  교차분석",
+   "title": "전환은 {{best_pair}}에서 가장 높고, 연령이 오를수록 오프라인으로 무게가 옮겨 간다",
+   "sub": "연령대 × 채널 구매 전환율 (%)",
+   "data": {
+    "rows": [
+     "10대",
+     "20대",
+     "30대",
+     "40대",
+     "50대+"
+    ],
+    "cols": [
+     "검색",
+     "SNS",
+     "영상",
+     "옥외",
+     "오프라인"
+    ],
+    "values": [
+     [
+      2.1,
+      5.8,
+      4.9,
+      1.2,
+      0.8
+     ],
+     [
+      3.6,
+      7.9,
+      6.2,
+      2.4,
+      1.5
+     ],
+     [
+      5.2,
+      6.1,
+      5.4,
+      3.1,
+      2.9
+     ],
+     [
+      5.8,
+      3.9,
+      4.2,
+      3.4,
+      4.1
+     ],
+     [
+      4.6,
+      2.1,
+      3.3,
+      2.8,
+      4.8
+     ]
+    ]
+   },
+   "options": {
+    "unit": "%",
+    "digits": 1,
+    "metric": "전환율",
+    "colLabel": "채널 →",
+    "row_label": "연령대"
+   },
+   "checks": [
+    {
+     "kind": "argmax_cell",
+     "row": "20대",
+     "col": "SNS"
+    },
+    {
+     "kind": "increasing",
+     "col": "오프라인"
+    }
+   ]
+  },
+  {
+   "id": "xt2",
+   "type": "bubbles",
+   "eyebrow": "02b  교차분석 · 버블",
+   "data_from": "xt",
+   "title": "같은 데이터를 원의 면적으로 읽으면 {{best_pair}}의 격차가 한층 선명하다",
+   "sub": "연령대 × 채널 구매 전환율 (%) — 원 면적 = 전환율",
+   "options": {
+    "unit": "%",
+    "digits": 1,
+    "metric": "전환율",
+    "row_label": "연령대"
+   }
+  },
+  {
+   "id": "bar",
+   "type": "bars",
+   "eyebrow": "03  효율 비교",
+   "title": "{{top2_join@이/가}} 평균의 {{top2_min_ratio:floor1}}배 이상 효율 — 하위 3개 채널은 예산 재배분 후보",
+   "sub": "채널별 ROAS (광고비 1원당 매출, 배) · 하위 3개: {{bottom3_join}}",
+   "data": {
+    "items": [
+     [
+      "검색",
+      5.2
+     ],
+     [
+      "커머스",
+      4.6
+     ],
+     [
+      "SNS",
+      3.8
+     ],
+     [
+      "영상",
+      3.1
+     ],
+     [
+      "제휴",
+      2.7
+     ],
+     [
+      "DOOH",
+      2.2
+     ],
+     [
+      "TV",
+      1.6
+     ],
+     [
+      "라디오",
+      1.1
+     ]
+    ]
+   },
+   "options": {
+    "unit": "x",
+    "digits": 1,
+    "highlight": 2,
+    "metric": "ROAS",
+    "ref": {
+     "auto": "mean",
+     "label": "평균 {{mean:x1}}"
+    }
+   },
+   "checks": [
+    {
+     "kind": "top_is",
+     "names": [
+      "검색",
+      "커머스"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "funnel",
+   "type": "funnel",
+   "eyebrow": "03b  퍼널 전환",
+   "title": "가장 큰 이탈은 {{worst_prev_name}} 이후 — 10명 중 {{worst_leak10}}명이 {{worst_name@으로/로}} 이어지지 않았다 (이탈 {{worst_leak:pct1}})",
+   "sub": "단계별 사용자 수 (명), {{first_name}} 이후 · 막대 너비 = 사용자 수",
+   "data": {
+    "stages": [
+     [
+      "클릭",
+      372000
+     ],
+     [
+      "랜딩 방문",
+      301000
+     ],
+     [
+      "상품 조회",
+      168000
+     ],
+     [
+      "장바구니",
+      54200
+     ],
+     [
+      "구매",
+      15300
+     ]
+    ],
+    "lead": {
+     "label": "노출",
+     "value": 12400000
+    }
+   },
+   "options": {
+    "unit": "명",
+    "lead": "{{lead_label}} {{lead_value:ko}} → 클릭률 {{ctr:pct1}}"
+   },
+   "checks": [
+    {
+     "kind": "worst_is",
+     "name": "구매"
+    }
+   ]
+  },
+  {
+   "id": "donut",
+   "type": "donut",
+   "eyebrow": "04  구성 비율",
+   "title": "예산의 {{top2_share:pct0@이/가}} {{top2_join}} 두 축에 쏠려 있다",
+   "sub": "2026 매체군별 집행 예산 (억 원, 합계 {{total}}억)",
+   "data": {
+    "items": [
+     [
+      "디지털 영상",
+      38
+     ],
+     [
+      "검색·커머스",
+      27
+     ],
+     [
+      "SNS",
+      21
+     ],
+     [
+      "오프라인",
+      14
+     ]
+    ]
+   },
+   "options": {
+    "unit": "억",
+    "center": {
+     "label": "총 집행",
+     "value": "{{total}}{{unit}}"
+    }
+   },
+   "checks": [
+    {
+     "kind": "top_is",
+     "names": [
+      "디지털 영상",
+      "검색·커머스"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tm",
+   "type": "treemap",
+   "eyebrow": "05  트리맵",
+   "title": "{{top1_name}} 한 매체가 전체의 {{top1_share:pct0}} — 상위 3개 매체가 {{top3_share:pct0@을/를}} 차지한다",
+   "sub": "매체군 › 매체별 집행 예산 (억 원)",
+   "data": {
+    "groups": [
+     {
+      "name": "디지털 영상",
+      "children": [
+       [
+        "유튜브",
+        20
+       ],
+       [
+        "숏폼",
+        10
+       ],
+       [
+        "CTV",
+        8
+       ]
+      ]
+     },
+     {
+      "name": "검색·커머스",
+      "children": [
+       [
+        "네이버",
+        14
+       ],
+       [
+        "쿠팡",
+        8
+       ],
+       [
+        "구글",
+        5
+       ]
+      ]
+     },
+     {
+      "name": "SNS",
+      "children": [
+       [
+        "인스타그램",
+        12
+       ],
+       [
+        "메타 피드",
+        5
+       ],
+       [
+        "X",
+        4
+       ]
+      ]
+     },
+     {
+      "name": "오프라인",
+      "children": [
+       [
+        "DOOH",
+        6
+       ],
+       [
+        "옥외",
+        3
+       ],
+       [
+        "현장",
+        3
+       ],
+       [
+        "라디오",
+        2
+       ]
+      ]
+     }
+    ]
+   },
+   "options": {
+    "unit": "억"
+   },
+   "checks": [
+    {
+     "kind": "top_is",
+     "names": [
+      "유튜브"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tree",
+   "type": "tree",
+   "eyebrow": "06  KPI 드라이버 트리",
+   "title": "{{root_name}} {{root_value}}의 핵심 경로는 {{hl_path}}",
+   "sub": "매출 = 방문자 × 구매전환율 × 객단가",
+   "data": {
+    "tree": {
+     "name": "매출",
+     "value": "95억",
+     "children": [
+      {
+       "name": "방문자",
+       "value": "4,200만",
+       "children": [
+        {
+         "name": "유료",
+         "value": "2,500만",
+         "children": [
+          {
+           "name": "검색",
+           "value": "1,100만",
+           "hl": true
+          },
+          {
+           "name": "SNS",
+           "value": "900만"
+          },
+          {
+           "name": "영상",
+           "value": "500만"
+          }
+         ],
+         "hl": true
+        },
+        {
+         "name": "자연 유입",
+         "value": "1,700만"
+        }
+       ],
+       "hl": true
+      },
+      {
+       "name": "구매전환율",
+       "value": "3.4%",
+       "children": [
+        {
+         "name": "신규",
+         "value": "2.6%"
+        },
+        {
+         "name": "재구매",
+         "value": "5.8%"
+        }
+       ]
+      },
+      {
+       "name": "객단가",
+       "value": "6.65만",
+       "children": [
+        {
+         "name": "번들",
+         "value": "8.2만"
+        },
+        {
+         "name": "단품",
+         "value": "4.9만"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "map",
+   "type": "map",
+   "eyebrow": "07  지역 분석",
+   "geo": "korea_provinces",
+   "title": "{{metric@은/는}} {{top3_join@이/가}} 앞서고 {{bottom3_join@이/가}} 가장 낮다",
+   "sub": "시도별 브랜드 인지도 (%)",
+   "data": {
+    "values": {
+     "서울": 68,
+     "부산": 54,
+     "대구": 49,
+     "인천": 57,
+     "광주": 46,
+     "대전": 52,
+     "울산": 50,
+     "세종": 55,
+     "경기": 61,
+     "강원": 41,
+     "충북": 44,
+     "충남": 47,
+     "전북": 40,
+     "전남": 38,
+     "경북": 42,
+     "경남": 45,
+     "제주": 36
+    }
+   },
+   "options": {
+    "unit": "%",
+    "metric": "브랜드 인지도",
+    "row_label": "시도",
+    "labelShift": {
+     "경기": [
+      0.22,
+      0.3
+     ]
+    }
+   },
+   "checks": [
+    {
+     "kind": "top_is",
+     "names": [
+      "서울",
+      "경기",
+      "인천"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wf",
+   "type": "waterfall",
+   "eyebrow": "08  매출 브리지",
+   "title": "{{up_name@이/가}} 가장 크게 기여 — 매출 {{start}}억에서 {{end}}억으로 {{change_pct:spct0}}",
+   "sub": "2025년 11월 → 2026년 11월 채널별 매출 증감 (억 원)",
+   "data": {
+    "steps": [
+     [
+      "2025.11",
+      70,
+      "total"
+     ],
+     [
+      "검색",
+      9
+     ],
+     [
+      "SNS",
+      7
+     ],
+     [
+      "영상",
+      5
+     ],
+     [
+      "옥외",
+      2
+     ],
+     [
+      "TV",
+      -3
+     ],
+     [
+      "라디오",
+      -1
+     ],
+     [
+      "기타",
+      6
+     ],
+     [
+      "2026.11",
+      95,
+      "total"
+     ]
+    ]
+   },
+   "options": {
+    "unit": "억"
+   },
+   "checks": [
+    {
+     "kind": "biggest_up_is",
+     "name": "검색"
+    },
+    {
+     "kind": "biggest_down_is",
+     "name": "TV"
+    }
+   ]
+  },
+  {
+   "id": "wing",
+   "type": "wing",
+   "eyebrow": "09  성별 비교",
+   "title": "{{max_gap_row}}에서 성별 격차가 가장 크다 — {{max_gap_side@이/가}} {{max_gap:n1}}%p 높다",
+   "sub": "연령대별 구매 전환율 (%)",
+   "data": {
+    "rows": [
+     "10대",
+     "20대",
+     "30대",
+     "40대",
+     "50대+"
+    ],
+    "left": {
+     "name": "남성",
+     "values": [
+      3.1,
+      4.8,
+      5.0,
+      4.2,
+      3.6
+     ]
+    },
+    "right": {
+     "name": "여성",
+     "values": [
+      4.0,
+      6.9,
+      5.9,
+      3.7,
+      2.9
+     ]
+    }
+   },
+   "options": {
+    "unit": "%",
+    "digits": 1,
+    "row_label": "연령대"
+   },
+   "checks": [
+    {
+     "kind": "max_gap_is",
+     "row": "20대"
+    }
+   ]
+  },
+  {
+   "id": "quad",
+   "type": "quadrant",
+   "eyebrow": "10  채널 포트폴리오",
+   "title": "{{tl_join@은/는}} 예산 대비 효율이 높고, {{br_join@은/는}} 예산 대비 효율이 낮다",
+   "sub": "채널별 예산 × ROAS (버블 크기 = 매출)",
+   "data": {
+    "points": [
+     {
+      "name": "검색",
+      "x": 14,
+      "y": 5.2,
+      "size": 72.8
+     },
+     {
+      "name": "커머스",
+      "x": 8,
+      "y": 4.6,
+      "size": 36.8
+     },
+     {
+      "name": "SNS",
+      "x": 17,
+      "y": 3.8,
+      "size": 64.6
+     },
+     {
+      "name": "영상",
+      "x": 20,
+      "y": 3.1,
+      "size": 62
+     },
+     {
+      "name": "제휴",
+      "x": 5,
+      "y": 2.7,
+      "size": 13.5
+     },
+     {
+      "name": "DOOH",
+      "x": 6,
+      "y": 2.2,
+      "size": 13.2
+     },
+     {
+      "name": "TV",
+      "x": 22,
+      "y": 1.6,
+      "size": 35.2
+     },
+     {
+      "name": "라디오",
+      "x": 2,
+      "y": 1.1,
+      "size": 2.2
+     }
+    ]
+   },
+   "options": {
+    "x_label": "예산 (억 원)",
+    "y_label": "ROAS (x)",
+    "size_label": "매출 (억 원)",
+    "x_ref": "mean",
+    "y_ref": "mean",
+    "x_unit": "억",
+    "y_unit": "x",
+    "quadrants": {
+     "tl": "증액 후보",
+     "tr": "핵심 유지",
+     "bl": "관찰",
+     "br": "효율 점검"
+    }
+   },
+   "checks": [
+    {
+     "kind": "quadrant_is",
+     "quadrant": "tl",
+     "name": "커머스"
+    },
+    {
+     "kind": "quadrant_is",
+     "quadrant": "br",
+     "name": "TV"
+    }
+   ]
+  },
+  {
+   "id": "bullet",
+   "type": "bullet",
+   "eyebrow": "11  KPI 달성도",
+   "title": "KPI {{n}}개 중 {{met}}개 달성 — {{worst_name@은/는}} 목표 대비 {{worst_ach:pct0}}에 그쳤다",
+   "sub": "실적 ÷ 목표 (목표 = 100%) · 낮을수록 좋은 지표는 목표 ÷ 실적",
+   "data": {
+    "items": [
+     {
+      "name": "매출",
+      "actual": 95,
+      "target": 100,
+      "unit": "억"
+     },
+     {
+      "name": "구매 전환율",
+      "actual": 3.4,
+      "target": 3.0,
+      "unit": "%"
+     },
+     {
+      "name": "ROAS",
+      "actual": 3.0,
+      "target": 3.5,
+      "unit": "x"
+     },
+     {
+      "name": "신규 고객",
+      "actual": 12.5,
+      "target": 15,
+      "unit": "만"
+     },
+     {
+      "name": "CPA",
+      "actual": 4.2,
+      "target": 4.0,
+      "unit": "천원",
+      "lower_is_better": true
+     }
+    ]
+   },
+   "options": {},
+   "checks": [
+    {
+     "kind": "worst_ach_is",
+     "name": "신규 고객"
+    }
+   ]
+  },
+  {
+   "id": "bump",
+   "type": "bump",
+   "eyebrow": "12  채널 순위 변화",
+   "title": "{{rise_name@이/가}} {{rise_from}}위에서 {{rise_to}}위로 {{rise_steps}}계단 올랐다",
+   "sub": "분기별 채널 매출 순위",
+   "data": {
+    "x": [
+     "1Q",
+     "2Q",
+     "3Q",
+     "4Q"
+    ],
+    "series": [
+     {
+      "name": "검색",
+      "ranks": [
+       2,
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "name": "커머스",
+      "ranks": [
+       5,
+       4,
+       3,
+       2
+      ]
+     },
+     {
+      "name": "SNS",
+      "ranks": [
+       1,
+       2,
+       2,
+       3
+      ]
+     },
+     {
+      "name": "영상",
+      "ranks": [
+       3,
+       3,
+       4,
+       4
+      ]
+     },
+     {
+      "name": "제휴",
+      "ranks": [
+       4,
+       5,
+       5,
+       5
+      ]
+     }
+    ]
+   },
+   "options": {
+    "highlight": "커머스"
+   },
+   "checks": [
+    {
+     "kind": "rank_up_is",
+     "name": "커머스"
+    }
+   ]
+  }
+ ]
+}

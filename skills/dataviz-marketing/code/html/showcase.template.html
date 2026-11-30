@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마케팅 차트 쇼케이스</title>
+<style>
+/* Pretendard: 로컬 설치 우선, 없으면 CDN. 오프라인 납품 시 woff2를 같은 폴더에 두고 @font-face로 교체 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+:root{--page:#f3f3f2}
+.viz-root{
+  color-scheme:light; --mode:light;
+  --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2; --mute:#b9b9b9;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
+  --q100:#cce3fd;--q150:#b6d5f8;--q200:#9dc8f7;--q250:#84b9f3;--q300:#6aabf1;--q350:#519ced;--q400:#338ced;--q450:#257de0;--q500:#2370cd;--q550:#1b64be;--q600:#1757ac;--q650:#0f4a96;--q700:#0e3d7e;
+  --up:#006c10;--down:#dc3c3d;
+}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--page:#0b0b0b} :root:where(:not([data-theme="light"])) .viz-root{
+  color-scheme:dark;--mode:dark;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--mute:#6b6b6b;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--up:#53c556}}
+:root[data-theme="dark"]{--page:#0b0b0b}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--mode:dark;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--mute:#6b6b6b;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--up:#53c556}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;padding:28px 20px 80px}
+.bar{max-width:1280px;margin:0 auto 18px;display:flex;justify-content:space-between;align-items:center;color:#777;font-size:13px}
+.bar .seg{display:inline-flex;border:1px solid #c9c9c9;border-radius:999px;overflow:hidden}
+.bar button{font:inherit;background:transparent;border:0;padding:6px 14px;color:inherit;cursor:pointer}
+.bar button[aria-pressed=true]{background:#191919;color:#fff}
+.bar .themes{display:flex;gap:8px;flex-wrap:wrap}
+.bar .themes button{border:1px solid #cfcfcf;border-radius:999px;padding:6px 12px 6px 8px;display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.6)}
+.bar .themes button i{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:-6px;box-shadow:0 0 0 2px #fff}
+.bar .themes button[aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}
+.bar .themes button[disabled]{opacity:.4;cursor:not-allowed}
+.info{max-width:1280px;margin:0 auto 18px;color:#6b6b6b;font-size:12.5px;line-height:1.6}
+.wrap{max-width:1280px;margin:0 auto 28px;aspect-ratio:16/9;position:relative}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px -12px rgba(0,0,0,.18);overflow:hidden;isolation:isolate}
+.slide>*{z-index:1}
+/* ===== 소프트(선택): 큰 반경 카드 + 부드러운 타원 글로우 2개(테마 앵커 색, 모서리에만) + 알약 칩 ===== */
+body.soft .slide{border-radius:36px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.06),0 28px 60px -24px rgba(40,30,20,.28)}
+body.soft .slide::before,body.soft .slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+body.soft .slide::before{width:640px;height:400px;right:-190px;top:-200px;background:radial-gradient(closest-side,var(--decor1,var(--s1)),transparent);opacity:.16}
+body.soft .slide::after{width:600px;height:380px;left:-210px;bottom:-230px;background:radial-gradient(closest-side,var(--decor2,var(--s2)),transparent);opacity:.12}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.55);opacity:.34}100%{transform:scale(1.5);opacity:0}}
+.eyebrow{position:absolute;left:64px;top:46px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink2);display:flex;align-items:center;gap:10px}
+.eyebrow i{width:22px;height:4px;border-radius:2px;background:var(--s1)}
+body.soft .eyebrow{left:60px;top:38px;font-size:13px;color:var(--ink);gap:8px;padding:6px 14px 6px 11px;border-radius:999px;background:color-mix(in srgb,var(--s1) 12%,transparent)}
+body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
+.slide h2{position:absolute;left:64px;top:80px;width:1152px;margin:0;font-size:32px;line-height:1.28;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
+.slide .sub{position:absolute;left:64px;top:146px;font-size:16px;color:var(--ink2)}
+.chart{position:absolute;left:64px;top:188px;width:1152px;height:446px}
+.slide footer{position:absolute;left:64px;right:64px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);border-top:1px solid var(--grid);padding-top:12px}
+.slide footer .exp{display:inline-flex;gap:6px;margin-right:10px}
+.slide footer button{font:inherit;color:var(--ink2);background:transparent;border:1px solid var(--axis);border-radius:999px;padding:4px 14px;cursor:pointer}
+.slide footer button:hover{color:var(--ink);border-color:var(--ink2)}
+.viz-tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(28,26,24,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#efefef;border-radius:14px;padding:11px 15px;font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:120px}
+.viz-tip .tt-title{color:#a9a9a9;font-size:12px;margin-bottom:6px}
+.viz-tip .tt-row{display:flex;align-items:center;gap:8px;margin-top:3px}
+.viz-tip .tt-row b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.viz-tip .tt-row span{color:#a9a9a9;font-size:12px}
+.viz-tip i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.viz-table{border-collapse:collapse;width:100%;font-size:14px}
+.viz-table th{text-align:left;color:var(--ink2);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--axis)}
+.viz-table td{padding:7px 12px;border-bottom:1px solid var(--grid)}
+.viz-table .num{font-variant-numeric:tabular-nums}
+.viz-table th:not(:first-child){text-align:right}.viz-table td.num{text-align:right}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><span id="deckname"></span><span class="seg" id="pat"><button data-p="off" aria-pressed="true">패턴 끔</button><button data-p="on" aria-pressed="false">접근성 패턴</button></span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span class="themes" id="themes"></span></div>
+<div class="info" id="info"></div>
+<main id="deck"></main>
+<script>__VIZKIT__</script>
+<script>
+const SPEC = __SPEC__, THEMES = __THEMES__;
+Viz.geos.korea_provinces = __GEO__;
+const SLIDES = SPEC.charts.map(c => ({ id: c.id, eyebrow: c.eyebrow, title: c.title, sub: c.sub, draw: host => Viz.render(host, c), table: () => [c.table.head, c.table.rows] }));   // 스펙 한 개가 슬라이드를 만든다
+document.getElementById('deckname').textContent=`${SPEC.meta.deck||'차트 덱'} (${SPEC.charts.length}종)`;
+const deck=document.getElementById('deck');
+SLIDES.forEach((s,i)=>{
+  const w=document.createElement('div');w.className='wrap';w.id=s.id;
+  const sl=document.createElement('section');sl.className='slide viz-root';
+  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span class="src"></span><span><span class="exp"><button type="button" data-x="png">PNG</button><button type="button" data-x="svg">SVG</button><button type="button" data-x="csv">CSV</button></span><button type="button" class="tbl" aria-pressed="false">표로 보기</button></span></footer>`;
+  sl.querySelector('.src').textContent=SPEC.meta.source||'';sl.querySelector('.eyebrow span').textContent=s.eyebrow;sl.querySelector('h2').textContent=s.title;sl.querySelector('.sub').textContent=s.sub;
+  w.appendChild(sl);deck.appendChild(w);
+  const host=sl.querySelector('.chart'),btn=sl.querySelector('button.tbl');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
+  sl.querySelectorAll('.exp button').forEach(b=>b.onclick=()=>exportChart(b.dataset.x,s,c0(s)));
+  btn.onclick=()=>{s.showTable=!s.showTable;btn.setAttribute('aria-pressed',s.showTable);btn.textContent=s.showTable?'차트로 보기':'표로 보기';paint(s)};
+});
+const c0=s=>SPEC.charts.find(c=>c.id===s.id);
+// ===== 내보내기: PNG(2x)·SVG·CSV — 제안서에 바로 붙이기 =====
+function svgString(host){const svg=host.querySelector('svg');if(!svg)return null;const k=svg.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill',getComputedStyle(host).getPropertyValue('--surface')||'#fff');k.insertBefore(bg,k.firstChild);return new XMLSerializer().serializeToString(k);}
+function csvOf(c){const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';return '\ufeff'+[c.table.head,...c.table.rows].map(r=>r.map(esc).join(',')).join('\r\n');}
+async function buildExport(kind,s,c){
+  if(kind==='csv')return new Blob([csvOf(c)],{type:'text/csv;charset=utf-8'});
+  const str=svgString(s.host);if(!str)throw new Error('차트 SVG가 없습니다(표 보기 상태에서는 내보낼 수 없음)');
+  if(kind==='svg')return new Blob([str],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(new Blob([str],{type:'image/svg+xml'}));const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url;});
+  const svg=s.host.querySelector('svg'),w=svg.viewBox.baseVal.width,h=svg.viewBox.baseVal.height,cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.scale(2,2);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+  return await new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+async function exportChart(kind,s,c){try{const b=await buildExport(kind,s,c),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${c.id}.${kind}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}catch(e){alert(e.message);}}
+function paint(s){ if(s.showTable){const [h,r]=s.table();Viz.table(s.host,h,r);} else s.draw(s.host); }
+function fit(){SLIDES.forEach(s=>{s.sl.style.transform=`scale(${s.wrap.clientWidth/1280})`;});}
+let first=true;
+function paintAll(){SLIDES.forEach(paint);}
+addEventListener('resize',fit);fit();
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{applyTheme('cloud');});
+// ===== Pantone 영감 테마 =====
+const STEPS=[100,150,200,250,300,350,400,450,500,550,600,650,700];
+const VARN=['surface','ink','ink2','grid','axis','mute','s1','s2','s3','s4','s5','decor1','decor2',...STEPS.map(n=>'q'+n)];
+let curTheme='cloud';
+const isDark=()=>document.documentElement.dataset.theme==='dark';          // 기본 라이트. 다크는 사용자가 선택할 때만 (OS 설정을 따르지 않음)
+function applyTheme(id){
+  curTheme=id;const th0=THEMES.find(t=>t.id===id),dark=isDark(),use=!!th0;
+  const th=th0&&(dark?Object.assign({},th0,th0.dark,{seq:th0.seq}):th0);
+  document.querySelectorAll('.viz-root').forEach(el=>{
+    VARN.forEach(v=>el.style.removeProperty('--'+v));
+    if(!use)return;
+    ['surface','ink','ink2','grid','axis','mute'].forEach(k=>el.style.setProperty('--'+k,th[k]));
+    th.s.forEach((c,i)=>el.style.setProperty('--s'+(i+1),c));
+    el.style.setProperty('--up',dark?'#53c556':'#006c10');
+    th.seq.forEach((c,i)=>el.style.setProperty('--q'+STEPS[i],c));
+    el.style.setProperty('--decor1',th.decor[0]);el.style.setProperty('--decor2',th.decor[1]);
+  });
+  document.documentElement.style.setProperty('--page',use?th.page:'');
+  document.getElementById('info').textContent=use?`${th0.pantone} ≈ ${th0.approx} · ${dark?'다크':'라이트'} 검증 통과 데이터색 ${dark?th0.dark.validated_slots:th0.validated_slots}개까지 사용 · ${th0.note}`:'dataviz 기본 팔레트 (8색 검증, 라이트·다크).';
+  document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+  paintAll();
+}
+const tbar=document.getElementById('themes');
+[{id:'classic',name:'기본',s:['#257de0','#f47230']},...THEMES].forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.setAttribute('aria-pressed','false');
+  const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=t.s[0];i2.style.background=t.s[1];b.append(i1,i2,document.createTextNode(' '+t.name));b.onclick=()=>applyTheme(t.id);tbar.appendChild(b);});
+document.getElementById('pat').onclick=e=>{const v=e.target.dataset.p;if(!v)return;Viz.cfg.pattern=v==='on';document.querySelectorAll('#pat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===v));paintAll();};
+document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.body.classList.toggle('soft',v==='soft');document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
+
+// 테마 토글
+const th=document.getElementById('theme');
+th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(()=>applyTheme(curTheme),30)};
+</script>
+</body>
+</html>
