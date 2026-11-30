@@ -1,15 +1,28 @@
-# dataviz-marketing
+# dataviz-marketing-david
 
 마케팅 제안서·리포트용 차트 스킬. **스펙(JSON) 하나로 HTML 장표 · PPT · 엑셀을 동시에 만든다.**
-스킬 이름: `dataviz-marketing` — 호출 `/dataviz-marketing` 또는 "차트/그래프/장표/ROAS/퍼널/워터폴…" 요청에 자동 적용.
+스킬 이름: `dataviz-marketing-david` — 호출 `/dataviz-marketing-david` 또는 "차트/그래프/장표/ROAS/퍼널/워터폴…" 요청에 자동 적용.
 
 ## 설치
 
-**저장소로 쓰는 경우**: `git clone` 후 `main`을 받으면 `.claude/skills/dataviz-marketing/`이 **실제 폴더**로 들어 있어, 그 저장소에서 Claude Code를 열면 바로 인식됩니다 (심볼릭 링크 아님 → Windows·macOS·Linux 동일).
-**모든 프로젝트에서 쓰려면**: 이 폴더를 통째로 `~/.claude/skills/dataviz-marketing`(Windows는 `%USERPROFILE%\\.claude\\skills\\dataviz-marketing`)에 복사하고 Claude Code를 새로 시작하세요.
+**저장소로 쓰는 경우**: `git clone` 후 `main`을 받으면 `.claude/skills/dataviz-marketing-david/`이 **실제 폴더**로 들어 있어, 그 저장소에서 Claude Code를 열면 바로 인식됩니다 (심볼릭 링크 아님 → Windows·macOS·Linux 동일).
+**모든 프로젝트에서 쓰려면**: 이 폴더를 통째로 `~/.claude/skills/dataviz-marketing-david`(Windows는 `%USERPROFILE%\\.claude\\skills\\dataviz-marketing-david`)에 복사하고 Claude Code를 새로 시작하세요.
 **Claude Code 없이**: 아래 명령줄만 쓰면 됩니다.
 
 필요한 것: Python 3.10+ 와 `pip install python-pptx xlsxwriter openpyxl lxml pillow`. 테마를 **다시 만들 때만** dataviz 스킬의 `validate_palette.js`(Node)가 필요하며, 평소 빌드는 저장된 `code/data/themes.json`을 씁니다. 검증기 위치는 `DATAVIZ_VALIDATOR` 환경변수로 지정할 수 있습니다.
+
+## 이름 변경 안내 (v1.0.3)
+
+스킬 이름이 `dataviz-marketing` → **`dataviz-marketing-david`**로 바뀌었습니다. 호출은 `/dataviz-marketing-david`입니다.
+v1.0.2 이하로 설치하신 분은 옛 `update.sh`가 옛 경로를 찾기 때문에 **한 번만 수동 재설치**하세요. 저장소를 받은 상태에서:
+```bash
+cd test_260623 && git pull origin main
+bash .claude/skills/dataviz-marketing-david/update.sh      # 옛 이름 폴더는 ~/.claude/skill-backups/ 로 자동 백업됩니다
+```
+```powershell
+git pull origin main; .\.claude\skills\dataviz-marketing-david\update.ps1
+```
+이후부터는 새 위치의 `update.sh`/`update.ps1`로 갱신하면 됩니다.
 
 ## 버전 확인과 업데이트
 
