@@ -32,8 +32,8 @@ git clone --quiet --depth 1 --branch "$REF" "$REPO_URL" "$TMP/repo" || { echo "�
 SRC="$TMP/repo/.claude/skills/dataviz-marketing"
 [ -f "$SRC/SKILL.md" ] || { echo "저장소에서 스킬 폴더(.claude/skills/dataviz-marketing)를 찾지 못했습니다."; exit 1; }
 
-NEW="$(tr -d '[:space:]' < "$SRC/VERSION" 2>/dev/null || true)"; NEW="${NEW:-unknown}"
-OLD="$(tr -d '[:space:]' < "$TARGET/VERSION" 2>/dev/null || true)"; OLD="${OLD:-없음}"
+NEW="unknown"; [ -f "$SRC/VERSION" ] && NEW="$(tr -d '[:space:]' < "$SRC/VERSION")"
+OLD="없음";     [ -f "$TARGET/VERSION" ] && OLD="$(tr -d '[:space:]' < "$TARGET/VERSION")"
 REV="$(git -C "$TMP/repo" rev-parse --short HEAD)"
 echo "설치된 버전: $OLD  →  최신 버전: $NEW (커밋 $REV)"
 
