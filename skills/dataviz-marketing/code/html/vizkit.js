@@ -141,101 +141,123 @@
     return t;
   }
 
+  /* ------------------------------------------------------------
+   * LTTB(Largest-Triangle-Three-Buckets) 다운샘플링 — 점이 많아도 모양(극값)을 보존하며 그릴 점만 줄인다. 값은 건드리지 않는다.
+   * ------------------------------------------------------------ */
+  function lttb(vals, thr) {
+    const n = vals.length; if (thr >= n || thr < 3) return vals.map((_, i) => i);
+    const idx = [0], every = (n - 2) / (thr - 2); let a = 0;
+    for (let i = 0; i < thr - 2; i++) {
+      const s0 = Math.floor((i + 1) * every) + 1, s1 = Math.min(Math.floor((i + 2) * every) + 1, n); let ax = 0, ay = 0, cnt = 0;
+      for (let j = s0; j < s1; j++) if (vals[j] != null) { ax += j; ay += vals[j]; cnt++; } if (cnt) { ax /= cnt; ay /= cnt; } else { ax = s0; ay = 0; }
+      const r0 = Math.floor(i * every) + 1, r1 = Math.floor((i + 1) * every) + 1; let best = -1, bi = r0;
+      for (let j = r0; j < r1; j++) { if (vals[j] == null || vals[a] == null) continue; const ar = Math.abs((a - ax) * (vals[j] - vals[a]) - (a - j) * (ay - vals[a])); if (ar > best) { best = ar; bi = j; } }
+      idx.push(bi); a = bi;
+    }
+    idx.push(n - 1); return idx;
+  }
+
   /* ============================================================
-   * 1) 시계열 라인 — 강조형(올해=강조색, 전년=회색) + 캠페인 구간 + 호버 십자선
-   * spec: { x:[], series:[{name,values,color?,muted?}], unit:'억', band:{from,to,label}, note:{i,series,text}, animate }
+   * 1) 시계열 라인 — 강조형 + 구간/기준선/추세선 + 호버 십자선.
+   *    결측(null)은 끊어 그리고(기본) 'connect'면 이어 그린다. 점이 많으면 LTTB로 줄이고, zoom:true면 드래그 확대·더블클릭 복원.
+   *    범례를 클릭하면 그 시리즈만 강조(색은 유지), sync 그룹이 같은 차트끼리 호버 십자선이 동기화된다.
+   * spec: { x:[], series:[{name,values,color?,muted?}], unit, band, note, trend, refs, missing:'gap'|'connect', zoom, maxPoints, sync }
    * ============================================================ */
   function line(host, spec) {
-    const { svg, W, H, c } = frame(host, spec), tp = tip(host);
-    const M = { l: 48, r: 132, t: 40, b: 36 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
-    const n = spec.x.length, all = spec.series.flatMap(s => s.values);
-    const dgt = all.some(v => v % 1 !== 0) ? 1 : 0;                                     // 소수 데이터면 값 표기도 소수 한 자리 (10.2를 10으로 보이지 않게)
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), N = spec.x.length, ok = v => v != null && !Number.isNaN(v);
+    if (host.__zoomN !== N) { host.__zoom = { a: 0, b: N - 1 }; host.__zoomN = N; } const Z = host.__zoom, zoomed = Z.a > 0 || Z.b < N - 1;
+    const M = { l: 48, r: 132, t: 40, b: 36 }, iw = W - M.l - M.r, ih = H - M.t - M.b, n = Z.b - Z.a + 1, I0 = Z.a;
+    const xs = spec.x.slice(Z.a, Z.b + 1), S = spec.series.map(s => Object.assign({}, s, { full: s.values, values: s.values.slice(Z.a, Z.b + 1) }));
+    const all = S.flatMap(s => s.values.filter(ok)), dgt = all.some(v => v % 1 !== 0) ? 1 : 0;
     const refs = (spec.refs || []).filter(r => r.kind === 'hline'), all2 = all.concat(refs.map(r => r.value));
     const ticks = niceTicks(Math.min(...all2) * .8, Math.max(...all2) * 1.05, 4), y0 = ticks[0], y1 = ticks[ticks.length - 1];
     const X = i => M.l + (n === 1 ? iw / 2 : iw * i / (n - 1)), Y = v => M.t + ih - (v - y0) / (y1 - y0) * ih;
     const col = (s, k) => s.muted ? c.mute : (s.color || c.s[k]);
+    host.__iso = host.__iso != null && host.__iso < S.length ? host.__iso : -1; const els = S.map(() => []);
 
-    // 범례(≥2 시리즈는 항상) — 라인 키
+    // 범례(≥2 시리즈는 항상) — 클릭하면 해당 시리즈 강조
     let lx = M.l;
-    spec.series.forEach((s, k) => {
-      svgEl('line', { x1: lx, x2: lx + 18, y1: 12, y2: 12, stroke: col(s, k), 'stroke-width': 2, 'stroke-linecap': 'round' }, svg);
-      const t = text(svg, s.name, { x: lx + 24, y: 16, 'font-size': 13, fill: c.ink2 }); lx += 24 + measure(s.name, 13) + 22;
+    S.forEach((s, k) => {
+      const g = svgEl('g', { tabindex: 0, role: 'button', 'aria-pressed': host.__iso === k, 'aria-label': `${s.name} 강조`, style: 'cursor:pointer;outline:none' }, svg);
+      svgEl('line', { x1: lx, x2: lx + 18, y1: 12, y2: 12, stroke: col(s, k), 'stroke-width': 2, 'stroke-linecap': 'round' }, g); text(g, s.name, { x: lx + 24, y: 16, 'font-size': 13, fill: c.ink2 });
+      svgEl('rect', { x: lx - 4, y: 2, width: 24 + measure(s.name, 13) + 10, height: 20, fill: 'transparent' }, g);
+      const toggle = () => { host.__iso = host.__iso === k ? -1 : k; applyIso(); g.setAttribute('aria-pressed', host.__iso === k); }; g.addEventListener('click', toggle); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      lx += 24 + measure(s.name, 13) + 22;
     });
+    const applyIso = () => els.forEach((arr, k) => arr.forEach(e => { e.style.opacity = host.__iso < 0 || host.__iso === k ? '' : .15; e.style.transition = 'opacity .15s'; }));
     text(svg, spec.unitLabel || '', { x: M.l, y: M.t - 8, 'font-size': 12, fill: c.ink2 });
+    if (spec.zoom) text(svg, zoomed ? `확대: ${xs[0]}–${xs[n - 1]} · 더블클릭으로 복원` : '드래그로 확대', { x: W - M.r, y: M.t - 8, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2 });
 
-    // 캠페인 구간 (배경 워시)
-    if (spec.band) {
-      const step = iw / (n - 1), bx = X(spec.band.from) - step / 2, bw = X(spec.band.to) - X(spec.band.from) + step;
-      svgEl('rect', { x: bx, y: M.t, width: bw, height: ih, fill: c.ink, opacity: .045, rx: cfg.soft ? 14 : 4 }, svg);
-      text(svg, spec.band.label, { x: bx + 10, y: M.t + 18, 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
+    if (spec.band && spec.band.to >= Z.a && spec.band.from <= Z.b) {                               // 구간 음영(확대 구간과 겹치는 부분만)
+      const step = n > 1 ? iw / (n - 1) : iw, a = Math.max(spec.band.from, Z.a) - I0, b = Math.min(spec.band.to, Z.b) - I0, bx = X(a) - step / 2, bw = X(b) - X(a) + step;
+      svgEl('rect', { x: Math.max(M.l, bx), y: M.t, width: Math.min(bw, W - M.r - Math.max(M.l, bx)), height: ih, fill: c.ink, opacity: .045, rx: cfg.soft ? 14 : 4 }, svg);
+      text(svg, spec.band.label, { x: Math.max(M.l, bx) + 10, y: M.t + 18, 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
     }
-    // 그리드 + Y축 (헤어라인, 실선)
     ticks.forEach(v => {
       svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: v === y0 ? c.axis : c.grid, 'stroke-width': 1 }, svg);
       text(svg, fmt.n(v), { x: M.l - 10, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
     });
-    const lw = Math.max(...spec.x.map(l => measure(String(l), 12))) + 12, stepL = n > 1 ? Math.max(1, Math.ceil(lw / (iw / (n - 1)))) : 1;     // 라벨이 겹치면 솎되 마지막 라벨은 항상 보인다
-    spec.x.forEach((lab, i) => { if (i % stepL === 0 || i === n - 1) { if (i !== n - 1 && n - 1 - i < stepL) return; text(svg, lab, { x: X(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 12, fill: c.ink2 }); } });
-
-    refs.forEach(r => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(r.value), y2: Y(r.value), stroke: c.ink2, 'stroke-width': 1.25 }, svg); text(svg, r.label || '', { x: M.l + 8, y: Y(r.value) - 6, 'font-size': 12, 'font-weight': 700, fill: c.ink2 }); });   // 기준선(hline)
-    if (spec.trend) {                                                                                                   // 이동평균 추세선(후행 평균)
-      const sr = spec.series[spec.trend.series || 0], w = spec.trend.window, pts = sr.values.map((v, i) => i >= w - 1 ? [X(i), Y(sr.values.slice(i - w + 1, i + 1).reduce((a, b) => a + b, 0) / w)] : null).filter(Boolean);
+    const lw = Math.max(...xs.map(l => measure(String(l), 12))) + 12, stepL = n > 1 ? Math.max(1, Math.ceil(lw / (iw / (n - 1)))) : 1;     // 라벨이 겹치면 솎되 마지막 라벨은 항상 보인다
+    xs.forEach((lab, i) => { if (i % stepL === 0 || i === n - 1) { if (i !== n - 1 && n - 1 - i < stepL) return; text(svg, lab, { x: X(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 12, fill: c.ink2 }); } });
+    refs.forEach(r => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(r.value), y2: Y(r.value), stroke: c.ink2, 'stroke-width': 1.25 }, svg); text(svg, r.label || '', { x: M.l + 8, y: Y(r.value) - 6, 'font-size': 12, 'font-weight': 700, fill: c.ink2 }); });
+    if (spec.trend) {                                                                                                   // 이동평균(전체 데이터로 계산 후 확대 구간만 표시)
+      const sr = S[spec.trend.series || 0].full, w = spec.trend.window, pts = [];
+      for (let i = Math.max(Z.a, w - 1); i <= Z.b; i++) { const win = sr.slice(i - w + 1, i + 1); if (win.every(ok)) pts.push([X(i - I0), Y(win.reduce((a, b) => a + b, 0) / w)]); }
       svgEl('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(''), fill: 'none', stroke: c.ink, 'stroke-width': 1.5, 'stroke-linejoin': 'round', opacity: .85 }, svg);
       svgEl('line', { x1: lx + 4, x2: lx + 22, y1: 12, y2: 12, stroke: c.ink, 'stroke-width': 1.5 }, svg); text(svg, spec.trend.label || `${w}기간 이동평균`, { x: lx + 28, y: 16, 'font-size': 13, fill: c.ink2 });
     }
-    // 시리즈: 약한 것 먼저, 강조 시리즈를 위에
-    const order = spec.series.map((s, k) => k).sort((a, b) => (spec.series[a].muted ? 0 : 1) - (spec.series[b].muted ? 0 : 1));
-    const defs = svgEl('defs', null, svg);
+    const maxPts = spec.maxPoints || 800, keepIdx = new Set(); if (n > maxPts) S.forEach(s => lttb(s.values, maxPts).forEach(i => keepIdx.add(i)));    // 점이 많으면 모양을 보존하며 줄인다
+    const order = S.map((s, k) => k).sort((a, b) => (S[a].muted ? 0 : 1) - (S[b].muted ? 0 : 1)), defs = svgEl('defs', null, svg), ends = [];
     order.forEach(k => {
-      const s = spec.series[k], cc = col(s, k), pts = s.values.map((v, i) => [X(i), Y(v)]);
-      const d = cfg.soft ? monoPath(pts) : pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-      if (!s.muted) {                                      // 면 워시: 12% → 0 그라데이션
-        const gid = 'g' + Math.random().toString(36).slice(2, 7);
-        const g = svgEl('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
-        svgEl('stop', { offset: '0%', 'stop-color': cc, 'stop-opacity': .14 }, g); svgEl('stop', { offset: '100%', 'stop-color': cc, 'stop-opacity': 0 }, g);
-        svgEl('path', { d: d + `L${X(n - 1)} ${Y(y0)}L${X(0)} ${Y(y0)}Z`, fill: `url(#${gid})` }, svg);
-      }
-      const p = svgEl('path', { d, fill: 'none', stroke: cc, 'stroke-width': s.muted ? 1.75 : 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
-      if (spec.animate !== false && !reduced()) {
-        const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
-        p.getBoundingClientRect(); p.style.transition = 'stroke-dashoffset .9s cubic-bezier(.22,.8,.3,1)'; p.style.strokeDashoffset = 0;
-      }
-      // 끝점 + 직접 라벨 (이름은 잉크색, 색은 마크가 전달)
-      const [ex, ey] = pts[pts.length - 1];
-      if (!s.muted && cfg.soft) svgEl('circle', { cx: ex, cy: ey, r: 12, fill: cc, class: 'pulse', opacity: .22 }, svg);   // 부드러운 후광(천천히 숨쉬듯)
-      svgEl('circle', { cx: ex, cy: ey, r: 5.5, fill: cc, stroke: c.surface, 'stroke-width': 2.5 }, svg);
-      s._ey = ey; s._k = k;
+      const s = S[k], cc = col(s, k); let idx = s.values.map((v, i) => i).filter(i => ok(s.values[i]) && (!keepIdx.size || keepIdx.has(i)));
+      const runs = []; let cur = [];                                                                                      // 결측은 끊는다(기본) / connect면 한 줄로
+      s.values.forEach((v, i) => { if (!idx.includes(i) && ok(v)) return; if (ok(v)) cur.push(i); else if (spec.missing !== 'connect') { if (cur.length) runs.push(cur); cur = []; } }); if (cur.length) runs.push(cur);
+      runs.forEach(run => {
+        const pts = run.map(i => [X(i), Y(s.values[i])]); if (pts.length < 2) { els[k].push(svgEl('circle', { cx: pts[0][0], cy: pts[0][1], r: 3.5, fill: cc }, svg)); return; }
+        const d = cfg.soft ? monoPath(pts) : pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+        if (!s.muted) { const gid = 'g' + Math.random().toString(36).slice(2, 7), g = svgEl('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs); svgEl('stop', { offset: '0%', 'stop-color': cc, 'stop-opacity': .14 }, g); svgEl('stop', { offset: '100%', 'stop-color': cc, 'stop-opacity': 0 }, g);
+          els[k].push(svgEl('path', { d: d + `L${pts[pts.length - 1][0]} ${Y(y0)}L${pts[0][0]} ${Y(y0)}Z`, fill: `url(#${gid})` }, svg)); }
+        const p = svgEl('path', { d, fill: 'none', stroke: cc, 'stroke-width': s.muted ? 1.75 : 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg); els[k].push(p);
+        if (spec.animate !== false && !reduced() && !zoomed) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.getBoundingClientRect(); p.style.transition = 'stroke-dashoffset .9s cubic-bezier(.22,.8,.3,1)'; p.style.strokeDashoffset = 0; }
+      });
+      const li = (() => { for (let i = n - 1; i >= 0; i--) if (ok(s.values[i])) return i; return -1; })(); if (li < 0) return;
+      const ex = X(li), ey = Y(s.values[li]); if (!s.muted && cfg.soft) els[k].push(svgEl('circle', { cx: ex, cy: ey, r: 12, fill: cc, class: 'pulse', opacity: .22 }, svg));
+      els[k].push(svgEl('circle', { cx: ex, cy: ey, r: 5.5, fill: cc, stroke: c.surface, 'stroke-width': 2.5 }, svg)); ends.push({ k, ey, v: s.values[li], s });
     });
-    const ends = spec.series.map(s => s._ey).sort((a, b) => a - b), crowded = ends.some((v, i) => i && v - ends[i - 1] < 30);
-    if (!crowded) spec.series.forEach(s => {
-      const last = s.values[n - 1];
-      valUnit(svg, W - M.r + 16, s._ey + 6, fmt.n(last, dgt), spec.unit || '', { size: 18, fill: s.muted ? c.ink2 : c.ink, unitFill: c.ink2 });
-    });
-    // 주석(콜아웃): 점선 아님 — 헤어라인 리더
-    if (spec.note) {
-      const s = spec.series[spec.note.series], i = spec.note.i, px = X(i), py = Y(s.values[i]);
+    const ey2 = ends.map(e => e.ey).sort((a, b) => a - b), crowded = ey2.some((v, i) => i && v - ey2[i - 1] < 30);
+    if (!crowded) ends.forEach(e => els[e.k].push(valUnit(svg, W - M.r + 16, e.ey + 6, fmt.n(e.v, dgt), spec.unit || '', { size: 18, fill: e.s.muted ? c.ink2 : c.ink, unitFill: c.ink2 })));
+    if (spec.note && spec.note.i >= Z.a && spec.note.i <= Z.b) {
+      const s = S[spec.note.series], i = spec.note.i - I0, px = X(i), py = Y(s.values[i]);
       svgEl('line', { x1: px, x2: px, y1: py - 8, y2: M.t + 6, stroke: c.axis, 'stroke-width': 1 }, svg);
-      const w = measure(spec.note.text, 13, 700) + 20;
-      svgEl('rect', { x: px - w / 2, y: M.t - 22, width: w, height: 26, rx: 13, fill: c.ink }, svg);
+      const w = measure(spec.note.text, 13, 700) + 20; svgEl('rect', { x: px - w / 2, y: M.t - 22, width: w, height: 26, rx: 13, fill: c.ink }, svg);
       text(svg, spec.note.text, { x: px, y: M.t - 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: c.surface });
     }
-    // 호버 레이어: 십자선이 X를 찾는다
+    applyIso();
+    // 호버: 십자선이 X를 찾는다. 같은 sync 그룹의 차트는 x 라벨이 같은 위치에 십자선이 함께 뜬다.
     const cross = svgEl('line', { y1: M.t, y2: M.t + ih, stroke: c.ink2, 'stroke-width': 1, opacity: 0 }, svg);
-    const dots = spec.series.map((s, k) => svgEl('circle', { r: 5, fill: col(s, k), stroke: c.surface, 'stroke-width': 2, opacity: 0 }, svg));
-    const hit = svgEl('rect', { x: M.l, y: M.t - 8, width: iw, height: ih + 8, fill: 'transparent', tabindex: 0, 'aria-label': '차트 값 탐색: 좌우 방향키' }, svg);
-    let cur = -1;
+    const dots = S.map((s, k) => svgEl('circle', { r: 5, fill: col(s, k), stroke: c.surface, 'stroke-width': 2, opacity: 0 }, svg));
+    const sel = svgEl('rect', { y: M.t, height: ih, fill: c.s[0], opacity: 0, rx: 4 }, svg);
+    const hit = svgEl('rect', { x: M.l, y: M.t - 8, width: iw, height: ih + 8, fill: 'transparent', tabindex: 0, 'aria-label': '차트 값 탐색: 좌우 방향키' + (spec.zoom ? ', 드래그로 확대' : '') }, svg);
+    let cur = -1, drag = null;
+    const place = i => { cur = Math.max(0, Math.min(n - 1, i)); cross.setAttribute('x1', X(cur)); cross.setAttribute('x2', X(cur)); cross.setAttribute('opacity', .5); S.forEach((s, k) => { if (ok(s.values[cur])) { dots[k].setAttribute('cx', X(cur)); dots[k].setAttribute('cy', Y(s.values[cur])); dots[k].setAttribute('opacity', 1); } else dots[k].setAttribute('opacity', 0); }); };
+    const clear = () => { cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); };
     const show = (i, e) => {
-      cur = Math.max(0, Math.min(n - 1, i));
-      cross.setAttribute('x1', X(cur)); cross.setAttribute('x2', X(cur)); cross.setAttribute('opacity', .5);
-      const rows = spec.series.map((s, k) => { dots[k].setAttribute('cx', X(cur)); dots[k].setAttribute('cy', Y(s.values[cur])); dots[k].setAttribute('opacity', 1); return { color: col(s, k), value: fmt.n(s.values[cur], dgt) + (spec.unit || ''), label: s.name }; });
-      if (spec.series.length === 2) { const a = spec.series[0].values[cur], b = spec.series[1].values[cur]; rows.push({ value: fmt.signed((a / b - 1) * 100, 1) + '%', label: `${spec.series[1].name} 대비` }); }
-      const [px, py] = e ? [e.clientX, e.clientY] : clientXY(null, svg, X(cur), M.t + ih / 2);
-      tp.show(px, py, spec.x[cur], rows);
+      place(i);
+      const rows = S.map((s, k) => ({ color: col(s, k), value: ok(s.values[cur]) ? fmt.n(s.values[cur], dgt) + (spec.unit || '') : '결측', label: s.name }));
+      if (S.length === 2 && ok(S[0].values[cur]) && ok(S[1].values[cur])) rows.push({ value: fmt.signed((S[0].values[cur] / S[1].values[cur] - 1) * 100, 1) + '%', label: `${S[1].name} 대비` });
+      const [px, py] = e ? [e.clientX, e.clientY] : clientXY(null, svg, X(cur), M.t + ih / 2); tp.show(px, py, xs[cur], rows);
+      if (spec.sync) window.dispatchEvent(new CustomEvent('viz:hover', { detail: { group: spec.sync, label: xs[cur], src: host } }));
     };
-    hit.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), s = r.width / W; show(Math.round(((e.clientX - r.left) / s - M.l) / iw * (n - 1)), e); });
-    hit.addEventListener('pointerleave', () => { tp.hide(); cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); });
+    const idxAt = e => { const r = svg.getBoundingClientRect(), s = r.width / W; return Math.round(((e.clientX - r.left) / s - M.l) / iw * (n - 1)); };
+    hit.addEventListener('pointerdown', e => { if (!spec.zoom) return; drag = { a: Math.max(0, Math.min(n - 1, idxAt(e))) }; hit.setPointerCapture(e.pointerId); });
+    hit.addEventListener('pointermove', e => { const i = idxAt(e); if (drag) { drag.b = Math.max(0, Math.min(n - 1, i)); const a = Math.min(drag.a, drag.b), b = Math.max(drag.a, drag.b); sel.setAttribute('x', X(a)); sel.setAttribute('width', Math.max(2, X(b) - X(a))); sel.setAttribute('opacity', .12); tp.hide(); return; } show(i, e); });
+    hit.addEventListener('pointerup', e => { if (!drag) return; const a = Math.min(drag.a, drag.b ?? drag.a), b = Math.max(drag.a, drag.b ?? drag.a); drag = null; sel.setAttribute('opacity', 0); if (b - a >= 2) { host.__zoom = { a: I0 + a, b: I0 + b }; line(host, spec); } });
+    hit.addEventListener('dblclick', () => { if (spec.zoom && zoomed) { host.__zoom = { a: 0, b: N - 1 }; line(host, spec); } });
+    hit.addEventListener('pointerleave', () => { if (drag) return; tp.hide(); clear(); if (spec.sync) window.dispatchEvent(new CustomEvent('viz:hover', { detail: { group: spec.sync, label: null, src: host } })); });
     hit.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(cur + 1); else if (e.key === 'ArrowLeft') show(cur < 0 ? 0 : cur - 1); else return; e.preventDefault(); });
     hit.addEventListener('blur', () => hit.dispatchEvent(new Event('pointerleave')));
+    if (host.__syncOff) host.__syncOff();
+    if (spec.sync) { const fn = ev => { const d = ev.detail; if (d.group !== spec.sync || d.src === host) return; if (d.label == null) { clear(); return; } const i = xs.indexOf(d.label); if (i >= 0) place(i); }; window.addEventListener('viz:hover', fn); host.__syncOff = () => window.removeEventListener('viz:hover', fn); }
   }
 
   /* ============================================================
@@ -256,7 +278,7 @@
       text(svg, spec.ref.label, { x: rx, y: M.t - 14, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
     }
     items.forEach(([name, v], i) => {
-      const y = M.t + i * pitch + (pitch - th) / 2, w = Math.max(2, sx(v)), top = i < hi;
+      const y = M.t + i * pitch + (pitch - th) / 2, w = Math.max(2, sx(v)), top = spec.threshold ? v >= spec.threshold.value : i < hi;
       const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${v.toFixed(d)}${unit}`, style: 'outline:none;cursor:default' }, svg);
       text(g, name, { x: M.l - 12, y: y + th / 2 + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': top ? 700 : 500, fill: top ? c.ink : c.ink2 });
       if (cfg.soft) svgEl('rect', { x: M.l, y, width: iw, height: th, rx: th / 2, fill: c.grid, opacity: .55 }, g);       // 은은한 트랙
@@ -699,10 +721,10 @@
   const geos = {};                                                    // 지도 지오메트리 이름 → 데이터 (예: geos.korea_provinces)
   const o_ = c => c.options || {};
   const RENDERERS = {
-    line: (h, c) => line(h, { aria: c.title, x: c.data.x, series: c.data.series, unit: o_(c).unit, unitLabel: o_(c).unitLabel, band: o_(c).band, note: o_(c).note, trend: o_(c).trend, refs: o_(c).refs }),
+    line: (h, c) => line(h, { aria: c.title, x: c.data.x, series: c.data.series, unit: o_(c).unit, unitLabel: o_(c).unitLabel, band: o_(c).band, note: o_(c).note, trend: o_(c).trend, refs: o_(c).refs, missing: o_(c).missing, zoom: o_(c).zoom, maxPoints: o_(c).maxPoints, sync: o_(c).sync }),
     heatmap: (h, c) => heatmap(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric, colLabel: o_(c).colLabel }),
     bubbles: (h, c) => bubbles(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric }),
-    bars: (h, c) => bars(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, digits: o_(c).digits, highlight: o_(c).highlight, metric: o_(c).metric, ref: o_(c).ref }),
+    bars: (h, c) => bars(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, digits: o_(c).digits, highlight: o_(c).highlight, threshold: o_(c).threshold, metric: o_(c).metric, ref: o_(c).ref }),
     funnel: (h, c) => funnel(h, { aria: c.title, stages: c.data.stages, unit: o_(c).unit, lead: o_(c).lead, worst: c.derived && c.derived.worst_index }),
     donut: (h, c) => donut(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, center: o_(c).center }),
     treemap: (h, c) => treemap(h, { aria: c.title, groups: c.data.groups, unit: o_(c).unit }),
