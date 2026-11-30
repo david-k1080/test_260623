@@ -29,6 +29,7 @@ head_f = F(bold=True, font_color=C["ink2"], bottom=1, bottom_color=C["axis"], al
 txt_f = F(); num_f = F(num_format="#,##0"); src_f = F(font_color=C["ink2"], font_size=10)
 AXF = dict(name=FN, size=11, color=C["ink2"])
 NF = lambda dg, u='': '#,##0' + ('.' + '0' * dg if dg else '') + (f'"{u}"' if u else '')
+DG = lambda v: 0 if float(v).is_integer() else 1 if round(v, 1) == v else 2   # the decimals a value really has, up to 2: 1,200 / 99.5 / 3.45
 
 
 nice_ticks = T.nice_ticks
@@ -292,7 +293,7 @@ def x_bullet(ch):
     ach = []
     for i, it in enumerate(I):
         r_ = 5 + i; a = (it["target"] / it["actual"]) if it.get("lower_is_better") else (it["actual"] / it["target"]); ach.append(a); u = it.get("unit", "")
-        ws.write(r_, 1, it["name"], F(bold=True)); ws.write(r_, 2, it["actual"], F(num_format=f'#,##0"{u}"')); ws.write(r_, 3, it["target"], F(num_format=f'#,##0"{u}"')); ws.write(r_, 4, "예" if it.get("lower_is_better") else "아니오", F(align="right", font_color=C["ink2"]))
+        ws.write(r_, 1, it["name"], F(bold=True)); ws.write(r_, 2, it["actual"], F(num_format=NF(DG(it["actual"]), u))); ws.write(r_, 3, it["target"], F(num_format=NF(DG(it["target"]), u))); ws.write(r_, 4, "예" if it.get("lower_is_better") else "아니오", F(align="right", font_color=C["ink2"]))   # per cell: 99.5원 keeps its decimal, 1,200원 has no dot (v1.0.4 rounded 99.5 to 100)
         ws.write_formula(r_, 5, f'=IF(E{r_ + 1}="예",D{r_ + 1}/C{r_ + 1},C{r_ + 1}/D{r_ + 1})', F(num_format="0%", bold=True), a); ws.write_formula(r_, 6, f'=IF(F{r_ + 1}>=1,"달성","미달")', F(align="right", bold=True), "달성" if a >= 1 else "미달"); ws.write(r_, 7, 1, F(num_format="0%", font_color=C["ink2"]))
     ws.conditional_format(f"F6:F{5 + k}", {"type": "data_bar", "bar_solid": True, "bar_color": C["s"][1], "bar_no_border": True, "min_type": "num", "min_value": 0, "max_type": "num", "max_value": max(1.3, max(ach) * 1.08)})
     ws.conditional_format(f"G6:G{5 + k}", {"type": "cell", "criteria": "==", "value": '"달성"', "format": wb.add_format({"font_color": C["surface"], "bg_color": C["s"][0]})})
