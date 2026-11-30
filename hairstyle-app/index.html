@@ -80,6 +80,14 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .tag.sw{display:inline-flex;align-items:center;font-size:13px;padding:5px 10px}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:14px;width:min(94vw,480px)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+.slot{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;padding:12px;margin-bottom:10px}
+.slot .th{width:72px;height:92px;border-radius:10px;background:var(--soft);object-fit:cover;display:block}
+.slot b{font-size:15px}.slot p{margin:2px 0 6px;font-size:12px;color:var(--mute);line-height:1.4}
+textarea,input[type=text]{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px}
+.rep h3{margin:0 0 6px;font-size:16px}.rep .card{margin-top:12px}.rep p{margin:4px 0;font-size:14px}.rep ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.rep dt{font-weight:600;font-size:13px;color:var(--mute);margin-top:8px}.rep dd{margin:2px 0 0;font-size:14px}
+.cta{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px;margin-bottom:14px;background:var(--soft);border-color:transparent}
+.cta b{display:block;font-size:15px}.cta span{font-size:12px;color:var(--mute)}
 [hidden]{display:none!important}
 .result .pic img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px}
 @media (max-width:420px){ .result{grid-template-columns:84px 1fr} .grid3{gap:8px} }
@@ -99,6 +107,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 
   <!-- STEP 0: 얼굴형 -->
   <section class="step" data-s="0">
+    <div class="card cta">
+      <div><b>베테랑 미용사 컨설팅</b><span id="ctaNote">앞·옆·뒤·위 사진을 종합해서 두상·모류·헤어라인까지 읽어드려요.</span></div>
+      <button class="btn small" id="goConsult" type="button">시작</button>
+    </div>
     <h2>얼굴형을 알려주세요</h2>
     <p class="sub">얼굴형에 따라 어울리는 길이·볼륨·앞머리가 달라져요.</p>
     <div class="seg" id="faceMode" role="tablist">
@@ -139,6 +151,29 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <h3>앞머리</h3><div class="chips" id="bangsChips"></div>
     <h3>관리에 쓸 수 있는 시간</h3><div class="chips" id="careChips"></div>
     <h3>분위기 (최대 3개)</h3><div class="chips" id="vibeChips"></div>
+  </section>
+
+  <!-- CONSULT -->
+  <section class="step" data-s="4" hidden>
+    <div class="sumbar"><h2 style="margin:0">베테랑 미용사 컨설팅</h2><button class="btn small" id="cBack" type="button">처음으로</button></div>
+    <p class="sub">앞·옆·뒤·위 사진을 함께 보고 두상, 가마, 헤어라인, 모질까지 종합해서 말씀드려요. 정면은 꼭 필요하고, 나머지는 많을수록 정확해요.</p>
+    <div id="slots"></div>
+    <h3>알려주시면 좋은 것 (선택)</h3>
+    <div style="display:grid;gap:8px">
+      <label class="hint" for="cConcern" style="margin:0">고민 (예: 뒤통수가 납작해요, 옆머리가 떠요)</label>
+      <textarea id="cConcern" rows="2" maxlength="300"></textarea>
+      <label class="hint" for="cWant" style="margin:0">원하는 느낌</label>
+      <input type="text" id="cWant" maxlength="300">
+      <label class="hint" for="cEnv" style="margin:0">생활·직장 환경 (예: 단정해야 하는 직장, 운동 자주 함)</label>
+      <input type="text" id="cEnv" maxlength="120">
+      <label class="hint" for="cCare" style="margin:0">관리에 쓸 수 있는 시간</label>
+      <input type="text" id="cCare" maxlength="40" placeholder="예: 아침 5분">
+    </div>
+    <label class="hint" style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="cOk" style="margin-top:3px">
+      <span>컨설팅을 위해 올린 사진이 Anthropic의 Claude API로 전송되는 것에 동의해요. 앱은 사진을 저장하지 않아요.</span></label>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="cGo" type="button" disabled style="flex:0 1 320px">컨설팅 받기</button></div>
+    <div id="cMsg" class="hint" role="status" style="text-align:center;margin-top:8px"></div>
+    <div id="cReport" class="rep"></div>
   </section>
 
   <!-- RESULT -->
@@ -546,8 +581,8 @@ $('#restart').onclick=()=>{S=Object.assign({},DEFAULT,{vibes:[]});FAV=[];save();
 function valid(){return step===0?!!S.face:step===1?!!(S.tex&&S.thick&&S.gender):true;}
 function updateNav(){
   $('#next').disabled=!valid();
-  $('#prev').hidden=step===0||step===3;
-  $('.nav').hidden=step===3;
+  $('#prev').hidden=step===0||step>=3;
+  $('.nav').hidden=step>=3;
   $('#next').textContent=step===2?'추천 보기':'다음';
   $('#restart').hidden=false;
 }
@@ -595,8 +630,84 @@ $('#tryClose').onclick=()=>$('#tryon').close();
 /* 스타일 예시 사진 (photos/index.json 이 있으면 사용) */
 let PHOTOS={};
 fetch('photos/index.json').then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}; if(Object.keys(PHOTOS).length){ $('footer').insertAdjacentHTML('afterbegin','예시 사진은 AI로 생성한 이미지예요. 실제 시술 결과와 다를 수 있어요.<br>'); if(step===3) renderResults(); }}).catch(()=>{});
+/* 베테랑 미용사 컨설팅 (사진 5방향) */
+const SLOTS=[
+ ['front','정면','눈높이에서 정면을 보고, 이마와 헤어라인이 보이게 (필수)'],
+ ['left','왼쪽 옆','귀, 구레나룻, 옆머리 길이가 보이게'],
+ ['right','오른쪽 옆','귀, 구레나룻, 옆머리 길이가 보이게'],
+ ['back','뒤통수','뒤통수 모양, 가마, 목선이 보이게 (다른 사람이 찍어주세요)'],
+ ['top','위(정수리)','고개를 숙여 정수리, 가르마, 숱 분포가 보이게']];
+const CP={};
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ctaSync(){
+  const n=$('#ctaNote'); if(!n) return;
+  n.textContent=consultOn?'앞·옆·뒤·위 사진을 종합해서 두상·모류·헤어라인까지 읽어드려요.':'서버가 필요해요: node server.js 실행 + ANTHROPIC_API_KEY 설정 (README 참고)';
+  $('#goConsult').disabled=!consultOn;
+}
+function buildSlots(){
+  $('#slots').innerHTML=SLOTS.map(([k,l,h])=>`<div class="card slot"><img class="th" id="th_${k}" alt="" hidden><div class="th" id="ph_${k}" aria-hidden="true"></div>
+   <div><b>${l}</b><p>${h}</p><input type="file" accept="image/*" id="f_${k}" data-k="${k}" aria-label="${l} 사진 선택"> <button type="button" class="btn small" data-clr="${k}" hidden id="x_${k}">지우기</button></div></div>`).join('');
+}
+$('#slots').onchange=e=>{
+  const inp=e.target.closest('input[type=file]'); if(!inp||!inp.files[0]) return;
+  const k=inp.dataset.k, url=URL.createObjectURL(inp.files[0]), im=new Image();
+  im.onload=()=>{ CP[k]={data:shrink(im),mime:'image/jpeg'}; const t=$('#th_'+k); t.src=url; t.hidden=false; $('#ph_'+k).hidden=true; $('#x_'+k).hidden=false; cSync(); };
+  im.onerror=()=>{URL.revokeObjectURL(url); $('#cMsg').textContent='사진을 열 수 없어요. 다른 파일을 선택해 주세요.';};
+  im.src=url;
+};
+$('#slots').onclick=e=>{
+  const b=e.target.closest('[data-clr]'); if(!b) return; const k=b.dataset.clr;
+  delete CP[k]; $('#f_'+k).value=''; $('#th_'+k).hidden=true; $('#ph_'+k).hidden=false; b.hidden=true; cSync();
+};
+const cSync=()=>{$('#cGo').disabled=!(CP.front&&$('#cOk').checked);};
+$('#cOk').onchange=cSync;
+$('#goConsult').onclick=()=>{ if(consultOn) go(4); };
+$('#cBack').onclick=()=>go(0);
+$('#cGo').onclick=async()=>{
+  const btn=$('#cGo'), msg=$('#cMsg'); btn.disabled=true; $('#cReport').innerHTML='';
+  msg.textContent='베테랑 디자이너가 사진을 살펴보는 중이에요… (30초~1분)';
+  try{
+    const r=await fetch('/api/consult',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      photos:CP, notes:{concern:$('#cConcern').value,want:$('#cWant').value,env:$('#cEnv').value,care:$('#cCare').value}})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.consult) throw new Error(j.error||'컨설팅에 실패했어요.');
+    msg.textContent=''; renderReport(j.consult,j.angles);
+  }catch(e){ msg.textContent=e.message||'컨설팅에 실패했어요.'; }
+  finally{ cSync(); }
+};
+let lastConsult=null;
+function renderReport(c,angles){
+  lastConsult=c; const o=c.observations, L=a=>`<ul>${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  const names={front:'정면',left:'왼쪽 옆',right:'오른쪽 옆',back:'뒤통수',top:'위'};
+  $('#cReport').innerHTML=`
+   <div class="card"><h3>총평</h3><p>${esc(c.summary)}</p>
+     <p class="hint">분석에 쓴 사진: ${(angles||[]).map(a=>names[a]).join(', ')}</p>
+     ${c.photo_quality.limitations.length?`<p class="hint">사진 한계</p>${L(c.photo_quality.limitations)}`:''}</div>
+   <div class="card"><h3>내 머리 읽기</h3><dl style="margin:0">
+     <dt>얼굴형</dt><dd>${esc(o.face_shape)}</dd><dt>이마·헤어라인</dt><dd>${esc(o.forehead_hairline)}</dd>
+     <dt>두상</dt><dd>${esc(o.head_shape)}</dd><dt>가마·모류</dt><dd>${esc(o.crown_and_cowlick)}</dd>
+     <dt>모질·숱</dt><dd>${esc(o.hair_texture_density)}</dd><dt>현재 상태</dt><dd>${esc(o.current_style_state)}</dd>
+     <dt>옆·목선</dt><dd>${esc(o.sides_and_neck)}</dd></dl></div>
+   ${c.styles.map((st,i)=>`<div class="card"><div class="rank">추천 ${i+1} · 관리 ${esc(st.maintenance)}</div><h3>${esc(st.name)}</h3>
+     <p>${esc(st.fit_reason)}</p>${L(st.per_angle_notes)}
+     <div class="order" style="margin-top:8px"><b>미용실에서 이렇게 말해보세요</b>“${esc(st.salon_order)}”</div>
+     <dl style="margin:6px 0 0"><dt>시술</dt><dd>${esc(st.treatment)}</dd><dt>스타일링</dt><dd>${esc(st.styling)}</dd><dt>주의</dt><dd>${esc(st.cautions)}</dd></dl>
+     <div class="acts" style="margin-top:8px"><button class="btn small" type="button" data-ccopy="${i}">주문 문구 복사</button>
+     <a class="btn small" target="_blank" rel="noopener noreferrer" href="https://map.naver.com/p/search/${encodeURIComponent(st.name+' 미용실')}">근처 미용실 찾기</a></div></div>`).join('')}
+   <div class="card avoid"><h3>피하면 좋은 스타일</h3><ul>${c.avoid.map(a=>`<li><b>${esc(a.style)}</b>: ${esc(a.reason)}</li>`).join('')}</ul></div>
+   <div class="card"><h3>헤어컬러</h3><p>${esc(c.color)}</p></div>
+   <div class="card"><h3>홈케어</h3>${L(c.home_care)}</div>
+   <div class="card"><h3>디자이너에게 물어보세요</h3>${L(c.questions_for_designer)}
+     <div class="acts" style="margin-top:8px"><button class="btn small" type="button" data-ccopy="all">컨설팅 요약 복사</button></div></div>
+   <footer>AI가 사진을 보고 만든 참고용 컨설팅이에요. 두상·모류·두피 상태는 직접 보는 디자이너와 상담해 최종 결정하세요.</footer>`;
+}
+$('#cReport').onclick=e=>{
+  const b=e.target.closest('[data-ccopy]'); if(!b||!lastConsult) return; const k=b.dataset.ccopy, c=lastConsult;
+  const t=k==='all'?`[헤어 컨설팅 요약]\n${c.summary}\n\n`+c.styles.map((s,i)=>`${i+1}) ${s.name}\n   - ${s.salon_order}`).join('\n')+`\n\n물어볼 것:\n`+c.questions_for_designer.map(q=>`- ${q}`).join('\n'):c.styles[+k].salon_order;
+  copyText(t,b);
+};
 /* 실사 합성(서버 프록시 경유) */
-let realOn=false, refImg=null;
+let realOn=false, consultOn=false, refImg=null;
 function shrink(im){ // 긴 변 1024px JPEG(base64)로 축소
   const sc=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
   c.width=Math.round(im.naturalWidth*sc); c.height=Math.round(im.naturalHeight*sc); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
@@ -610,7 +721,7 @@ $('#refFile').onchange=e=>{
   im.src=url;
 };
 $('#refClear').onclick=()=>{refImg=null;$('#refFile').value='';$('#refRow').hidden=true;};
-fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{realOn=!!j?.tryon;}).catch(()=>{});
+fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{realOn=!!j?.tryon; consultOn=!!j?.consult; ctaSync();}).catch(()=>{});
 const realReset=()=>{$('#realImg').hidden=true;$('#realMsg').textContent='';};
 function showReal(){ $('#realBox').hidden=!realOn; realReset(); }
 $('#realOk').onchange=e=>{$('#realBtn').disabled=!e.target.checked;};
@@ -629,7 +740,7 @@ $('#realBtn').onclick=async()=>{
   finally{ btn.disabled=!$('#realOk').checked; }
 };
 try{ if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js'); }catch{}
-buildInputs(); go(0);
+buildSlots(); ctaSync(); buildInputs(); go(0);
 </script>
 <noscript>이 앱은 JavaScript가 필요해요.</noscript>
 </body>

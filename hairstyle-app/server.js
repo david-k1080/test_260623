@@ -14,7 +14,7 @@ const PORT = +process.env.PORT || 8787;
 const KEY = process.env.GEMINI_API_KEY || '';
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-image';
 const BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com';
-const MAX_BODY = 16 * 1024 * 1024; // 내 사진 + 참고 사진 (각 1024px JPEG)
+const MAX_BODY = 24 * 1024 * 1024; // 사진 최대 5장 (각 1024px JPEG)
 const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
 
 const send = (res, code, obj) => { res.writeHead(code, {'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(obj)); };
@@ -62,9 +62,25 @@ async function tryon(req, res) {
   } catch (e) { console.error('tryon error:', e.message, e.cause?.code || ''); send(res, 502, {error: '이미지 생성 서비스에 연결하지 못했어요.'}); }
 }
 
+
+// ---- 전문가 컨설팅 (Anthropic) ----
+let consultMod = null;
+function consultReady() {
+  if (!process.env.ANTHROPIC_API_KEY) return false;
+  try { consultMod = consultMod || require('./consult'); require.resolve('@anthropic-ai/sdk'); require.resolve('zod'); return true; } catch { return false; }
+}
+async function consultRoute(req, res) {
+  if (!consultReady()) return send(res, 503, {error: 'ANTHROPIC_API_KEY가 없거나 npm install이 필요해요.'});
+  let b;
+  try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'too_large' ? 413 : 400, {error: '요청이 올바르지 않아요.'}); }
+  const r = await consultMod.consult(b);
+  send(res, r.status, r.json);
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  if (url.pathname === '/api/status' && req.method === 'GET') return send(res, 200, {tryon: !!KEY});
+  if (url.pathname === '/api/status' && req.method === 'GET') return send(res, 200, {tryon: !!KEY, consult: consultReady()});
+  if (url.pathname === '/api/consult' && req.method === 'POST') return consultRoute(req, res);
   if (url.pathname === '/api/tryon' && req.method === 'POST') return tryon(req, res);
   if (req.method !== 'GET') return send(res, 405, {error: 'method_not_allowed'});
   let p; try { p = decodeURIComponent(url.pathname); } catch { return send(res, 400, {error: 'bad_request'}); }
