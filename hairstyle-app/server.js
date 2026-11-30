@@ -1,0 +1,72 @@
+// 로컬 테스트용 서버: 정적 파일 + Gemini 이미지 편집 프록시 (의존성 없음, Node 18+)
+// 실행: GEMINI_API_KEY=... node server.js   (또는 .env 파일에 GEMINI_API_KEY=... 저장)
+const http = require('http'), fs = require('fs'), path = require('path');
+
+// .env 읽기 (있으면)
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+} catch {}
+
+const PORT = +process.env.PORT || 8787;
+const KEY = process.env.GEMINI_API_KEY || '';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-image';
+const BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com';
+const MAX_BODY = 8 * 1024 * 1024;
+const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
+
+const send = (res, code, obj) => { res.writeHead(code, {'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(obj)); };
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > MAX_BODY) { reject(new Error('too_large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+async function tryon(req, res) {
+  if (!KEY) return send(res, 503, {error: 'GEMINI_API_KEY가 설정되지 않았어요.'});
+  let b;
+  try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'too_large' ? 413 : 400, {error: '요청이 올바르지 않아요.'}); }
+  const {image, mime, style, order, color, length, bangs} = b || {};
+  if (typeof image !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(image) || !/^image\/(jpeg|png|webp)$/.test(mime || '')) return send(res, 400, {error: '이미지 형식이 올바르지 않아요.'});
+  const clip = (s, n) => String(s || '').slice(0, n);
+  const prompt =
+    `Edit this photo of a person: change ONLY the hairstyle. New hairstyle: "${clip(style, 40)}" (${clip(length, 20)} length, ${clip(bangs, 30)}). ` +
+    `Stylist description (Korean): ${clip(order, 200)} ` +
+    `Hair color: ${clip(color, 30)}. ` +
+    `Keep the person's face, identity, skin tone, expression, clothing, pose, background and lighting exactly the same. ` +
+    `Photorealistic result, natural hair texture and hairline, no text or watermark.`;
+  try {
+    const r = await fetch(`${BASE}/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': KEY},
+      body: JSON.stringify({contents: [{parts: [{text: prompt}, {inline_data: {mime_type: mime, data: image}}]}]})
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return send(res, 502, {error: `이미지 생성 서비스 오류(${r.status})`, detail: clip(j?.error?.message, 200)});
+    const parts = j?.candidates?.[0]?.content?.parts || [];
+    const out = parts.map(p => p.inlineData || p.inline_data).find(Boolean);
+    if (!out?.data) return send(res, 502, {error: '이미지를 만들지 못했어요. 다른 사진이나 스타일로 다시 시도해 주세요.'});
+    send(res, 200, {mime: out.mimeType || out.mime_type || 'image/png', image: out.data});
+  } catch (e) { send(res, 502, {error: '이미지 생성 서비스에 연결하지 못했어요.'}); }
+}
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/status' && req.method === 'GET') return send(res, 200, {tryon: !!KEY});
+  if (url.pathname === '/api/tryon' && req.method === 'POST') return tryon(req, res);
+  if (req.method !== 'GET') return send(res, 405, {error: 'method_not_allowed'});
+  let p = decodeURIComponent(url.pathname); if (p === '/') p = '/index.html';
+  const file = path.join(__dirname, path.normalize(p));
+  const allowed = ['index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js'];
+  if (path.dirname(file) !== __dirname || !allowed.includes(path.basename(file))) return send(res, 404, {error: 'not_found'});
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, {error: 'not_found'});
+    res.writeHead(200, {'Content-Type': MIME[path.extname(file)] || 'application/octet-stream'}); res.end(data);
+  });
+}).listen(PORT, '127.0.0.1', () => console.log(`http://localhost:${PORT}  (실사 합성: ${KEY ? '켜짐' : 'GEMINI_API_KEY 없음 → 꺼짐'}, 모델 ${MODEL})`));

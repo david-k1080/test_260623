@@ -174,6 +174,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <button class="btn small" id="tryNext">다음 스타일</button>
     <button class="btn small" id="tryClose">닫기</button>
   </div>
+  <div id="realBox" hidden style="margin-top:12px">
+    <label class="hint" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="realOk" style="margin-top:3px">
+      <span>실사 합성을 위해 사진이 Google 이미지 생성 서비스로 전송되는 것에 동의해요.</span></label>
+    <button class="btn small" id="realBtn" disabled style="margin-top:8px">실사로 만들기 (AI)</button>
+    <div id="realMsg" class="hint" role="status" style="margin:8px 0 0"></div>
+    <img id="realImg" alt="AI로 합성한 결과" hidden style="width:100%;max-width:420px;display:block;margin:8px auto;border-radius:12px">
+  </div>
   <p class="hint" style="margin:10px 0 0">내가 찍은 8개 점을 기준으로 맞춘 대략적인 미리보기예요. 실제 결과와 다를 수 있어요.</p>
 </dialog>
 <script>
@@ -564,13 +571,35 @@ function openTry(id){
   tryIdx=Math.max(0,lastRanked.findIndex(r=>r.st.id===id));
   tryColor=colorList()[1]?.hex||tryColor;
   $('#tryColors').innerHTML=COLORS.map(c=>`<button type="button" class="chip" data-hex="${c.hex}"><span class="sw"><i style="background:${c.hex}"></i></span>${c.name}</button>`).join('');
-  $('#tryon').showModal(); drawTry();
+  $('#tryon').showModal(); showReal(); drawTry();
 }
 $('#tryColors').onclick=e=>{const b=e.target.closest('[data-hex]'); if(b){tryColor=b.dataset.hex;drawTry();}};
 $('#tryPrev').onclick=()=>{tryIdx=(tryIdx-1+lastRanked.length)%lastRanked.length;drawTry();};
 $('#tryNext').onclick=()=>{tryIdx=(tryIdx+1)%lastRanked.length;drawTry();};
 $('#tryClose').onclick=()=>$('#tryon').close();
 
+/* 실사 합성(서버 프록시 경유) */
+let realOn=false;
+fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{realOn=!!j?.tryon;}).catch(()=>{});
+const realReset=()=>{$('#realImg').hidden=true;$('#realMsg').textContent='';};
+function showReal(){ $('#realBox').hidden=!realOn; realReset(); }
+$('#realOk').onchange=e=>{$('#realBtn').disabled=!e.target.checked;};
+$('#realBtn').onclick=async()=>{
+  const st=lastRanked[tryIdx].st, btn=$('#realBtn'), msg=$('#realMsg');
+  const sc=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const colorName=(COLORS.find(x=>x.hex===tryColor)||{}).name||'natural dark brown';
+  btn.disabled=true; realReset(); msg.textContent='만드는 중… (10~30초)';
+  try{
+    const r=await fetch('/api/tryon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      image:c.toDataURL('image/jpeg',.9).split(',')[1],mime:'image/jpeg',style:st.name,order:st.order,color:colorName,
+      length:{short:'short',medium:'medium',long:'long'}[st.len],bangs:{none:'no bangs',side:'side-swept bangs',full:'full bangs',see:'see-through bangs'}[st.bangs]})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.image) throw new Error(j.error||'합성에 실패했어요.');
+    $('#realImg').src=`data:${j.mime};base64,${j.image}`; $('#realImg').hidden=false; msg.textContent='AI가 만든 예시예요. 실제 결과와 다를 수 있어요.';
+  }catch(e){ msg.textContent=e.message||'합성에 실패했어요.'; }
+  finally{ btn.disabled=!$('#realOk').checked; }
+};
 try{ if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js'); }catch{}
 buildInputs(); go(0);
 </script>
