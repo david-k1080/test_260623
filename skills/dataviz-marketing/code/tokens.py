@@ -5,7 +5,7 @@ import json, pathlib
 FONT = "Pretendard"          # PPT/Excel 지정 폰트. 미설치 PC에서는 맑은 고딕으로 대체되므로 납품 시 폰트 임베드/설치 안내 필요
 DATA = pathlib.Path(__file__).parent / "data"
 
-LIGHT = dict(page="#f3f3f2", decor=["#257de0", "#f47230"], surface="#ffffff", ink="#191919", ink2="#666666", grid="#e7e7e7", axis="#c2c2c2", mute="#b9b9b9",
+LIGHT = dict(down="#dc3c3d", page="#f3f3f2", decor=["#257de0", "#f47230"], surface="#ffffff", ink="#191919", ink2="#666666", grid="#e7e7e7", axis="#c2c2c2", mute="#b9b9b9",
              s=["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"])
 SEQ = ["#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced",
        "#257de0", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"]   # 100→700
@@ -80,7 +80,7 @@ def themes():
     return json.loads((DATA / "themes.json").read_text(encoding="utf8"))
 
 
-DARK_CLASSIC = dict(page="#0b0b0b", surface="#191919", ink="#efefef", ink2="#9c9c9c", grid="#303030", axis="#474747", mute="#6b6b6b", decor=["#338ced", "#e76624"],
+DARK_CLASSIC = dict(down="#eb6263", page="#0b0b0b", surface="#191919", ink="#efefef", ink2="#9c9c9c", grid="#303030", axis="#474747", mute="#6b6b6b", decor=["#338ced", "#e76624"],
                     s=["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"])
 _LIGHT0 = {k: (list(v) if isinstance(v, list) else v) for k, v in LIGHT.items()}
 _SEQ0 = list(SEQ)
@@ -97,6 +97,7 @@ def use_theme(tid, dark=False):
         src = _LIGHT0 if th is None else th
         s_list = (src["s"] if th is None else th["s"] + _LIGHT0["s"][len(th["s"]):])
     LIGHT.update({k: src[k] for k in ("page", "surface", "ink", "ink2", "grid", "axis", "mute", "decor")}); LIGHT["s"] = s_list
+    LIGHT["down"] = "#eb6263" if dark else "#dc3c3d"
     base = _SEQ0 if th is None else th["seq"]
     SEQ[:] = list(reversed(base)) if dark else list(base)
     return th

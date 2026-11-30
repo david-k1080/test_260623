@@ -23,7 +23,8 @@ code/
   html/                        vizkit.js, showcase.template.html, build_html.py, shoot.js
   pptx/build_pptx.py
   xlsx/build_xlsx.py
-showcase/                      showcase.html, pptx/<테마>.pptx, xlsx/<테마>.xlsx, previews/ (렌더 확인용 PNG)
+showcase/                      showcase.html(14종), pptx/<테마>[-dark|-soft].pptx, xlsx/<테마>.xlsx, demo/(캠페인 성과 리뷰 적용 예시), previews/
+.claude/skills/dataviz-marketing  → skills/dataviz-marketing (스킬 등록용 링크)
 ```
 
 ## 빌드
@@ -38,6 +39,7 @@ node code/html/shoot.js showcase/showcase.html showcase/previews light cloud   #
 
 ## 로드맵 (다음 티키타카 후보)
 
+0. 남은 BIX5 항목: 결측·빈 상태 처리, 확대/축소·대용량(LTTB), 십자선 동기화, 범례 클릭 강조, 롤리팝·BoxPlot·워드클라우드, 고객사 로고 슬롯, 데이터 에디터, 히어로 KPI·벤토 대시보드 템플릿, 차트 선택기 아이콘, 패턴의 PPT 적용
 0. SS27 시즌리스 3색 hex 확보(Pantone 공식 접속 허용 시), 5슬롯 이상 범주 팔레트, 엑셀 다크 시트
 1. 차트 유형 추가: 덤벨(전→후), 버블/산점도, 100% 누적 막대, 워터폴(예산 증감), 간트(캠페인 일정)
 2. 데이터 어댑터: 엑셀/CSV 입력 → 차트 형태 자동 추천 → 스펙 생성 (스펙 공통화는 완료)

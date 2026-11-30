@@ -6,12 +6,12 @@
   python3 resolve.py [입력.json] [출력.json] [--lenient] [--strict]   (--lenient: 주장 불일치를 경고로, --strict: 경고가 있으면 실패)     # 기본: spec/charts.json → data/charts.resolved.json
 
 자리표시자 문법:  {{키}}  {{키:서식}}  {{키@조사}}  {{키:서식@조사}}
-  서식: pct0 pct1 spct0(부호 포함 %) n x1 floor1 ko(만/억) raw      조사: 이/가 은/는 을/를 와/과 으로/로
+  서식: pct0 pct1 spct0(부호 포함 %) n n1 x1 floor1 ko(만/억) raw      조사: 이/가 은/는 을/를 와/과 으로/로
 """
 import json, math, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TYPES = {"line", "heatmap", "bubbles", "bars", "funnel", "donut", "treemap", "tree", "map"}
+TYPES = {"line", "heatmap", "bubbles", "bars", "funnel", "donut", "treemap", "tree", "map", "waterfall", "wing", "quadrant", "bullet", "bump"}
 
 
 class SpecError(Exception):
@@ -50,7 +50,7 @@ def _ko(v):
 FMT = {
     "pct0": lambda v: f"{v * 100:.0f}%", "pct1": lambda v: f"{v * 100:.1f}%",
     "spct0": lambda v: ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v) * 100:.0f}%",
-    "n": lambda v: f"{v:,.0f}", "x1": lambda v: f"{v:.1f}x", "floor1": lambda v: f"{math.floor(v * 10 + 1e-9) / 10:.1f}",
+    "n": lambda v: f"{v:,.0f}", "n1": lambda v: f"{v:,.1f}", "x1": lambda v: f"{v:.1f}x", "floor1": lambda v: f"{math.floor(v * 10 + 1e-9) / 10:.1f}",
     "ko": _ko, "raw": lambda v: str(v),
 }
 
@@ -97,6 +97,9 @@ def validate(ch):
     if t == "line":
         _need("x" in d and "series" in d, cid, "line.data에는 x[]와 series[{name,values}]가 필요합니다")
         for s in d["series"]: _need(len(s["values"]) == len(d["x"]), cid, f"series '{s.get('name')}'의 값 개수({len(s['values'])})가 x 개수({len(d['x'])})와 다릅니다")
+        o_ = ch.get("options", {}); tr = o_.get("trend")
+        if tr: _need(2 <= tr.get("window", 0) <= len(d["x"]), cid, f"trend.window는 2 이상 x 개수({len(d['x'])}) 이하여야 합니다")
+        for r_ in o_.get("refs", []): _need(r_.get("kind") == "hline" and "value" in r_, cid, "refs 항목은 {kind:'hline', value, label?} 형태여야 합니다 (현재 hline만 지원)")
     elif t in ("heatmap", "bubbles"):
         _need(all(k in d for k in ("rows", "cols", "values")), cid, f"{t}.data에는 rows, cols, values가 필요합니다")
         _need(len(d["values"]) == len(d["rows"]) and all(len(r) == len(d["cols"]) for r in d["values"]), cid, "values의 행·열 크기가 rows·cols와 다릅니다")
@@ -108,6 +111,23 @@ def validate(ch):
     elif t == "treemap": _need("groups" in d, cid, "treemap.data.groups가 필요합니다")
     elif t == "tree": _need("tree" in d, cid, "tree.data.tree가 필요합니다")
     elif t == "map": _need("values" in d and ch.get("geo"), cid, "map에는 data.values와 최상위 geo(예: 'korea_provinces')가 필요합니다")
+    elif t == "waterfall":
+        st = d.get("steps"); _need(st and len(st) >= 3, cid, "waterfall.data.steps는 [[이름, 값, 'total'?],…] 3개 이상이어야 합니다")
+        _need(len(st[0]) > 2 and st[0][2] == "total" and len(st[-1]) > 2 and st[-1][2] == "total", cid, "워터폴은 첫 단계와 마지막 단계가 'total'이어야 합니다")
+        a, b = st[0][1], st[-1][1]; sm = sum(x[1] for x in st[1:-1])
+        _need(abs(a + sm - b) < 1e-6, cid, f"워터폴 합계가 맞지 않습니다: 시작 {a} + 증감 {sm:g} = {a + sm:g}인데 끝은 {b}")
+    elif t == "wing":
+        _need(all(k in d for k in ("rows", "left", "right")), cid, "wing.data에는 rows, left{name,values}, right{name,values}가 필요합니다")
+        _need(len(d["left"]["values"]) == len(d["rows"]) == len(d["right"]["values"]), cid, "wing의 rows·left·right 길이가 서로 다릅니다")
+    elif t == "quadrant":
+        _need(d.get("points") and all(all(k in p for k in ("name", "x", "y")) for p in d["points"]), cid, "quadrant.data.points는 [{name,x,y,size?},…] 형태여야 합니다")
+    elif t == "bullet":
+        _need(d.get("items") and all(all(k in i for k in ("name", "actual", "target")) for i in d["items"]), cid, "bullet.data.items는 [{name,actual,target,unit?,lower_is_better?},…] 형태여야 합니다")
+    elif t == "bump":
+        _need("x" in d and "series" in d, cid, "bump.data에는 x[]와 series[{name,ranks[]}]가 필요합니다")
+        n = len(d["series"])
+        for j in range(len(d["x"])):
+            rk = sorted(s_["ranks"][j] for s_ in d["series"]); _need(rk == list(range(1, n + 1)), cid, f"'{d['x'][j]}' 시점의 순위가 1..{n}의 순열이 아닙니다: {rk}")
 
 
 # ---------------------------------------------------------------- 파생 지표
@@ -122,6 +142,11 @@ def derive(ch):
     if t == "line":
         s = d["series"]; out = {"last_label": d["x"][-1], "s0_name": s[0]["name"], "s0_last": s[0]["values"][-1]}
         if len(s) > 1: out["yoy_last"] = s[0]["values"][-1] / s[1]["values"][-1] - 1
+        out["s0_first"] = s[0]["values"][0]; out["growth_total"] = s[0]["values"][-1] / s[0]["values"][0] - 1
+        hl = [r for r in o.get("refs", []) if r.get("kind") == "hline"]
+        if hl:                                                         # 기준선을 처음 넘은 시점 (넘은 적이 없으면 '미달')
+            ref = hl[0]["value"]; ix = next((i for i, v in enumerate(s[0]["values"]) if v >= ref), None)
+            out["ref_value"] = ref; out["cross_label"] = d["x"][ix] if ix is not None else "미달"
         b = o.get("band")
         if b: out.update(band_label=b["label"], band_from_label=d["x"][b["from"]], band_to_label=d["x"][b["to"]])
         return out
@@ -153,7 +178,39 @@ def derive(ch):
     if t == "map":
         it = sorted(d["values"].items(), key=lambda r: -r[1])
         return {"top3_join": _join([r[0] for r in it[:3]]), "bottom3_join": _join([r[0] for r in reversed(it[-3:])]), "top1_name": it[0][0], "max_val": it[0][1], "min_val": it[-1][1]}
+    if t == "waterfall":
+        st = d["steps"]; mid = st[1:-1]; up = max(mid, key=lambda r: r[1]); dn = min(mid, key=lambda r: r[1])
+        return {"start_name": st[0][0], "start": st[0][1], "end_name": st[-1][0], "end": st[-1][1], "change": st[-1][1] - st[0][1], "change_pct": st[-1][1] / st[0][1] - 1,
+                "up_name": up[0], "up_value": up[1], "down_name": dn[0], "down_value": dn[1], "n_up": sum(1 for r in mid if r[1] > 0), "n_down": sum(1 for r in mid if r[1] < 0)}
+    if t == "wing":
+        gaps = [r - l for l, r in zip(d["left"]["values"], d["right"]["values"])]; i = max(range(len(gaps)), key=lambda k: abs(gaps[k]))
+        return {"left_name": d["left"]["name"], "right_name": d["right"]["name"], "max_gap_row": d["rows"][i], "max_gap": abs(gaps[i]), "max_gap_index": i,
+                "max_gap_side": d["right"]["name"] if gaps[i] > 0 else d["left"]["name"]}
+    if t == "quadrant":
+        P = d["points"]; xr, yr = _quad_refs(P, o)
+        q = lambda p: ("t" if p["y"] >= yr else "b") + ("l" if p["x"] < xr else "r")
+        out = {"x_ref": xr, "y_ref": yr}
+        for k in ("tl", "tr", "bl", "br"):
+            names = [p["name"] for p in P if q(p) == k]; out[f"{k}_join"] = _join(names) if names else "없음"; out[f"n_{k}"] = len(names)
+        return out
+    if t == "bullet":
+        ach = [_ach(i) for i in d["items"]]; w = min(range(len(ach)), key=lambda k: ach[k]); b = max(range(len(ach)), key=lambda k: ach[k])
+        return {"n": len(ach), "met": sum(1 for a in ach if a >= 1), "worst_name": d["items"][w]["name"], "worst_ach": ach[w], "best_name": d["items"][b]["name"], "best_ach": ach[b]}
+    if t == "bump":
+        S = d["series"]; r = max(S, key=lambda s_: s_["ranks"][0] - s_["ranks"][-1]); last = min(S, key=lambda s_: s_["ranks"][-1])
+        return {"rise_name": r["name"], "rise_from": r["ranks"][0], "rise_to": r["ranks"][-1], "rise_steps": r["ranks"][0] - r["ranks"][-1], "last_label": d["x"][-1], "first_label": d["x"][0], "last_top_name": last["name"]}
     return {}
+
+
+def _quad_refs(P, o):
+    def one(key, vals):
+        v = o.get(key, "mean")
+        return sum(vals) / len(vals) if v == "mean" else (sorted(vals)[len(vals) // 2] if v == "median" else float(v))
+    return one("x_ref", [p["x"] for p in P]), one("y_ref", [p["y"] for p in P])
+
+
+def _ach(i):
+    return (i["target"] / i["actual"]) if i.get("lower_is_better") else (i["actual"] / i["target"])
 
 
 # ---------------------------------------------------------------- 주장 검증 (checks)
@@ -177,6 +234,16 @@ def run_check(ch, k):
     if kind == "ratio_increases":                      # 두 시리즈 비율이 기준 시점보다 마지막에 커졌는가 ("격차를 벌렸다")
         s = d["series"]; a, b = s[k.get("a", 0)]["values"], s[k.get("b", 1)]["values"]; i0 = k["from"]
         r0, r1 = a[i0] / b[i0], a[-1] / b[-1]; return r1 > r0, f"비율이 {r0:.2f}→{r1:.2f}로 커지지 않음"
+    if kind == "stays_above_ref":                                  # 기준선을 처음 넘은 뒤로 계속 위에 있는가 ("넘어섰다")
+        ref = [r for r in ch.get("options", {}).get("refs", []) if r.get("kind") == "hline"][0]["value"]; v = d["series"][0]["values"]; ix = next((i for i, a in enumerate(v) if a >= ref), None)
+        return ix is not None and all(a >= ref for a in v[ix:]), f"기준선 {ref}을 넘은 뒤 다시 내려온 구간이 있거나 넘은 적이 없음"
+    if kind == "biggest_up_is": v = derive(ch)["up_name"]; return v == k["name"], f"가장 크게 늘린 항목은 '{v}'인데 '{k['name']}'라고 주장함"
+    if kind == "biggest_down_is": v = derive(ch)["down_name"]; return v == k["name"], f"가장 크게 줄인 항목은 '{v}'인데 '{k['name']}'라고 주장함"
+    if kind == "max_gap_is": v = derive(ch)["max_gap_row"]; return v == k["row"], f"격차가 가장 큰 행은 '{v}'인데 '{k['row']}'라고 주장함"
+    if kind == "quadrant_is":
+        v = derive(ch)[f"{k['quadrant']}_join"].split("·"); return k["name"] in v, f"'{k['name']}'는 {k['quadrant']} 사분면에 없음 (현재: {v})"
+    if kind == "rank_up_is": v = derive(ch)["rise_name"]; return v == k["name"], f"가장 크게 오른 항목은 '{v}'인데 '{k['name']}'라고 주장함"
+    if kind == "worst_ach_is": v = derive(ch)["worst_name"]; return v == k["name"], f"달성률이 가장 낮은 항목은 '{v}'인데 '{k['name']}'라고 주장함"
     raise SpecError(f"[{ch['id']}] 알 수 없는 check kind '{kind}'")
 
 
@@ -202,6 +269,19 @@ def make_table(ch):
         head = ["지표", "값"]; rows = []
         def w(n, dep): rows.append(["  " * dep + n["name"], n["value"]]); [w(c, dep + 1) for c in n.get("children", [])]
         w(d["tree"], 0)
+    elif t == "waterfall":
+        cum = 0; head = ["단계", f"값 ({u})" if u else "값", "누계"]; rows = []
+        for r in d["steps"]:
+            cum = r[1] if len(r) > 2 else cum + r[1]; rows.append([r[0], (r[1] if len(r) > 2 else f"{r[1]:+g}".replace("-", "−")), cum])
+    elif t == "wing":
+        head = [o.get("row_label", "구분"), d["left"]["name"], d["right"]["name"], "격차"]; rows = [[d["rows"][i], d["left"]["values"][i], d["right"]["values"][i], f"{d['right']['values'][i] - d['left']['values'][i]:+.1f}".replace("-", "−")] for i in range(len(d["rows"]))]
+    elif t == "quadrant":
+        xr, yr = _quad_refs(d["points"], o); head = ["항목", o.get("x_label", "x"), o.get("y_label", "y"), o.get("size_label", "크기"), "사분면"]
+        qn = o.get("quadrants", {}); rows = [[p["name"], p["x"], p["y"], p.get("size", ""), qn.get(("t" if p["y"] >= yr else "b") + ("l" if p["x"] < xr else "r"), "")] for p in d["points"]]
+    elif t == "bullet":
+        head = ["항목", "실적", "목표", "달성률"]; rows = [[i["name"], f"{i['actual']:g}{i.get('unit', '')}", f"{i['target']:g}{i.get('unit', '')}", f"{_ach(i) * 100:.0f}%"] for i in d["items"]]
+    elif t == "bump":
+        head = ["항목"] + d["x"]; rows = [[s_["name"]] + [f"{r}위" for r in s_["ranks"]] for s_ in d["series"]]
     else:
         head = [o.get("row_label", "지역"), f"{m} ({u})" if u else m]; rows = [[a, b] for a, b in sorted(d["values"].items(), key=lambda r: -r[1])]
     return {"head": head, "rows": rows}

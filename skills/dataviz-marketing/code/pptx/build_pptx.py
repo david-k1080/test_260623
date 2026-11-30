@@ -9,8 +9,8 @@ from lxml import etree
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
-from pptx.chart.data import CategoryChartData
-from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_LABEL_POSITION, XL_TICK_MARK, XL_MARKER_STYLE, XL_TICK_LABEL_POSITION
+from pptx.chart.data import CategoryChartData, BubbleChartData
+from pptx.enum.chart import XL_AXIS_CROSSES, XL_CHART_TYPE, XL_LEGEND_POSITION, XL_LABEL_POSITION, XL_TICK_MARK, XL_MARKER_STYLE, XL_TICK_LABEL_POSITION
 from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.oxml.ns import qn
@@ -148,7 +148,7 @@ def s_line(spec, n):
     base_chart_style(ch); plot_layout(ch, PX, PY, PW, PH)
     ch.has_legend = True; ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(12)
     va, ca = ch.value_axis, ch.category_axis
-    allv = [v for s_ in S for v in s_["values"]]; lo_, hi_, st_ = T.nice_ticks(min(allv) * .8, max(allv) * 1.05)
+    allv = [v for s_ in S for v in s_["values"]] + [r["value"] for r in o.get("refs", [])]; lo_, hi_, st_ = T.nice_ticks(min(allv) * .8, max(allv) * 1.05)
     va.minimum_scale, va.maximum_scale, va.major_unit = lo_, hi_, st_
     va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.major_gridlines.format.line.width = Pt(.75); va.format.line.fill.background()
     va.major_tick_mark = XL_TICK_MARK.NONE; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"])
@@ -157,8 +157,18 @@ def s_line(spec, n):
         s.smooth = False; s.format.line.color.rgb = RGB(col); s.format.line.width = Pt(w); s.marker.style = XL_MARKER_STYLE.NONE
         last = s.points[m - 1]; last.marker.style = XL_MARKER_STYLE.CIRCLE; last.marker.size = 9
         last.marker.format.fill.solid(); last.marker.format.fill.fore_color.rgb = RGB(col); last.marker.format.line.color.rgb = RGB(C["surface"]); last.marker.format.line.width = Pt(2)
-        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[-1]:.0f}{unit}"
+        dl = last.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = f"{s.values[-1]:.{1 if any(v % 1 for v in allv) else 0}f}{unit}"
         r = tf.paragraphs[0].runs[0]; style_run(r, 15, True, C["ink2"] if src_.get("muted") else C["ink"])
+    tr = o.get("trend")
+    if tr:                                                                   # 이동평균 추세선(네이티브 trendline)
+        ser = ch.plots[0].series[tr.get("series", 0)]._element; cat = ser.find(qn("c:cat"))
+        xml = (f'<c:trendline xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:name>{tr.get("label", "이동평균")}</c:name>'
+               f'<c:spPr><a:ln w="19050"><a:solidFill><a:srgbClr val="{C["ink2"].lstrip("#").upper()}"/></a:solidFill></a:ln></c:spPr><c:trendlineType val="movingAvg"/><c:period val="{tr["window"]}"/><c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline>')
+        cat.addprevious(etree.fromstring(xml))
+    for r_ in [r for r in o.get("refs", []) if r.get("kind") == "hline"]:    # 기준선(hline)
+        yy = gy + gh * (1 - (r_["value"] - lo_) / (hi_ - lo_))
+        ln_ = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(gx), Inches(yy), Inches(gx + gw), Inches(yy)); ln_.line.color.rgb = RGB(C["ink2"]); ln_.line.width = Pt(1.25); ln_.name = "ref_hline"
+        tbox(sl, gx + .08, yy - .24, 3, .22, r_.get("label", ""), 11, True, C["ink2"], name="ref_label")
     note = o.get("note")
     if note:                                                                 # 콜아웃 알약
         px = gx + gw * (note["i"] + .5) / m; pw = .4 + .1 * len(note["text"])
@@ -362,8 +372,131 @@ def s_map(spec, n):
         rect(sl, lx + 1.1, y + rh / 2 - .045, bw, .09, fill, radius=.045, name=f"bar_{nm}"); tbox(sl, lx + 1.1 + bw + .08, y, .6, rh, f"{v}{u}", 12, True, C["ink"] if i < 3 else C["ink2"], anchor=MSO_ANCHOR.MIDDLE)
 
 
+# ---------- 8. 워터폴 (네이티브 누적 막대: 보이지 않는 기준 + 증가/감소/합계) ----------
+def s_waterfall(spec, n):
+    o = spec.get("options", {}); unit = o.get("unit", ""); st = spec["data"]["steps"]; k = len(st)
+    sl = frame_for(spec, n)
+    cum = 0; B = []
+    for r in st:
+        tot = len(r) > 2; s0 = 0 if tot else cum; cum = r[1] if tot else cum + r[1]; B.append(dict(name=r[0], v=r[1], tot=tot, lo=min(s0, cum), hi=max(s0, cum)))
+    base = [b["lo"] for b in B]; up = [b["v"] if (not b["tot"] and b["v"] > 0) else None for b in B]; dn = [-b["v"] if (not b["tot"] and b["v"] < 0) else None for b in B]; tt = [b["v"] if b["tot"] else None for b in B]
+    PX, PY, PW, PH = .05, .1, .92, .76; lo_, ymax, _ = T.nice_ticks(0, max(b["hi"] for b in B) * 1.06, 6)
+    cd = CategoryChartData(); cd.categories = [b["name"] for b in B]
+    for nm, vals in (("기준", base), ("증가", up), ("감소", dn), ("합계", tt)): cd.add_series(nm, vals)
+    gf = sl.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
+    base_chart_style(ch, 12); ch.has_legend = False; plot_layout(ch, PX, PY, PW, PH)
+    pl = ch.plots[0]; pl.gap_width = 45; pl.overlap = 100
+    cols = [None, C["s"][0], C["down"], C["ink2"]]
+    for i_, s_ in enumerate(pl.series):
+        if i_ == 0: s_.format.fill.background(); s_.format.line.fill.background()
+        else: s_.format.fill.solid(); s_.format.fill.fore_color.rgb = RGB(cols[i_]); s_.format.line.fill.background()
+    va, ca = ch.value_axis, ch.category_axis
+    va.minimum_scale, va.maximum_scale = 0, ymax; va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.format.line.fill.background(); va.major_tick_mark = XL_TICK_MARK.NONE
+    ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"])
+    gx, gy, gw, gh = CX + CW * PX, CY + CH * PY, CW * PW, CH * PH
+    for i_, b in enumerate(B):                                                    # 값 라벨: 막대 위 텍스트 (데이터 연동은 없음)
+        txt = f"{b['v']:,}{unit}" if b["tot"] else f"{'+' if b['v'] > 0 else '−'}{abs(b['v'])}{unit}"
+        tbox(sl, gx + gw * (i_ + .5) / k - .6, gy + gh * (1 - b["hi"] / ymax) - .3, 1.2, .26, txt, 13, True, C["ink"], PP_ALIGN.CENTER, name=f"label_{b['name']}")
+    lx = CX
+    for lab, col in (("증가", C["s"][0]), ("감소", C["down"]), ("합계", C["ink2"])):
+        rect(sl, lx, CY - .02, .14, .14, col, radius=.03, name=f"legend_{lab}"); tbox(sl, lx + .2, CY - .04, .6, .22, lab, 11, False, C["ink2"]); lx += .85
+
+
+# ---------- 9. 나비(윙) 막대 (네이티브 클러스터 막대: 왼쪽 값을 음수로) ----------
+def s_wing(spec, n):
+    o = spec.get("options", {}); u, dg = o.get("unit", ""), o.get("digits", 1); d = spec["data"]; R = len(d["rows"])
+    sl = frame_for(spec, n)
+    cd = CategoryChartData(); cd.categories = d["rows"]; cd.add_series(d["left"]["name"], [-v for v in d["left"]["values"]]); cd.add_series(d["right"]["name"], d["right"]["values"])
+    PX, PY, PW, PH = .1, .09, .72, .88
+    gf = sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
+    base_chart_style(ch, 13); plot_layout(ch, PX, PY, PW, PH); ch.has_legend = True; ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(13)
+    pl = ch.plots[0]; pl.gap_width = 55; pl.overlap = 100
+    for s_, col in zip(pl.series, (C["s"][0], C["s"][1])): s_.format.fill.solid(); s_.format.fill.fore_color.rgb = RGB(col); s_.format.line.fill.background()
+    mx = max(max(d["left"]["values"]), max(d["right"]["values"])) * 1.18
+    va, ca = ch.value_axis, ch.category_axis
+    va.minimum_scale, va.maximum_scale = -mx, mx; va.visible = False; va.has_major_gridlines = False
+    ca.reverse_order = True; ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"]); ca.tick_labels.font.size = Pt(14); ca.tick_labels.font.bold = True; ca.tick_labels.font.color.rgb = RGB(C["ink"])
+    pl.has_data_labels = True; dls = pl.data_labels; fm = f'0.{"0" * dg}"{u}"'; dls.number_format = f"{fm};{fm}"; dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
+    dls.font.size = Pt(14); dls.font.bold = True; dls.font.color.rgb = RGB(C["ink"]); dls.font.name = T.FONT
+    hi = spec["derived"]["max_gap_index"]; yc = CY + CH * (PY + PH * (hi + .5) / R); gap = d["right"]["values"][hi] - d["left"]["values"][hi]
+    txt = f"{d['right']['name'] if gap > 0 else d['left']['name']} +{abs(gap):.{dg}f}{'%p' if u == '%' else u}"; w_ = .5 + .11 * len(txt)
+    chip = rect(sl, CX + CW - w_, yc - .15, w_, .3, C["ink"], radius=(.15 if SOFT else .05), name="gap_chip")
+    tf = chip.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = txt; style_run(r, 12, True, C["surface"])
+
+
+# ---------- 10. 사분면 버블 (네이티브 버블 차트 + 기준선 도형) ----------
+def s_quadrant(spec, n):
+    o = spec.get("options", {}); d = spec["data"]; P = d["points"]; Q = o.get("quadrants", {}); xr, yr = spec["derived"]["x_ref"], spec["derived"]["y_ref"]
+    sl = frame_for(spec, n)
+    cls = lambda p: ("t" if p["y"] >= yr else "b") + ("l" if p["x"] < xr else "r")
+    colof = lambda p: C["s"][0] if cls(p) == "tl" else C["s"][1] if cls(p) == "br" else C["mute"]
+    order_ = sorted(P, key=lambda p: -p.get("size", 1))                                   # 큰 버블부터 그려 작은 것이 위에 오게
+    cd = BubbleChartData(); sr = cd.add_series("항목")
+    for p in order_: sr.add_data_point(p["x"], p["y"], p.get("size", 1))
+    xmax = T.nice_ticks(0, max(p["x"] for p in P) * 1.1, 5)[1]; ymax = T.nice_ticks(0, max(p["y"] for p in P) * 1.12, 5)[1]
+    PX, PY, PW, PH = .07, .08, .91, .78
+    gf = sl.shapes.add_chart(XL_CHART_TYPE.BUBBLE, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
+    base_chart_style(ch, 12); plot_layout(ch, PX, PY, PW, PH); ch.has_legend = False
+    ch.plots[0].bubble_scale = 55; s_ = ch.plots[0].series[0]
+    for i_, p in enumerate(order_):                                                       # 점별 색·라벨 (이야기 사분면만 강조색)
+        pt = s_.points[i_]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(colof(p)); pt.format.line.color.rgb = RGB(C["surface"]); pt.format.line.width = Pt(1.5)
+        dl = pt.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = p["name"]; style_run(tf.paragraphs[0].runs[0], 12, True, C["ink"])
+    lx = CX + .1
+    for lab, col in ((Q.get("tl", ""), C["s"][0]), (Q.get("br", ""), C["s"][1]), ("그 외", C["mute"])):
+        if lab: rect(sl, lx, CY - .02, .14, .14, col, shape=MSO_SHAPE.OVAL, name=f"legend_{lab}"); tbox(sl, lx + .2, CY - .04, 1.2, .22, lab, 11, False, C["ink2"]); lx += .35 + .13 * len(lab)
+    xa, ya = ch.category_axis, ch.value_axis
+    for ax, mxv, ttl in ((xa, xmax, o.get("x_label", "")), (ya, ymax, o.get("y_label", ""))):
+        ax.minimum_scale, ax.maximum_scale = 0, mxv; ax.major_gridlines.format.line.color.rgb = RGB(C["grid"]); ax.format.line.color.rgb = RGB(C["axis"]); ax.major_tick_mark = XL_TICK_MARK.NONE
+        ax.has_title = True; ax.axis_title.text_frame.text = ttl; style_run(ax.axis_title.text_frame.paragraphs[0].runs[0], 12, False, C["ink2"])
+    gx, gy, gw, gh = CX + CW * PX, CY + CH * PY, CW * PW, CH * PH; X_ = lambda v: gx + gw * v / xmax; Y_ = lambda v: gy + gh * (1 - v / ymax)
+    for (x1, y1, x2, y2, nm) in ((X_(xr), gy, X_(xr), gy + gh, "x_ref"), (gx, Y_(yr), gx + gw, Y_(yr), "y_ref")):
+        ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2)); ln.line.color.rgb = RGB(C["ink2"]); ln.line.width = Pt(1); ln.name = nm
+    tbox(sl, X_(xr) - .8, gy - .2, 1.6, .2, f"평균 {xr:.1f}{o.get('x_unit', '')}", 11, True, C["ink2"], PP_ALIGN.CENTER); tbox(sl, gx + gw - 1.6, Y_(yr) - .24, 1.6, .22, f"평균 {yr:.1f}{o.get('y_unit', '')}", 11, True, C["ink2"], PP_ALIGN.RIGHT)
+    for k_, (x_, y_, al) in {"tl": (gx + .1, gy + .06, PP_ALIGN.LEFT), "tr": (gx + gw - 2.1, gy + .06, PP_ALIGN.RIGHT), "bl": (gx + .1, gy + gh - .3, PP_ALIGN.LEFT), "br": (gx + gw - 2.1, gy + gh - .3, PP_ALIGN.RIGHT)}.items():
+        if Q.get(k_): tbox(sl, x_, y_, 2, .24, Q[k_], 12, True, C["ink"] if k_ in ("tl", "br") else C["ink2"], al, name=f"quad_{k_}")
+
+
+# ---------- 11. 불렛 (도형: 구간 띠 + 실적 막대 + 목표 눈금 + 달성 칩) ----------
+def s_bullet(spec, n):
+    I = spec["data"]["items"]; sl = frame_for(spec, n); ach = [(i["target"] / i["actual"]) if i.get("lower_is_better") else (i["actual"] / i["target"]) for i in I]; ax = max(1.3, max(ach) * 1.08)
+    x0, x1 = CX + 3.1, CX + CW - 1.7; X_ = lambda a: x0 + (x1 - x0) * a / ax; pitch = (CH - .4) / len(I); top = CY + .35
+    for a_, lab in ((0, "0%"), (.5, "50%"), (1, "목표 100%")): tbox(sl, X_(a_) - .6, CY, 1.2, .22, lab, 11, a_ == 1, C["ink"] if a_ == 1 else C["ink2"], PP_ALIGN.CENTER)
+    for i, it in enumerate(I):
+        yc = top + i * pitch + pitch / 2; a = ach[i]; met = a >= 1; col = C["s"][0] if met else C["s"][1]; u = it.get("unit", ""); th = .3
+        tbox(sl, CX, yc - .27, 3.0, .26, it["name"], 14, True, C["ink"], name=f"name_{it['name']}")
+        tbox(sl, CX, yc - .01, 3.0, .22, f"실적 {it['actual']:g}{u} · 목표 {it['target']:g}{u}" + (" · 낮을수록 좋음" if it.get("lower_is_better") else ""), 10, False, C["ink2"])
+        for a0, a1, al in ((0, .9, 95), (.9, 1, 60), (1, ax, 30)):
+            bd = rect(sl, X_(a0), yc - th / 2, X_(a1) - X_(a0), th, C["grid"], name=f"band_{i}_{a0}"); alpha(bd, al)
+        rect(sl, x0, yc - .06, max(.05, X_(min(a, ax)) - x0), .12, col, radius=(.06 if SOFT else .02), name=f"actual_{it['name']}")
+        tk = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(X_(1)), Inches(yc - th / 2 - .05), Inches(X_(1)), Inches(yc + th / 2 + .05)); tk.line.color.rgb = RGB(C["ink"]); tk.line.width = Pt(2.5); tk.name = f"target_{it['name']}"
+        txt = f"{'달성' if met else '미달'} {a * 100:.0f}%"; w_ = .3 + .11 * len(txt); chip = rect(sl, x1 + .2, yc - .15, w_, .3, col, radius=(.15 if SOFT else .05), name=f"chip_{it['name']}")
+        tf = chip.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        pp = tf.paragraphs[0]; pp.alignment = PP_ALIGN.CENTER; rr = pp.add_run(); rr.text = txt; style_run(rr, 12, True, T.ink_on(col))
+
+
+# ---------- 12. 범프 (네이티브 라인: 순위 축 반전, 마커 안에 순위) ----------
+def s_bump(spec, n):
+    d = spec["data"]; o = spec.get("options", {}); S = d["series"]; m = len(d["x"]); k = len(S); hl = o.get("highlight")
+    sl = frame_for(spec, n)
+    cd = CategoryChartData(); cd.categories = d["x"]
+    for s_ in S: cd.add_series(s_["name"], s_["ranks"])
+    PX, PY, PW, PH = .07, .06, .74, .84
+    gf = sl.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
+    base_chart_style(ch, 13); plot_layout(ch, PX, PY, PW, PH); ch.has_legend = True; ch.legend.position = XL_LEGEND_POSITION.RIGHT; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(13)
+    va, ca = ch.value_axis, ch.category_axis
+    va.reverse_order = True; va.crosses = XL_AXIS_CROSSES.MAXIMUM; va.minimum_scale, va.maximum_scale, va.major_unit = .5, k + .5, 1; va.tick_label_position = XL_TICK_LABEL_POSITION.NONE
+    va.major_gridlines.format.line.color.rgb = RGB(C["grid"]); va.format.line.fill.background(); va.major_tick_mark = XL_TICK_MARK.NONE; ca.major_tick_mark = XL_TICK_MARK.NONE; hairline(ca, C["axis"])
+    pl = ch.plots[0]; pl.has_data_labels = True; dls = pl.data_labels; dls.position = XL_LABEL_POSITION.CENTER; dls.number_format = "0"; dls.number_format_is_linked = False; dls.font.size = Pt(12); dls.font.bold = True; dls.font.name = T.FONT
+    for s_, src in zip(pl.series, S):
+        is_h = src["name"] == hl; col = C["s"][0] if is_h else C["mute"]
+        s_.smooth = False; s_.format.line.color.rgb = RGB(col); s_.format.line.width = Pt(3.5 if is_h else 2)
+        s_.marker.style = XL_MARKER_STYLE.CIRCLE; s_.marker.size = 17; s_.marker.format.fill.solid(); s_.marker.format.fill.fore_color.rgb = RGB(col); s_.marker.format.line.color.rgb = RGB(C["surface"]); s_.marker.format.line.width = Pt(1.5)
+        s_.data_labels.show_value = True; s_.data_labels.font.size = Pt(12); s_.data_labels.font.bold = True; s_.data_labels.font.color.rgb = RGB(T.ink_on(col)); s_.data_labels.position = XL_LABEL_POSITION.CENTER; s_.data_labels.number_format = "0"; s_.data_labels.number_format_is_linked = False
+
+
 # ---------- 등록: 새 차트 유형은 s_<type>(spec, n)을 만들어 여기에 추가 ----------
-RENDERERS = {"line": s_line, "heatmap": s_heat, "bars": s_bar, "funnel": s_funnel, "donut": s_donut, "treemap": s_treemap, "tree": s_tree, "map": s_map, "bubbles": None}
+RENDERERS = {"line": s_line, "heatmap": s_heat, "bars": s_bar, "funnel": s_funnel, "donut": s_donut, "treemap": s_treemap, "tree": s_tree, "map": s_map, "bubbles": None, "waterfall": s_waterfall, "wing": s_wing, "quadrant": s_quadrant, "bullet": s_bullet, "bump": s_bump}
 
 if __name__ == "__main__":
     k_ = 0

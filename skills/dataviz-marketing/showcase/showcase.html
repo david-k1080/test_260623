@@ -52,6 +52,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 .slide .sub{position:absolute;left:64px;top:146px;font-size:16px;color:var(--ink2)}
 .chart{position:absolute;left:64px;top:188px;width:1152px;height:446px}
 .slide footer{position:absolute;left:64px;right:64px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);border-top:1px solid var(--grid);padding-top:12px}
+.slide footer .exp{display:inline-flex;gap:6px;margin-right:10px}
 .slide footer button{font:inherit;color:var(--ink2);background:transparent;border:1px solid var(--axis);border-radius:999px;padding:4px 14px;cursor:pointer}
 .slide footer button:hover{color:var(--ink);border-color:var(--ink2)}
 .viz-tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(28,26,24,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#efefef;border-radius:14px;padding:11px 15px;font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:120px}
@@ -70,7 +71,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 </style>
 </head>
 <body>
-<div class="bar"><span id="deckname"></span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span id="deckname"></span><span class="seg" id="pat"><button data-p="off" aria-pressed="true">패턴 끔</button><button data-p="on" aria-pressed="false">접근성 패턴</button></span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
 <div class="bar"><span class="themes" id="themes"></span></div>
 <div class="info" id="info"></div>
 <main id="deck"></main>
@@ -180,7 +181,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     } };
   }
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cfg = { soft: false };                      // 기본 = 크리스프(각진 규격). soft: 곡선·알약·둥근 캡·글로우 (선택)
+  const cfg = { soft: false, pattern: false };                      // 기본 = 크리스프(각진 규격). soft: 곡선·알약·둥근 캡·글로우 (선택)
 
   /* 단조(monotone) 3차 보간 — 곡선이지만 값을 넘어서 튀지 않는다(극값 보존, Fritsch–Carlson). 데이터 정직성을 지키는 곡선. */
   function monoPath(P) {
@@ -201,6 +202,14 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     }
     return d;
   }
+  /* 접근성 텍스처(옵트인): 색만으로 구분되지 않도록 45°/135° 빗금. 색은 유지하고 서피스색 줄무늬를 얹는다. k가 홀수면 45°, 짝수면 135°. */
+  function pat(svg, color, k) {
+    if (!cfg.pattern || k == null || k < 0) return color;
+    let defs = svg.querySelector('defs') || svgEl('defs', null, svg); const id = 'pt' + Math.random().toString(36).slice(2, 8);
+    const p = svgEl('pattern', { id, width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: `rotate(${k % 2 ? 45 : 135})` }, defs);
+    svgEl('rect', { width: 8, height: 8, fill: color }, p); svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: css(svg.parentNode, '--surface') || '#fff', 'stroke-width': 2.4, opacity: .5 }, p);
+    return `url(#${id})`;
+  }
   /* 큰 값 + 작은 단위(억, %, x) — 숫자가 주인공이 되도록 단위는 78% 크기·보통 굵기 */
   function valUnit(parent, x, y, val, unit, o) {
     const t = svgEl('text', Object.assign({ x, y, 'font-size': o.size, 'font-weight': 700, fill: o.fill, style: 'font-variant-numeric:tabular-nums' }, o.attrs || {}), parent);
@@ -217,7 +226,9 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     const { svg, W, H, c } = frame(host, spec), tp = tip(host);
     const M = { l: 48, r: 132, t: 40, b: 36 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
     const n = spec.x.length, all = spec.series.flatMap(s => s.values);
-    const ticks = niceTicks(Math.min(...all) * .8, Math.max(...all) * 1.05, 4), y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    const dgt = all.some(v => v % 1 !== 0) ? 1 : 0;                                     // 소수 데이터면 값 표기도 소수 한 자리 (10.2를 10으로 보이지 않게)
+    const refs = (spec.refs || []).filter(r => r.kind === 'hline'), all2 = all.concat(refs.map(r => r.value));
+    const ticks = niceTicks(Math.min(...all2) * .8, Math.max(...all2) * 1.05, 4), y0 = ticks[0], y1 = ticks[ticks.length - 1];
     const X = i => M.l + (n === 1 ? iw / 2 : iw * i / (n - 1)), Y = v => M.t + ih - (v - y0) / (y1 - y0) * ih;
     const col = (s, k) => s.muted ? c.mute : (s.color || c.s[k]);
 
@@ -240,8 +251,15 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
       svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: v === y0 ? c.axis : c.grid, 'stroke-width': 1 }, svg);
       text(svg, fmt.n(v), { x: M.l - 10, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
     });
-    spec.x.forEach((lab, i) => text(svg, lab, { x: X(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 12, fill: c.ink2 }));
+    const lw = Math.max(...spec.x.map(l => measure(String(l), 12))) + 12, stepL = n > 1 ? Math.max(1, Math.ceil(lw / (iw / (n - 1)))) : 1;     // 라벨이 겹치면 솎되 마지막 라벨은 항상 보인다
+    spec.x.forEach((lab, i) => { if (i % stepL === 0 || i === n - 1) { if (i !== n - 1 && n - 1 - i < stepL) return; text(svg, lab, { x: X(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 12, fill: c.ink2 }); } });
 
+    refs.forEach(r => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(r.value), y2: Y(r.value), stroke: c.ink2, 'stroke-width': 1.25 }, svg); text(svg, r.label || '', { x: M.l + 8, y: Y(r.value) - 6, 'font-size': 12, 'font-weight': 700, fill: c.ink2 }); });   // 기준선(hline)
+    if (spec.trend) {                                                                                                   // 이동평균 추세선(후행 평균)
+      const sr = spec.series[spec.trend.series || 0], w = spec.trend.window, pts = sr.values.map((v, i) => i >= w - 1 ? [X(i), Y(sr.values.slice(i - w + 1, i + 1).reduce((a, b) => a + b, 0) / w)] : null).filter(Boolean);
+      svgEl('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(''), fill: 'none', stroke: c.ink, 'stroke-width': 1.5, 'stroke-linejoin': 'round', opacity: .85 }, svg);
+      svgEl('line', { x1: lx + 4, x2: lx + 22, y1: 12, y2: 12, stroke: c.ink, 'stroke-width': 1.5 }, svg); text(svg, spec.trend.label || `${w}기간 이동평균`, { x: lx + 28, y: 16, 'font-size': 13, fill: c.ink2 });
+    }
     // 시리즈: 약한 것 먼저, 강조 시리즈를 위에
     const order = spec.series.map((s, k) => k).sort((a, b) => (spec.series[a].muted ? 0 : 1) - (spec.series[b].muted ? 0 : 1));
     const defs = svgEl('defs', null, svg);
@@ -268,7 +286,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     const ends = spec.series.map(s => s._ey).sort((a, b) => a - b), crowded = ends.some((v, i) => i && v - ends[i - 1] < 30);
     if (!crowded) spec.series.forEach(s => {
       const last = s.values[n - 1];
-      valUnit(svg, W - M.r + 16, s._ey + 6, fmt.n(last), spec.unit || '', { size: 18, fill: s.muted ? c.ink2 : c.ink, unitFill: c.ink2 });
+      valUnit(svg, W - M.r + 16, s._ey + 6, fmt.n(last, dgt), spec.unit || '', { size: 18, fill: s.muted ? c.ink2 : c.ink, unitFill: c.ink2 });
     });
     // 주석(콜아웃): 점선 아님 — 헤어라인 리더
     if (spec.note) {
@@ -286,7 +304,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     const show = (i, e) => {
       cur = Math.max(0, Math.min(n - 1, i));
       cross.setAttribute('x1', X(cur)); cross.setAttribute('x2', X(cur)); cross.setAttribute('opacity', .5);
-      const rows = spec.series.map((s, k) => { dots[k].setAttribute('cx', X(cur)); dots[k].setAttribute('cy', Y(s.values[cur])); dots[k].setAttribute('opacity', 1); return { color: col(s, k), value: fmt.n(s.values[cur]) + (spec.unit || ''), label: s.name }; });
+      const rows = spec.series.map((s, k) => { dots[k].setAttribute('cx', X(cur)); dots[k].setAttribute('cy', Y(s.values[cur])); dots[k].setAttribute('opacity', 1); return { color: col(s, k), value: fmt.n(s.values[cur], dgt) + (spec.unit || ''), label: s.name }; });
       if (spec.series.length === 2) { const a = spec.series[0].values[cur], b = spec.series[1].values[cur]; rows.push({ value: fmt.signed((a / b - 1) * 100, 1) + '%', label: `${spec.series[1].name} 대비` }); }
       const [px, py] = e ? [e.clientX, e.clientY] : clientXY(null, svg, X(cur), M.t + ih / 2);
       tp.show(px, py, spec.x[cur], rows);
@@ -319,7 +337,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
       const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${v.toFixed(d)}${unit}`, style: 'outline:none;cursor:default' }, svg);
       text(g, name, { x: M.l - 12, y: y + th / 2 + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': top ? 700 : 500, fill: top ? c.ink : c.ink2 });
       if (cfg.soft) svgEl('rect', { x: M.l, y, width: iw, height: th, rx: th / 2, fill: c.grid, opacity: .55 }, g);       // 은은한 트랙
-      const bar = svgEl('path', { d: barH(M.l, y, w, th, cfg.soft ? th / 2 : 5), fill: top ? c.s[0] : c.mute }, g);
+      const bar = svgEl('path', { d: barH(M.l, y, w, th, cfg.soft ? th / 2 : 5), fill: pat(svg, top ? c.s[0] : c.mute, top ? 1 : 2) }, g);
       if (!reduced() && spec.animate !== false) { bar.style.transformOrigin = `${M.l}px ${y}px`; bar.style.transform = 'scaleX(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .7s cubic-bezier(.22,.8,.3,1) ${i * 45}ms`; bar.style.transform = 'scaleX(1)'; }
       valUnit(g, M.l + w + 12, y + th / 2 + 6, v.toFixed(d), unit, { size: 16, fill: top ? c.ink : c.ink2, unitFill: c.ink2 });
       svgEl('rect', { x: 0, y: M.t + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);   // 히트 영역 = 행 전체
@@ -348,7 +366,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     spec.items.forEach(([name, v], k) => {
       const a = a0, b = a0 + v / total * Math.PI * 2; a0 = b;
       const a2 = a + gapA / 2 + capA, b2 = Math.max(a2 + .002, b - gapA / 2 - capA);
-      const el = svgEl('path', { d: arc(a2, b2), fill: 'none', stroke: c.s[k], 'stroke-width': sw, 'stroke-linecap': cfg.soft ? 'round' : 'butt', tabindex: 0, 'aria-label': `${name} ${v}${spec.unit || ''} ${(v / total * 100).toFixed(0)}%`, style: 'outline:none;transition:opacity .15s,stroke-width .15s' }, svg);
+      const el = svgEl('path', { d: arc(a2, b2), fill: 'none', stroke: pat(svg, c.s[k], k % 2 ? 1 : 2), 'stroke-width': sw, 'stroke-linecap': cfg.soft ? 'round' : 'butt', tabindex: 0, 'aria-label': `${name} ${v}${spec.unit || ''} ${(v / total * 100).toFixed(0)}%`, style: 'outline:none;transition:opacity .15s,stroke-width .15s' }, svg);
       slices.push({ el });
       const y = list.y + k * 52, row = svgEl('g', { style: 'transition:opacity .15s' }, svg); lis.push(row);
       svgEl('rect', { x: list.x, y: y - 12, width: 14, height: 14, rx: cfg.soft ? 7 : 3, fill: c.s[k] }, row);
@@ -398,7 +416,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
       kids.forEach(K => {
         const gp = cfg.soft ? 2 : 1, x = K.x + gp, y = K.y + gp, w = K.w - 2 * gp, h = K.h - 2 * gp, fg = inkOn(color);                // 2px 서피스 갭
         const g = svgEl('g', { tabindex: 0, 'aria-label': `${G.g.name} ${K.n} ${K.v}${unit}`, style: 'outline:none' }, svg);
-        const rc = svgEl('rect', { x, y, width: w, height: h, rx: cfg.soft ? 14 : 4, fill: color, style: 'transition:filter .15s' }, g);
+        const rc = svgEl('rect', { x, y, width: w, height: h, rx: cfg.soft ? 14 : 4, fill: pat(svg, color, G.k % 2 ? 1 : 2), style: 'transition:filter .15s' }, g);
         const t1 = measure(K.n, 14, 700), t2 = measure(K.v + unit, 13, 500);
         if (w >= Math.max(t1, t2) + 20 && h >= 46) { text(g, K.n, { x: x + 12, y: y + 24, 'font-size': 14, 'font-weight': 700, fill: fg }); text(g, K.v + unit, { x: x + 12, y: y + 43, 'font-size': 13, fill: fg, opacity: .9, style: 'font-variant-numeric:tabular-nums' }); }
         else if (w >= t1 + 16 && h >= 26) text(g, K.n, { x: x + 10, y: y + 19, 'font-size': 13, 'font-weight': 700, fill: fg });       // 이름만
@@ -507,7 +525,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     st.forEach(([name, v], i) => {
       const yc = yT(i) + th / 2, w = wOf(i), x = cx - w / 2;
       const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${fmt.n(v)}${unit}${i ? ' 전 단계 대비 ' + (conv[i] * 100).toFixed(1) + '%' : ''}`, style: 'outline:none' }, svg);
-      const bar = svgEl('rect', { x, y: yT(i), width: w, height: th, rx: soft ? th / 2 : 4, fill: col(i), style: 'transition:filter .15s' }, g);
+      const bar = svgEl('rect', { x, y: yT(i), width: w, height: th, rx: soft ? th / 2 : 4, fill: pat(svg, col(i), i % 2 ? 1 : 2), style: 'transition:filter .15s' }, g);
       if (!reduced() && spec.animate !== false) { bar.style.transformBox = 'fill-box'; bar.style.transformOrigin = 'center'; bar.style.transform = 'scaleX(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .6s cubic-bezier(.22,.8,.3,1) ${i * 70}ms, filter .15s`; bar.style.transform = 'scaleX(1)'; }
       svgEl('circle', { cx: 11, cy: yc, r: 11, fill: col(i) }, g);                                                            // 서수 칩
       text(g, String(i + 1), { x: 11, y: yc + 4.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: inkOn(col(i)) });
@@ -620,12 +638,145 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
   }
 
   /* ============================================================
+   * 8) 워터폴 — 시작 합계 → 증감 → 끝 합계. 증가=강조색, 감소=하락색(+부호 병기), 합계=중립. 연결선은 헤어라인.
+   * spec: { steps:[[이름,값,'total'?]], unit }
+   * ============================================================ */
+  function waterfall(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), unit = spec.unit || '', soft = cfg.soft, st = spec.steps, n = st.length;
+    let cum = 0; const B = st.map(r => { const tot = r.length > 2, s0 = tot ? 0 : cum; cum = tot ? r[1] : cum + r[1]; return { name: r[0], v: r[1], tot, lo: Math.min(s0, cum), hi: Math.max(s0, cum), end: cum }; });
+    const M = { l: 44, r: 16, t: 40, b: 38 }, iw = W - M.l - M.r, ih = H - M.t - M.b, ticks = niceTicks(0, Math.max(...B.map(b => b.hi)) * 1.06, 6), y1 = ticks[ticks.length - 1];
+    const Y = v => M.t + ih - v / y1 * ih, band = iw / n, bw = Math.min(58, band * .62), cx = i => M.l + band * (i + .5), net = B[n - 1].v - B[0].v;
+    [['증가', c.s[0]], ['감소', c.down], ['합계', c.ink2]].reduce((x, [lab, col]) => { svgEl('rect', { x, y: 6, width: 12, height: 12, rx: soft ? 6 : 3, fill: col }, svg); text(svg, lab, { x: x + 18, y: 16.5, 'font-size': 13, fill: c.ink2 }); return x + 18 + measure(lab, 13) + 20; }, M.l);
+    ticks.forEach(v => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? c.axis : c.grid }, svg); text(svg, fmt.n(v), { x: M.l - 10, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' }); });
+    B.forEach((b, i) => { if (i < n - 1) svgEl('line', { x1: cx(i) + bw / 2, x2: cx(i + 1) - bw / 2, y1: Y(b.end), y2: Y(b.end), stroke: c.axis }, svg); });
+    B.forEach((b, i) => {
+      const col = b.tot ? c.ink2 : b.v >= 0 ? pat(svg, c.s[0], 1) : pat(svg, c.down, 2), h = Math.max(2, Y(b.lo) - Y(b.hi));
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${b.name} ${b.tot ? fmt.n(b.v) : (b.v > 0 ? '+' : '−') + Math.abs(b.v)}${unit}`, style: 'outline:none' }, svg);
+      const bar = svgEl('rect', { x: cx(i) - bw / 2, y: Y(b.hi), width: bw, height: h, rx: soft ? 7 : 3, fill: col, style: 'transition:filter .15s' }, g);
+      if (!reduced() && spec.animate !== false) { bar.style.transformBox = 'fill-box'; bar.style.transformOrigin = 'bottom'; bar.style.transform = 'scaleY(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .6s cubic-bezier(.22,.8,.3,1) ${i * 50}ms, filter .15s`; bar.style.transform = 'scaleY(1)'; }
+      valUnit(g, cx(i), Y(b.hi) - 8, b.tot ? fmt.n(b.v) : (b.v > 0 ? '+' : '−') + Math.abs(b.v), unit, { size: 15, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'middle' } });
+      text(g, b.name, { x: cx(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': b.tot ? 700 : 500, fill: b.tot ? c.ink : c.ink2 });
+      svgEl('rect', { x: cx(i) - band / 2, y: M.t, width: band, height: ih + M.b, fill: 'transparent' }, g);
+      const on = e => { bar.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx(i), Y(b.hi));
+        tp.show(px, py, b.name, [{ value: (b.tot ? fmt.n(b.v) : (b.v > 0 ? '+' : '−') + Math.abs(b.v)) + unit, label: b.tot ? '합계' : '증감' }, { value: fmt.n(b.end) + unit, label: '누계' }, ...(b.tot ? [] : [{ value: fmt.signed(b.v / net * 100, 0) + '%', label: '순증감 대비' }])]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 9) 나비(윙) 막대 — 가운데 라벨 열, 양쪽으로 같은 스케일 막대. 격차가 가장 큰 행을 띠와 칩으로 강조.
+   * spec: { rows, left:{name,values}, right:{name,values}, unit, digits, highlight(행 인덱스) }
+   * ============================================================ */
+  function wing(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), unit = spec.unit || '', dg = spec.digits ?? 1, soft = cfg.soft, R = spec.rows.length, L = spec.left, Rt = spec.right;
+    const M = { t: 40, b: 6 }, gapW = 92, mid = W / 2, side = (W - gapW) / 2 - 120, mx = Math.max(...L.values, ...Rt.values) * 1.08, sx = v => v / mx * side, pitch = (H - M.t - M.b) / R, th = Math.min(24, pitch * .56);
+    svgEl('rect', { x: mid - gapW / 2 - 20 - measure(L.name, 14, 700), y: 8, width: 12, height: 12, rx: soft ? 6 : 3, fill: c.s[0] }, svg); text(svg, L.name, { x: mid - gapW / 2 - 2, y: 19, 'text-anchor': 'end', 'font-size': 14, 'font-weight': 700, fill: c.ink });
+    svgEl('rect', { x: mid + gapW / 2 + 2, y: 8, width: 12, height: 12, rx: soft ? 6 : 3, fill: c.s[1] }, svg); text(svg, Rt.name, { x: mid + gapW / 2 + 20, y: 19, 'font-size': 14, 'font-weight': 700, fill: c.ink });
+    const barL = (xr, y, w, h, r) => { r = Math.min(r, w, h / 2); return `M${xr} ${y}H${xr - w + r}Q${xr - w} ${y} ${xr - w} ${y + r}V${y + h - r}Q${xr - w} ${y + h} ${xr - w + r} ${y + h}H${xr}Z`; };
+    spec.rows.forEach((name, i) => {
+      const y = M.t + i * pitch + (pitch - th) / 2, yc = y + th / 2, lv = L.values[i], rv = Rt.values[i], hl = i === spec.highlight, rad = soft ? th / 2 : 4;
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${L.name} ${lv.toFixed(dg)}${unit} ${Rt.name} ${rv.toFixed(dg)}${unit}`, style: 'outline:none' }, svg);
+      if (hl) svgEl('rect', { x: 0, y: M.t + i * pitch + 2, width: W, height: pitch - 4, rx: soft ? 14 : 4, fill: c.ink, opacity: .045 }, g);
+      text(g, name, { x: mid, y: yc + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': hl ? 700 : 600, fill: c.ink });
+      const bl = svgEl('path', { d: barL(mid - gapW / 2, y, Math.max(2, sx(lv)), th, rad), fill: pat(svg, c.s[0], 1), style: 'transition:filter .15s' }, g), br = svgEl('path', { d: barH(mid + gapW / 2, y, Math.max(2, sx(rv)), th, rad), fill: pat(svg, c.s[1], 2), style: 'transition:filter .15s' }, g);
+      valUnit(g, mid - gapW / 2 - sx(lv) - 8, yc + 6, lv.toFixed(dg), unit, { size: 15, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'end' } });
+      valUnit(g, mid + gapW / 2 + sx(rv) + 8, yc + 6, rv.toFixed(dg), unit, { size: 15, fill: c.ink, unitFill: c.ink2 });
+      if (hl) { const gap = rv - lv, txt = `${gap > 0 ? Rt.name : L.name} +${Math.abs(gap).toFixed(dg)}${unit === '%' ? '%p' : unit}`, w = measure(txt, 13, 700) + 20; svgEl('rect', { x: W - w - 4, y: yc - 13, width: w, height: 26, rx: soft ? 13 : 6, fill: c.ink }, g); text(g, txt, { x: W - w / 2 - 4, y: yc + 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: c.surface }); }
+      svgEl('rect', { x: 0, y: M.t + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);
+      const on = e => { bl.style.filter = br.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, mid, yc); tp.show(px, py, name, [{ color: c.s[0], value: lv.toFixed(dg) + unit, label: L.name }, { color: c.s[1], value: rv.toFixed(dg) + unit, label: Rt.name }, { value: fmt.signed(rv - lv, dg) + (unit === '%' ? '%p' : unit), label: `격차 (${Rt.name} − ${L.name})` }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bl.style.filter = br.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bl.style.filter = br.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 10) 우선순위 사분면(버블) — x·y 기준선으로 4분면, 버블 면적 ∝ 크기. 이야기 사분면(증액 후보·효율 점검)만 강조색.
+   * spec: { points:[{name,x,y,size}], xRef, yRef, quadrants:{tl,tr,bl,br}, xLabel, yLabel, sizeLabel, xUnit, yUnit }
+   * ============================================================ */
+  function quadrant(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), P = spec.points, Q = spec.quadrants || {}, xu = spec.xUnit || '', yu = spec.yUnit || '', soft = cfg.soft;
+    const M = { l: 62, r: 24, t: 34, b: 52 }, iw = W - M.l - M.r, ih = H - M.t - M.b, xt = niceTicks(0, Math.max(...P.map(p => p.x)) * 1.1, 5), yt = niceTicks(0, Math.max(...P.map(p => p.y)) * 1.12, 5), x1 = xt[xt.length - 1], y1 = yt[yt.length - 1];
+    const X = v => M.l + v / x1 * iw, Y = v => M.t + ih - v / y1 * ih, smax = Math.max(...P.map(p => p.size || 1)), rad = p => 7 + 26 * Math.sqrt((p.size || 1) / smax);
+    const cls = p => (p.y >= spec.yRef ? 't' : 'b') + (p.x < spec.xRef ? 'l' : 'r'), colOf = p => cls(p) === 'tl' ? c.s[0] : cls(p) === 'br' ? c.s[1] : c.mute;
+    svgEl('rect', { x: M.l, y: M.t, width: X(spec.xRef) - M.l, height: Y(spec.yRef) - M.t, fill: c.s[0], opacity: .07, rx: soft ? 12 : 0 }, svg);
+    svgEl('rect', { x: X(spec.xRef), y: Y(spec.yRef), width: W - M.r - X(spec.xRef), height: M.t + ih - Y(spec.yRef), fill: c.s[1], opacity: .07, rx: soft ? 12 : 0 }, svg);
+    yt.forEach(v => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? c.axis : c.grid }, svg); text(svg, fmt.n(v, v % 1 ? 1 : 0), { x: M.l - 10, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' }); });
+    xt.forEach(v => text(svg, fmt.n(v), { x: X(v), y: M.t + ih + 18, 'text-anchor': 'middle', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' }));
+    text(svg, spec.xLabel || '', { x: M.l + iw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 13, fill: c.ink2 });
+    text(svg, spec.yLabel || '', { x: 14, y: M.t + ih / 2, 'text-anchor': 'middle', 'font-size': 13, fill: c.ink2, transform: `rotate(-90 14 ${M.t + ih / 2})` });
+    svgEl('line', { x1: X(spec.xRef), x2: X(spec.xRef), y1: M.t, y2: M.t + ih, stroke: c.ink2 }, svg); svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(spec.yRef), y2: Y(spec.yRef), stroke: c.ink2 }, svg);
+    text(svg, `평균 ${fmt.n(spec.xRef, 1)}${xu}`, { x: X(spec.xRef), y: M.t - 8, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
+    text(svg, `평균 ${fmt.n(spec.yRef, 1)}${yu}`, { x: W - M.r, y: Y(spec.yRef) - 6, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
+    [['tl', M.l + 10, M.t + 20, 'start'], ['tr', W - M.r - 10, M.t + 20, 'end'], ['bl', M.l + 10, M.t + ih - 10, 'start'], ['br', W - M.r - 10, M.t + ih - 10, 'end']].forEach(([k, x, y, a]) => Q[k] && text(svg, Q[k], { x, y, 'text-anchor': a, 'font-size': 13, 'font-weight': 700, fill: k === 'tl' ? c.ink : k === 'br' ? c.ink : c.ink2, opacity: k === 'tl' || k === 'br' ? 1 : .8 }));
+    const boxes = [], hit = (b, o) => !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1);
+    P.forEach(p => boxes.push({ x0: X(p.x) - rad(p), x1: X(p.x) + rad(p), y0: Y(p.y) - rad(p), y1: Y(p.y) + rad(p) }));
+    P.slice().sort((a, b) => (b.size || 1) - (a.size || 1)).forEach(p => {
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${p.name} ${spec.xLabel || 'x'} ${p.x}${xu} ${spec.yLabel || 'y'} ${p.y}${yu}`, style: 'outline:none' }, svg), cx = X(p.x), cy = Y(p.y), r = rad(p), col = colOf(p);
+      const dot = svgEl('circle', { cx, cy, r, fill: col, opacity: .88, stroke: c.surface, 'stroke-width': 2, style: 'transition:filter .15s' }, g); svgEl('circle', { cx, cy, r: Math.max(r, 14) + 6, fill: 'transparent' }, g);
+      const w = measure(p.name, 13, 600), cand = [[cx + r + 6, cy + 4.5, 'start', cx + r + 6, cx + r + 6 + w], [cx - r - 6, cy + 4.5, 'end', cx - r - 6 - w, cx - r - 6], [cx - w / 2, cy - r - 6, 'middle', cx - w / 2, cx + w / 2], [cx - w / 2, cy + r + 16, 'middle', cx - w / 2, cx + w / 2]];
+      for (const [lx, ly, an, a0, a1] of cand) { const b = { x0: a0, x1: a1, y0: ly - 13, y1: ly + 3 }; if (a0 < M.l || a1 > W - M.r || b.y0 < M.t || b.y1 > M.t + ih) continue; if (boxes.some(o => hit(b, o) && !(o.self))) continue; boxes.push(Object.assign(b, { self: false })); text(g, p.name, { x: lx, y: ly, 'text-anchor': an, 'font-size': 13, 'font-weight': 600, fill: c.ink, 'pointer-events': 'none' }); break; }   // 라벨은 겹치지 않을 때만 (안 되면 툴팁)
+      const on = e => { dot.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx, cy - r); tp.show(px, py, p.name, [{ value: p.x + xu, label: spec.xLabel || 'x' }, { value: p.y + yu, label: spec.yLabel || 'y' }, ...(p.size != null ? [{ value: String(p.size), label: spec.sizeLabel || '크기' }] : []), { value: Q[cls(p)] || '', label: '사분면' }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { dot.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { dot.style.filter = ''; tp.hide(); });
+    });
+    [[Q.tl, c.s[0]], [Q.br, c.s[1]], ['그 외', c.mute]].reduce((x, [lab, col]) => { if (!lab) return x; svgEl('circle', { cx: x + 6, cy: 12, r: 6, fill: col }, svg); text(svg, lab, { x: x + 18, y: 16.5, 'font-size': 13, fill: c.ink2 }); return x + 18 + measure(lab, 13) + 20; }, M.l);
+  }
+
+  /* ============================================================
+   * 11) 불렛(KPI 달성도) — 실적/목표를 100% 기준으로 정규화한 한 줄 막대. 목표 눈금 + 구간 띠 + 달성/미달 칩(색+글자 이중 표기).
+   * spec: { items:[{name,actual,target,unit,lower_is_better}] }
+   * ============================================================ */
+  function bullet(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), I = spec.items, soft = cfg.soft, ach = I.map(i => i.lower_is_better ? i.target / i.actual : i.actual / i.target), ax = Math.max(1.3, Math.max(...ach) * 1.08);
+    const M = { l: 250, r: 150, t: 40, b: 6 }, x0 = M.l, x1 = W - M.r, X = a => x0 + a / ax * (x1 - x0), pitch = (H - M.t - M.b) / I.length, bh = 12, th = 28;
+    const defs = svgEl('defs', null, svg);
+    [[0, 50], [50, 100], [100, 130]].forEach(([a, b]) => text(svg, a === 100 ? '목표 100%' : a + '%', { x: X(a / 100), y: 22, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': a === 100 ? 700 : 500, fill: a === 100 ? c.ink : c.ink2 }));
+    I.forEach((it, i) => {
+      const yc = M.t + i * pitch + pitch / 2, a = ach[i], met = a >= 1, col = met ? c.s[0] : c.s[1], g = svgEl('g', { tabindex: 0, 'aria-label': `${it.name} 실적 ${it.actual}${it.unit || ''} 목표 ${it.target}${it.unit || ''} 달성률 ${(a * 100).toFixed(0)}%`, style: 'outline:none' }, svg);
+      text(g, it.name, { x: 0, y: yc - 3, 'font-size': 15, 'font-weight': 600, fill: c.ink }); text(g, `실적 ${it.actual}${it.unit || ''} · 목표 ${it.target}${it.unit || ''}${it.lower_is_better ? ' (낮을수록 좋음)' : ''}`, { x: 0, y: yc + 15, 'font-size': 12, fill: c.ink2 });
+      const cid = 'bc' + Math.random().toString(36).slice(2, 7), cp = svgEl('clipPath', { id: cid }, defs); svgEl('rect', { x: x0, y: yc - th / 2, width: x1 - x0, height: th, rx: soft ? th / 2 : 3 }, cp);
+      const tr = svgEl('g', { 'clip-path': `url(#${cid})` }, g);
+      svgEl('rect', { x: x0, y: yc - th / 2, width: X(.9) - x0, height: th, fill: c.grid, opacity: .95 }, tr); svgEl('rect', { x: X(.9), y: yc - th / 2, width: X(1) - X(.9), height: th, fill: c.grid, opacity: .6 }, tr); svgEl('rect', { x: X(1), y: yc - th / 2, width: x1 - X(1), height: th, fill: c.grid, opacity: .3 }, tr);
+      const bar = svgEl('rect', { x: x0, y: yc - bh / 2, width: Math.max(3, X(Math.min(a, ax)) - x0), height: bh, rx: soft ? bh / 2 : 2, fill: col, style: 'transition:filter .15s' }, g);
+      svgEl('line', { x1: X(1), x2: X(1), y1: yc - th / 2 - 4, y2: yc + th / 2 + 4, stroke: c.ink, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
+      const txt = `${met ? '달성' : '미달'} ${(a * 100).toFixed(0)}%`, w = measure(txt, 14, 700) + 22, chip = svgEl('rect', { x: x1 + 18, y: yc - 14, width: w, height: 28, rx: soft ? 14 : 6, fill: col }, g); text(g, txt, { x: x1 + 18 + w / 2, y: yc + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: inkOn(col) });
+      svgEl('rect', { x: 0, y: M.t + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);
+      const on = e => { bar.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, X(a), yc); tp.show(px, py, it.name, [{ value: it.actual + (it.unit || ''), label: '실적' }, { value: it.target + (it.unit || ''), label: '목표' }, { value: (a * 100).toFixed(1) + '%', label: it.lower_is_better ? '달성률 (목표 ÷ 실적)' : '달성률' }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 12) 범프 — 시점별 순위 변화. 강조 항목만 색, 나머지는 회색. 점 안에 순위 숫자, 양끝에 이름.
+   * spec: { x:[], series:[{name,ranks}], highlight:이름 }
+   * ============================================================ */
+  function bump(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), S = spec.series, m = spec.x.length, n = S.length, soft = cfg.soft;
+    const M = { l: 110, r: 110, t: 24, b: 36 }, iw = W - M.l - M.r, ih = H - M.t - M.b, X = j => M.l + iw * j / (m - 1), Y = r => M.t + (r - 1) / (n - 1) * ih;
+    for (let r = 1; r <= n; r++) svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(r), y2: Y(r), stroke: c.grid }, svg);
+    spec.x.forEach((lab, j) => text(svg, lab, { x: X(j), y: H - 10, 'text-anchor': 'middle', 'font-size': 13, fill: c.ink2 }));
+    const order = S.slice().sort((a, b) => (a.name === spec.highlight ? 1 : 0) - (b.name === spec.highlight ? 1 : 0));
+    order.forEach(s => {
+      const hl = s.name === spec.highlight, col = hl ? c.s[0] : c.mute;
+      const d = s.ranks.map((r, j) => [X(j), Y(r)]).map((p, j, a) => j === 0 ? `M${p[0]} ${p[1]}` : (soft ? `C${(a[j - 1][0] + p[0]) / 2} ${a[j - 1][1]} ${(a[j - 1][0] + p[0]) / 2} ${p[1]} ${p[0]} ${p[1]}` : `L${p[0]} ${p[1]}`)).join('');
+      svgEl('path', { d, fill: 'none', stroke: col, 'stroke-width': hl ? 3.5 : 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+      text(svg, s.name, { x: M.l - 22, y: Y(s.ranks[0]) + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': hl ? 700 : 500, fill: hl ? c.ink : c.ink2 });
+      text(svg, s.name, { x: W - M.r + 22, y: Y(s.ranks[m - 1]) + 5, 'font-size': 14, 'font-weight': hl ? 700 : 500, fill: hl ? c.ink : c.ink2 });
+      s.ranks.forEach((r, j) => {
+        const g = svgEl('g', { tabindex: 0, 'aria-label': `${s.name} ${spec.x[j]} ${r}위`, style: 'outline:none' }, svg);
+        svgEl('circle', { cx: X(j), cy: Y(r), r: 12, fill: col, stroke: c.surface, 'stroke-width': 2.5 }, g); text(g, String(r), { x: X(j), y: Y(r) + 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: inkOn(col), 'pointer-events': 'none' });
+        svgEl('circle', { cx: X(j), cy: Y(r), r: 18, fill: 'transparent' }, g);
+        const on = e => { const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, X(j), Y(r)); tp.show(px, py, `${s.name} · ${spec.x[j]}`, [{ value: r + '위', label: '순위' }, ...(j ? [{ value: (s.ranks[j - 1] - r > 0 ? '▲ ' : s.ranks[j - 1] - r < 0 ? '▼ ' : '– ') + Math.abs(s.ranks[j - 1] - r), label: `${spec.x[j - 1]} 대비` }] : [])]); };
+        g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => tp.hide()); g.addEventListener('blur', () => tp.hide());
+      });
+    });
+  }
+
+  /* ============================================================
    * 스펙 렌더러 등록부 — 차트 스펙(JSON) 한 개로 어떤 차트든 그린다. 새 차트 유형은 Viz.register(type, (host, chartSpec) => …)로 추가.
    * ============================================================ */
   const geos = {};                                                    // 지도 지오메트리 이름 → 데이터 (예: geos.korea_provinces)
   const o_ = c => c.options || {};
   const RENDERERS = {
-    line: (h, c) => line(h, { aria: c.title, x: c.data.x, series: c.data.series, unit: o_(c).unit, unitLabel: o_(c).unitLabel, band: o_(c).band, note: o_(c).note }),
+    line: (h, c) => line(h, { aria: c.title, x: c.data.x, series: c.data.series, unit: o_(c).unit, unitLabel: o_(c).unitLabel, band: o_(c).band, note: o_(c).note, trend: o_(c).trend, refs: o_(c).refs }),
     heatmap: (h, c) => heatmap(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric, colLabel: o_(c).colLabel }),
     bubbles: (h, c) => bubbles(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric }),
     bars: (h, c) => bars(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, digits: o_(c).digits, highlight: o_(c).highlight, metric: o_(c).metric, ref: o_(c).ref }),
@@ -633,6 +784,11 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
     donut: (h, c) => donut(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, center: o_(c).center }),
     treemap: (h, c) => treemap(h, { aria: c.title, groups: c.data.groups, unit: o_(c).unit }),
     tree: (h, c) => tree(h, { aria: c.title, tree: JSON.parse(JSON.stringify(c.data.tree)) }),
+    waterfall: (h, c) => waterfall(h, { aria: c.title, steps: c.data.steps, unit: o_(c).unit }),
+    wing: (h, c) => wing(h, { aria: c.title, rows: c.data.rows, left: c.data.left, right: c.data.right, unit: o_(c).unit, digits: o_(c).digits, highlight: c.derived && c.derived.max_gap_index }),
+    quadrant: (h, c) => quadrant(h, { aria: c.title, points: c.data.points, xRef: c.derived.x_ref, yRef: c.derived.y_ref, quadrants: o_(c).quadrants, xLabel: o_(c).x_label, yLabel: o_(c).y_label, sizeLabel: o_(c).size_label, xUnit: o_(c).x_unit, yUnit: o_(c).y_unit }),
+    bullet: (h, c) => bullet(h, { aria: c.title, items: c.data.items }),
+    bump: (h, c) => bump(h, { aria: c.title, x: c.data.x, series: c.data.series, highlight: o_(c).highlight }),
     map: (h, c) => choropleth(h, { aria: c.title, geo: geos[c.geo], values: c.data.values, unit: o_(c).unit, metric: o_(c).metric, labelShift: o_(c).labelShift })
   };
   function render(host, c) {
@@ -647,7 +803,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 })(window);
 </script>
 <script>
-const SPEC = {"version": 1, "meta": {"deck": "마케팅 차트 쇼케이스", "source": "출처: 샘플 데이터 (가상)"}, "charts": [{"id": "ts", "type": "line", "eyebrow": "01  시계열 분석", "title": "7월 여름 캠페인을 기점으로 매출이 전년 대비 격차를 벌렸다 — 11월 현재 +36%", "sub": "월별 매출 (억 원), 2026 vs 2025", "data": {"x": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월"], "series": [{"name": "2026", "values": [46, 44, 50, 55, 60, 58, 76, 82, 79, 84, 95]}, {"name": "2025", "values": [42, 40, 45, 48, 52, 50, 55, 53, 58, 62, 70], "muted": true}]}, "options": {"unit": "억", "unitLabel": "억 원", "x_label": "월", "band": {"from": 6, "to": 8, "label": "여름 캠페인"}, "note": {"i": 10, "series": 0, "text": "전년 대비 +36%"}}, "checks": [{"kind": "ratio_increases", "a": 0, "b": 1, "from": 5}], "derived": {"last_label": "11월", "s0_name": "2026", "s0_last": 95, "yoy_last": 0.3571428571428572, "band_label": "여름 캠페인", "band_from_label": "7월", "band_to_label": "9월"}, "table": {"head": ["월", "2026 (억)", "2025 (억)", "증감"], "rows": [["1월", 46, 42, "+9.5%"], ["2월", 44, 40, "+10.0%"], ["3월", 50, 45, "+11.1%"], ["4월", 55, 48, "+14.6%"], ["5월", 60, 52, "+15.4%"], ["6월", 58, 50, "+16.0%"], ["7월", 76, 55, "+38.2%"], ["8월", 82, 53, "+54.7%"], ["9월", 79, 58, "+36.2%"], ["10월", 84, 62, "+35.5%"], ["11월", 95, 70, "+35.7%"]]}}, {"id": "xt", "type": "heatmap", "eyebrow": "02  교차분석", "title": "전환은 20대 × SNS에서 가장 높고, 연령이 오를수록 오프라인으로 무게가 옮겨 간다", "sub": "연령대 × 채널 구매 전환율 (%)", "data": {"rows": ["10대", "20대", "30대", "40대", "50대+"], "cols": ["검색", "SNS", "영상", "옥외", "오프라인"], "values": [[2.1, 5.8, 4.9, 1.2, 0.8], [3.6, 7.9, 6.2, 2.4, 1.5], [5.2, 6.1, 5.4, 3.1, 2.9], [5.8, 3.9, 4.2, 3.4, 4.1], [4.6, 2.1, 3.3, 2.8, 4.8]]}, "options": {"unit": "%", "digits": 1, "metric": "전환율", "colLabel": "채널 →", "row_label": "연령대"}, "checks": [{"kind": "argmax_cell", "row": "20대", "col": "SNS"}, {"kind": "increasing", "col": "오프라인"}], "derived": {"max_val": 7.9, "best_row": "20대", "best_col": "SNS", "best_pair": "20대 × SNS", "mean": 3.924}, "table": {"head": ["연령대", "검색 (%)", "SNS (%)", "영상 (%)", "옥외 (%)", "오프라인 (%)"], "rows": [["10대", 2.1, 5.8, 4.9, 1.2, 0.8], ["20대", 3.6, 7.9, 6.2, 2.4, 1.5], ["30대", 5.2, 6.1, 5.4, 3.1, 2.9], ["40대", 5.8, 3.9, 4.2, 3.4, 4.1], ["50대+", 4.6, 2.1, 3.3, 2.8, 4.8]]}}, {"id": "xt2", "type": "bubbles", "eyebrow": "02b  교차분석 · 버블", "data_from": "xt", "title": "같은 데이터를 원의 면적으로 읽으면 20대 × SNS의 격차가 한층 선명하다", "sub": "연령대 × 채널 구매 전환율 (%) — 원 면적 = 전환율", "options": {"unit": "%", "digits": 1, "metric": "전환율", "row_label": "연령대"}, "data": {"rows": ["10대", "20대", "30대", "40대", "50대+"], "cols": ["검색", "SNS", "영상", "옥외", "오프라인"], "values": [[2.1, 5.8, 4.9, 1.2, 0.8], [3.6, 7.9, 6.2, 2.4, 1.5], [5.2, 6.1, 5.4, 3.1, 2.9], [5.8, 3.9, 4.2, 3.4, 4.1], [4.6, 2.1, 3.3, 2.8, 4.8]]}, "derived": {"max_val": 7.9, "best_row": "20대", "best_col": "SNS", "best_pair": "20대 × SNS", "mean": 3.924}, "table": {"head": ["연령대", "검색 (%)", "SNS (%)", "영상 (%)", "옥외 (%)", "오프라인 (%)"], "rows": [["10대", 2.1, 5.8, 4.9, 1.2, 0.8], ["20대", 3.6, 7.9, 6.2, 2.4, 1.5], ["30대", 5.2, 6.1, 5.4, 3.1, 2.9], ["40대", 5.8, 3.9, 4.2, 3.4, 4.1], ["50대+", 4.6, 2.1, 3.3, 2.8, 4.8]]}}, {"id": "bar", "type": "bars", "eyebrow": "03  효율 비교", "title": "검색·커머스가 평균의 1.5배 이상 효율 — 하위 3개 채널은 예산 재배분 후보", "sub": "채널별 ROAS (광고비 1원당 매출, 배) · 하위 3개: DOOH·TV·라디오", "data": {"items": [["검색", 5.2], ["커머스", 4.6], ["SNS", 3.8], ["영상", 3.1], ["제휴", 2.7], ["DOOH", 2.2], ["TV", 1.6], ["라디오", 1.1]]}, "options": {"unit": "x", "digits": 1, "highlight": 2, "metric": "ROAS", "ref": {"value": 3.0, "label": "평균 3.0x"}}, "checks": [{"kind": "top_is", "names": ["검색", "커머스"]}], "derived": {"mean": 3.0375, "top1_name": "검색", "top1": 5.2, "top2_join": "검색·커머스", "top2_min_ratio": 1.5144032921810697, "bottom3_join": "DOOH·TV·라디오", "n": 8}, "table": {"head": ["항목", "ROAS (x)"], "rows": [["검색", "5.2"], ["커머스", "4.6"], ["SNS", "3.8"], ["영상", "3.1"], ["제휴", "2.7"], ["DOOH", "2.2"], ["TV", "1.6"], ["라디오", "1.1"]]}}, {"id": "funnel", "type": "funnel", "eyebrow": "03b  퍼널 전환", "title": "가장 큰 이탈은 장바구니 이후 — 10명 중 7명이 구매로 이어지지 않았다 (이탈 71.8%)", "sub": "단계별 사용자 수 (명), 클릭 이후 · 막대 너비 = 사용자 수", "data": {"stages": [["클릭", 372000], ["랜딩 방문", 301000], ["상품 조회", 168000], ["장바구니", 54200], ["구매", 15300]], "lead": {"label": "노출", "value": 12400000}}, "options": {"unit": "명", "lead": "노출 1,240만 → 클릭률 3.0%"}, "checks": [{"kind": "worst_is", "name": "구매"}], "derived": {"worst_index": 4, "worst_name": "구매", "worst_prev_name": "장바구니", "worst_conv": 0.2822878228782288, "worst_leak": 0.7177121771217712, "worst_leak10": 7, "worst_leak_count": 38900, "overall": 0.04112903225806452, "first_name": "클릭", "last_name": "구매", "lead_label": "노출", "lead_value": 12400000, "ctr": 0.03}, "table": {"head": ["단계", "사용자 (명)", "전 단계 대비", "첫 단계 대비"], "rows": [["클릭", 372000, "—", "100.0%"], ["랜딩 방문", 301000, "80.9%", "80.9%"], ["상품 조회", 168000, "55.8%", "45.2%"], ["장바구니", 54200, "32.3%", "14.6%"], ["구매", 15300, "28.2%", "4.1%"]]}}, {"id": "donut", "type": "donut", "eyebrow": "04  구성 비율", "title": "예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다", "sub": "2026 매체군별 집행 예산 (억 원, 합계 100억)", "data": {"items": [["디지털 영상", 38], ["검색·커머스", 27], ["SNS", 21], ["오프라인", 14]]}, "options": {"unit": "억", "center": {"label": "총 집행", "value": "100억"}}, "checks": [{"kind": "top_is", "names": ["디지털 영상", "검색·커머스"]}], "derived": {"total": 100, "top1_name": "디지털 영상", "top2_join": "디지털 영상·검색·커머스", "top2_share": 0.65}, "table": {"head": ["구분", "값 (억)", "비중"], "rows": [["디지털 영상", 38, "38%"], ["검색·커머스", 27, "27%"], ["SNS", 21, "21%"], ["오프라인", 14, "14%"]]}}, {"id": "tm", "type": "treemap", "eyebrow": "05  트리맵", "title": "유튜브 한 매체가 전체의 20% — 상위 3개 매체가 46%를 차지한다", "sub": "매체군 › 매체별 집행 예산 (억 원)", "data": {"groups": [{"name": "디지털 영상", "children": [["유튜브", 20], ["숏폼", 10], ["CTV", 8]]}, {"name": "검색·커머스", "children": [["네이버", 14], ["쿠팡", 8], ["구글", 5]]}, {"name": "SNS", "children": [["인스타그램", 12], ["메타 피드", 5], ["X", 4]]}, {"name": "오프라인", "children": [["DOOH", 6], ["옥외", 3], ["현장", 3], ["라디오", 2]]}]}, "options": {"unit": "억"}, "checks": [{"kind": "top_is", "names": ["유튜브"]}], "derived": {"total": 100, "top1_name": "유튜브", "top1_share": 0.2, "top3_share": 0.46}, "table": {"head": ["그룹", "항목", "값 (억)"], "rows": [["디지털 영상", "유튜브", 20], ["디지털 영상", "숏폼", 10], ["디지털 영상", "CTV", 8], ["검색·커머스", "네이버", 14], ["검색·커머스", "쿠팡", 8], ["검색·커머스", "구글", 5], ["SNS", "인스타그램", 12], ["SNS", "메타 피드", 5], ["SNS", "X", 4], ["오프라인", "DOOH", 6], ["오프라인", "옥외", 3], ["오프라인", "현장", 3], ["오프라인", "라디오", 2]]}}, {"id": "tree", "type": "tree", "eyebrow": "06  KPI 드라이버 트리", "title": "매출 95억의 핵심 경로는 방문자 › 유료 › 검색", "sub": "매출 = 방문자 × 구매전환율 × 객단가", "data": {"tree": {"name": "매출", "value": "95억", "children": [{"name": "방문자", "value": "4,200만", "children": [{"name": "유료", "value": "2,500만", "children": [{"name": "검색", "value": "1,100만", "hl": true}, {"name": "SNS", "value": "900만"}, {"name": "영상", "value": "500만"}], "hl": true}, {"name": "자연 유입", "value": "1,700만"}], "hl": true}, {"name": "구매전환율", "value": "3.4%", "children": [{"name": "신규", "value": "2.6%"}, {"name": "재구매", "value": "5.8%"}]}, {"name": "객단가", "value": "6.65만", "children": [{"name": "번들", "value": "8.2만"}, {"name": "단품", "value": "4.9만"}]}]}}, "options": {}, "derived": {"root_name": "매출", "root_value": "95억", "hl_path": "방문자 › 유료 › 검색"}, "table": {"head": ["지표", "값"], "rows": [["매출", "95억"], ["  방문자", "4,200만"], ["    유료", "2,500만"], ["      검색", "1,100만"], ["      SNS", "900만"], ["      영상", "500만"], ["    자연 유입", "1,700만"], ["  구매전환율", "3.4%"], ["    신규", "2.6%"], ["    재구매", "5.8%"], ["  객단가", "6.65만"], ["    번들", "8.2만"], ["    단품", "4.9만"]]}}, {"id": "map", "type": "map", "eyebrow": "07  지역 분석", "geo": "korea_provinces", "title": "브랜드 인지도는 서울·경기·인천이 앞서고 제주·전남·전북이 가장 낮다", "sub": "시도별 브랜드 인지도 (%)", "data": {"values": {"서울": 68, "부산": 54, "대구": 49, "인천": 57, "광주": 46, "대전": 52, "울산": 50, "세종": 55, "경기": 61, "강원": 41, "충북": 44, "충남": 47, "전북": 40, "전남": 38, "경북": 42, "경남": 45, "제주": 36}}, "options": {"unit": "%", "metric": "브랜드 인지도", "row_label": "시도", "labelShift": {"경기": [0.22, 0.3]}}, "checks": [{"kind": "top_is", "names": ["서울", "경기", "인천"]}], "derived": {"top3_join": "서울·경기·인천", "bottom3_join": "제주·전남·전북", "top1_name": "서울", "max_val": 68, "min_val": 36}, "table": {"head": ["시도", "브랜드 인지도 (%)"], "rows": [["서울", 68], ["경기", 61], ["인천", 57], ["세종", 55], ["부산", 54], ["대전", 52], ["울산", 50], ["대구", 49], ["충남", 47], ["광주", 46], ["경남", 45], ["충북", 44], ["경북", 42], ["강원", 41], ["전북", 40], ["전남", 38], ["제주", 36]]}}], "warnings": []}, THEMES = [
+const SPEC = {"version": 1, "meta": {"deck": "마케팅 차트 쇼케이스", "source": "출처: 샘플 데이터 (가상)"}, "charts": [{"id": "ts", "type": "line", "eyebrow": "01  시계열 분석", "title": "7월 여름 캠페인을 기점으로 매출이 전년 대비 격차를 벌렸다 — 11월 현재 +36%", "sub": "월별 매출 (억 원), 2026 vs 2025", "data": {"x": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월"], "series": [{"name": "2026", "values": [46, 44, 50, 55, 60, 58, 76, 82, 79, 84, 95]}, {"name": "2025", "values": [42, 40, 45, 48, 52, 50, 55, 53, 58, 62, 70], "muted": true}]}, "options": {"unit": "억", "unitLabel": "억 원", "x_label": "월", "band": {"from": 6, "to": 8, "label": "여름 캠페인"}, "note": {"i": 10, "series": 0, "text": "전년 대비 +36%"}}, "checks": [{"kind": "ratio_increases", "a": 0, "b": 1, "from": 5}], "derived": {"last_label": "11월", "s0_name": "2026", "s0_last": 95, "yoy_last": 0.3571428571428572, "s0_first": 46, "growth_total": 1.0652173913043477, "band_label": "여름 캠페인", "band_from_label": "7월", "band_to_label": "9월"}, "table": {"head": ["월", "2026 (억)", "2025 (억)", "증감"], "rows": [["1월", 46, 42, "+9.5%"], ["2월", 44, 40, "+10.0%"], ["3월", 50, 45, "+11.1%"], ["4월", 55, 48, "+14.6%"], ["5월", 60, 52, "+15.4%"], ["6월", 58, 50, "+16.0%"], ["7월", 76, 55, "+38.2%"], ["8월", 82, 53, "+54.7%"], ["9월", 79, 58, "+36.2%"], ["10월", 84, 62, "+35.5%"], ["11월", 95, 70, "+35.7%"]]}}, {"id": "xt", "type": "heatmap", "eyebrow": "02  교차분석", "title": "전환은 20대 × SNS에서 가장 높고, 연령이 오를수록 오프라인으로 무게가 옮겨 간다", "sub": "연령대 × 채널 구매 전환율 (%)", "data": {"rows": ["10대", "20대", "30대", "40대", "50대+"], "cols": ["검색", "SNS", "영상", "옥외", "오프라인"], "values": [[2.1, 5.8, 4.9, 1.2, 0.8], [3.6, 7.9, 6.2, 2.4, 1.5], [5.2, 6.1, 5.4, 3.1, 2.9], [5.8, 3.9, 4.2, 3.4, 4.1], [4.6, 2.1, 3.3, 2.8, 4.8]]}, "options": {"unit": "%", "digits": 1, "metric": "전환율", "colLabel": "채널 →", "row_label": "연령대"}, "checks": [{"kind": "argmax_cell", "row": "20대", "col": "SNS"}, {"kind": "increasing", "col": "오프라인"}], "derived": {"max_val": 7.9, "best_row": "20대", "best_col": "SNS", "best_pair": "20대 × SNS", "mean": 3.924}, "table": {"head": ["연령대", "검색 (%)", "SNS (%)", "영상 (%)", "옥외 (%)", "오프라인 (%)"], "rows": [["10대", 2.1, 5.8, 4.9, 1.2, 0.8], ["20대", 3.6, 7.9, 6.2, 2.4, 1.5], ["30대", 5.2, 6.1, 5.4, 3.1, 2.9], ["40대", 5.8, 3.9, 4.2, 3.4, 4.1], ["50대+", 4.6, 2.1, 3.3, 2.8, 4.8]]}}, {"id": "xt2", "type": "bubbles", "eyebrow": "02b  교차분석 · 버블", "data_from": "xt", "title": "같은 데이터를 원의 면적으로 읽으면 20대 × SNS의 격차가 한층 선명하다", "sub": "연령대 × 채널 구매 전환율 (%) — 원 면적 = 전환율", "options": {"unit": "%", "digits": 1, "metric": "전환율", "row_label": "연령대"}, "data": {"rows": ["10대", "20대", "30대", "40대", "50대+"], "cols": ["검색", "SNS", "영상", "옥외", "오프라인"], "values": [[2.1, 5.8, 4.9, 1.2, 0.8], [3.6, 7.9, 6.2, 2.4, 1.5], [5.2, 6.1, 5.4, 3.1, 2.9], [5.8, 3.9, 4.2, 3.4, 4.1], [4.6, 2.1, 3.3, 2.8, 4.8]]}, "derived": {"max_val": 7.9, "best_row": "20대", "best_col": "SNS", "best_pair": "20대 × SNS", "mean": 3.924}, "table": {"head": ["연령대", "검색 (%)", "SNS (%)", "영상 (%)", "옥외 (%)", "오프라인 (%)"], "rows": [["10대", 2.1, 5.8, 4.9, 1.2, 0.8], ["20대", 3.6, 7.9, 6.2, 2.4, 1.5], ["30대", 5.2, 6.1, 5.4, 3.1, 2.9], ["40대", 5.8, 3.9, 4.2, 3.4, 4.1], ["50대+", 4.6, 2.1, 3.3, 2.8, 4.8]]}}, {"id": "bar", "type": "bars", "eyebrow": "03  효율 비교", "title": "검색·커머스가 평균의 1.5배 이상 효율 — 하위 3개 채널은 예산 재배분 후보", "sub": "채널별 ROAS (광고비 1원당 매출, 배) · 하위 3개: DOOH·TV·라디오", "data": {"items": [["검색", 5.2], ["커머스", 4.6], ["SNS", 3.8], ["영상", 3.1], ["제휴", 2.7], ["DOOH", 2.2], ["TV", 1.6], ["라디오", 1.1]]}, "options": {"unit": "x", "digits": 1, "highlight": 2, "metric": "ROAS", "ref": {"value": 3.0, "label": "평균 3.0x"}}, "checks": [{"kind": "top_is", "names": ["검색", "커머스"]}], "derived": {"mean": 3.0375, "top1_name": "검색", "top1": 5.2, "top2_join": "검색·커머스", "top2_min_ratio": 1.5144032921810697, "bottom3_join": "DOOH·TV·라디오", "n": 8}, "table": {"head": ["항목", "ROAS (x)"], "rows": [["검색", "5.2"], ["커머스", "4.6"], ["SNS", "3.8"], ["영상", "3.1"], ["제휴", "2.7"], ["DOOH", "2.2"], ["TV", "1.6"], ["라디오", "1.1"]]}}, {"id": "funnel", "type": "funnel", "eyebrow": "03b  퍼널 전환", "title": "가장 큰 이탈은 장바구니 이후 — 10명 중 7명이 구매로 이어지지 않았다 (이탈 71.8%)", "sub": "단계별 사용자 수 (명), 클릭 이후 · 막대 너비 = 사용자 수", "data": {"stages": [["클릭", 372000], ["랜딩 방문", 301000], ["상품 조회", 168000], ["장바구니", 54200], ["구매", 15300]], "lead": {"label": "노출", "value": 12400000}}, "options": {"unit": "명", "lead": "노출 1,240만 → 클릭률 3.0%"}, "checks": [{"kind": "worst_is", "name": "구매"}], "derived": {"worst_index": 4, "worst_name": "구매", "worst_prev_name": "장바구니", "worst_conv": 0.2822878228782288, "worst_leak": 0.7177121771217712, "worst_leak10": 7, "worst_leak_count": 38900, "overall": 0.04112903225806452, "first_name": "클릭", "last_name": "구매", "lead_label": "노출", "lead_value": 12400000, "ctr": 0.03}, "table": {"head": ["단계", "사용자 (명)", "전 단계 대비", "첫 단계 대비"], "rows": [["클릭", 372000, "—", "100.0%"], ["랜딩 방문", 301000, "80.9%", "80.9%"], ["상품 조회", 168000, "55.8%", "45.2%"], ["장바구니", 54200, "32.3%", "14.6%"], ["구매", 15300, "28.2%", "4.1%"]]}}, {"id": "donut", "type": "donut", "eyebrow": "04  구성 비율", "title": "예산의 65%가 디지털 영상·검색·커머스 두 축에 쏠려 있다", "sub": "2026 매체군별 집행 예산 (억 원, 합계 100억)", "data": {"items": [["디지털 영상", 38], ["검색·커머스", 27], ["SNS", 21], ["오프라인", 14]]}, "options": {"unit": "억", "center": {"label": "총 집행", "value": "100억"}}, "checks": [{"kind": "top_is", "names": ["디지털 영상", "검색·커머스"]}], "derived": {"total": 100, "top1_name": "디지털 영상", "top2_join": "디지털 영상·검색·커머스", "top2_share": 0.65}, "table": {"head": ["구분", "값 (억)", "비중"], "rows": [["디지털 영상", 38, "38%"], ["검색·커머스", 27, "27%"], ["SNS", 21, "21%"], ["오프라인", 14, "14%"]]}}, {"id": "tm", "type": "treemap", "eyebrow": "05  트리맵", "title": "유튜브 한 매체가 전체의 20% — 상위 3개 매체가 46%를 차지한다", "sub": "매체군 › 매체별 집행 예산 (억 원)", "data": {"groups": [{"name": "디지털 영상", "children": [["유튜브", 20], ["숏폼", 10], ["CTV", 8]]}, {"name": "검색·커머스", "children": [["네이버", 14], ["쿠팡", 8], ["구글", 5]]}, {"name": "SNS", "children": [["인스타그램", 12], ["메타 피드", 5], ["X", 4]]}, {"name": "오프라인", "children": [["DOOH", 6], ["옥외", 3], ["현장", 3], ["라디오", 2]]}]}, "options": {"unit": "억"}, "checks": [{"kind": "top_is", "names": ["유튜브"]}], "derived": {"total": 100, "top1_name": "유튜브", "top1_share": 0.2, "top3_share": 0.46}, "table": {"head": ["그룹", "항목", "값 (억)"], "rows": [["디지털 영상", "유튜브", 20], ["디지털 영상", "숏폼", 10], ["디지털 영상", "CTV", 8], ["검색·커머스", "네이버", 14], ["검색·커머스", "쿠팡", 8], ["검색·커머스", "구글", 5], ["SNS", "인스타그램", 12], ["SNS", "메타 피드", 5], ["SNS", "X", 4], ["오프라인", "DOOH", 6], ["오프라인", "옥외", 3], ["오프라인", "현장", 3], ["오프라인", "라디오", 2]]}}, {"id": "tree", "type": "tree", "eyebrow": "06  KPI 드라이버 트리", "title": "매출 95억의 핵심 경로는 방문자 › 유료 › 검색", "sub": "매출 = 방문자 × 구매전환율 × 객단가", "data": {"tree": {"name": "매출", "value": "95억", "children": [{"name": "방문자", "value": "4,200만", "children": [{"name": "유료", "value": "2,500만", "children": [{"name": "검색", "value": "1,100만", "hl": true}, {"name": "SNS", "value": "900만"}, {"name": "영상", "value": "500만"}], "hl": true}, {"name": "자연 유입", "value": "1,700만"}], "hl": true}, {"name": "구매전환율", "value": "3.4%", "children": [{"name": "신규", "value": "2.6%"}, {"name": "재구매", "value": "5.8%"}]}, {"name": "객단가", "value": "6.65만", "children": [{"name": "번들", "value": "8.2만"}, {"name": "단품", "value": "4.9만"}]}]}}, "options": {}, "derived": {"root_name": "매출", "root_value": "95억", "hl_path": "방문자 › 유료 › 검색"}, "table": {"head": ["지표", "값"], "rows": [["매출", "95억"], ["  방문자", "4,200만"], ["    유료", "2,500만"], ["      검색", "1,100만"], ["      SNS", "900만"], ["      영상", "500만"], ["    자연 유입", "1,700만"], ["  구매전환율", "3.4%"], ["    신규", "2.6%"], ["    재구매", "5.8%"], ["  객단가", "6.65만"], ["    번들", "8.2만"], ["    단품", "4.9만"]]}}, {"id": "map", "type": "map", "eyebrow": "07  지역 분석", "geo": "korea_provinces", "title": "브랜드 인지도는 서울·경기·인천이 앞서고 제주·전남·전북이 가장 낮다", "sub": "시도별 브랜드 인지도 (%)", "data": {"values": {"서울": 68, "부산": 54, "대구": 49, "인천": 57, "광주": 46, "대전": 52, "울산": 50, "세종": 55, "경기": 61, "강원": 41, "충북": 44, "충남": 47, "전북": 40, "전남": 38, "경북": 42, "경남": 45, "제주": 36}}, "options": {"unit": "%", "metric": "브랜드 인지도", "row_label": "시도", "labelShift": {"경기": [0.22, 0.3]}}, "checks": [{"kind": "top_is", "names": ["서울", "경기", "인천"]}], "derived": {"top3_join": "서울·경기·인천", "bottom3_join": "제주·전남·전북", "top1_name": "서울", "max_val": 68, "min_val": 36}, "table": {"head": ["시도", "브랜드 인지도 (%)"], "rows": [["서울", 68], ["경기", 61], ["인천", 57], ["세종", 55], ["부산", 54], ["대전", 52], ["울산", 50], ["대구", 49], ["충남", 47], ["광주", 46], ["경남", 45], ["충북", 44], ["경북", 42], ["강원", 41], ["전북", 40], ["전남", 38], ["제주", 36]]}}, {"id": "wf", "type": "waterfall", "eyebrow": "08  매출 브리지", "title": "검색이 가장 크게 기여 — 매출 70억에서 95억으로 +36%", "sub": "2025년 11월 → 2026년 11월 채널별 매출 증감 (억 원)", "data": {"steps": [["2025.11", 70, "total"], ["검색", 9], ["SNS", 7], ["영상", 5], ["옥외", 2], ["TV", -3], ["라디오", -1], ["기타", 6], ["2026.11", 95, "total"]]}, "options": {"unit": "억"}, "checks": [{"kind": "biggest_up_is", "name": "검색"}, {"kind": "biggest_down_is", "name": "TV"}], "derived": {"start_name": "2025.11", "start": 70, "end_name": "2026.11", "end": 95, "change": 25, "change_pct": 0.3571428571428572, "up_name": "검색", "up_value": 9, "down_name": "TV", "down_value": -3, "n_up": 5, "n_down": 2}, "table": {"head": ["단계", "값 (억)", "누계"], "rows": [["2025.11", 70, 70], ["검색", "+9", 79], ["SNS", "+7", 86], ["영상", "+5", 91], ["옥외", "+2", 93], ["TV", "−3", 90], ["라디오", "−1", 89], ["기타", "+6", 95], ["2026.11", 95, 95]]}}, {"id": "wing", "type": "wing", "eyebrow": "09  성별 비교", "title": "20대에서 성별 격차가 가장 크다 — 여성이 2.1%p 높다", "sub": "연령대별 구매 전환율 (%)", "data": {"rows": ["10대", "20대", "30대", "40대", "50대+"], "left": {"name": "남성", "values": [3.1, 4.8, 5.0, 4.2, 3.6]}, "right": {"name": "여성", "values": [4.0, 6.9, 5.9, 3.7, 2.9]}}, "options": {"unit": "%", "digits": 1, "row_label": "연령대"}, "checks": [{"kind": "max_gap_is", "row": "20대"}], "derived": {"left_name": "남성", "right_name": "여성", "max_gap_row": "20대", "max_gap": 2.1000000000000005, "max_gap_index": 1, "max_gap_side": "여성"}, "table": {"head": ["연령대", "남성", "여성", "격차"], "rows": [["10대", 3.1, 4.0, "+0.9"], ["20대", 4.8, 6.9, "+2.1"], ["30대", 5.0, 5.9, "+0.9"], ["40대", 4.2, 3.7, "−0.5"], ["50대+", 3.6, 2.9, "−0.7"]]}}, {"id": "quad", "type": "quadrant", "eyebrow": "10  채널 포트폴리오", "title": "커머스는 예산 대비 효율이 높고, TV는 예산 대비 효율이 낮다", "sub": "채널별 예산 × ROAS (버블 크기 = 매출)", "data": {"points": [{"name": "검색", "x": 14, "y": 5.2, "size": 72.8}, {"name": "커머스", "x": 8, "y": 4.6, "size": 36.8}, {"name": "SNS", "x": 17, "y": 3.8, "size": 64.6}, {"name": "영상", "x": 20, "y": 3.1, "size": 62}, {"name": "제휴", "x": 5, "y": 2.7, "size": 13.5}, {"name": "DOOH", "x": 6, "y": 2.2, "size": 13.2}, {"name": "TV", "x": 22, "y": 1.6, "size": 35.2}, {"name": "라디오", "x": 2, "y": 1.1, "size": 2.2}]}, "options": {"x_label": "예산 (억 원)", "y_label": "ROAS (x)", "size_label": "매출 (억 원)", "x_ref": "mean", "y_ref": "mean", "x_unit": "억", "y_unit": "x", "quadrants": {"tl": "증액 후보", "tr": "핵심 유지", "bl": "관찰", "br": "효율 점검"}}, "checks": [{"kind": "quadrant_is", "quadrant": "tl", "name": "커머스"}, {"kind": "quadrant_is", "quadrant": "br", "name": "TV"}], "derived": {"x_ref": 11.75, "y_ref": 3.0375, "tl_join": "커머스", "n_tl": 1, "tr_join": "검색·SNS·영상", "n_tr": 3, "bl_join": "제휴·DOOH·라디오", "n_bl": 3, "br_join": "TV", "n_br": 1}, "table": {"head": ["항목", "예산 (억 원)", "ROAS (x)", "매출 (억 원)", "사분면"], "rows": [["검색", 14, 5.2, 72.8, "핵심 유지"], ["커머스", 8, 4.6, 36.8, "증액 후보"], ["SNS", 17, 3.8, 64.6, "핵심 유지"], ["영상", 20, 3.1, 62, "핵심 유지"], ["제휴", 5, 2.7, 13.5, "관찰"], ["DOOH", 6, 2.2, 13.2, "관찰"], ["TV", 22, 1.6, 35.2, "효율 점검"], ["라디오", 2, 1.1, 2.2, "관찰"]]}}, {"id": "bullet", "type": "bullet", "eyebrow": "11  KPI 달성도", "title": "KPI 5개 중 1개 달성 — 신규 고객은 목표 대비 83%에 그쳤다", "sub": "실적 ÷ 목표 (목표 = 100%) · 낮을수록 좋은 지표는 목표 ÷ 실적", "data": {"items": [{"name": "매출", "actual": 95, "target": 100, "unit": "억"}, {"name": "구매 전환율", "actual": 3.4, "target": 3.0, "unit": "%"}, {"name": "ROAS", "actual": 3.0, "target": 3.5, "unit": "x"}, {"name": "신규 고객", "actual": 12.5, "target": 15, "unit": "만"}, {"name": "CPA", "actual": 4.2, "target": 4.0, "unit": "천원", "lower_is_better": true}]}, "options": {}, "checks": [{"kind": "worst_ach_is", "name": "신규 고객"}], "derived": {"n": 5, "met": 1, "worst_name": "신규 고객", "worst_ach": 0.8333333333333334, "best_name": "구매 전환율", "best_ach": 1.1333333333333333}, "table": {"head": ["항목", "실적", "목표", "달성률"], "rows": [["매출", "95억", "100억", "95%"], ["구매 전환율", "3.4%", "3%", "113%"], ["ROAS", "3x", "3.5x", "86%"], ["신규 고객", "12.5만", "15만", "83%"], ["CPA", "4.2천원", "4천원", "95%"]]}}, {"id": "bump", "type": "bump", "eyebrow": "12  채널 순위 변화", "title": "커머스가 5위에서 2위로 3계단 올랐다", "sub": "분기별 채널 매출 순위", "data": {"x": ["1Q", "2Q", "3Q", "4Q"], "series": [{"name": "검색", "ranks": [2, 1, 1, 1]}, {"name": "커머스", "ranks": [5, 4, 3, 2]}, {"name": "SNS", "ranks": [1, 2, 2, 3]}, {"name": "영상", "ranks": [3, 3, 4, 4]}, {"name": "제휴", "ranks": [4, 5, 5, 5]}]}, "options": {"highlight": "커머스"}, "checks": [{"kind": "rank_up_is", "name": "커머스"}], "derived": {"rise_name": "커머스", "rise_from": 5, "rise_to": 2, "rise_steps": 3, "last_label": "4Q", "first_label": "1Q", "last_top_name": "검색"}, "table": {"head": ["항목", "1Q", "2Q", "3Q", "4Q"], "rows": [["검색", "2위", "1위", "1위", "1위"], ["커머스", "5위", "4위", "3위", "2위"], ["SNS", "1위", "2위", "2위", "3위"], ["영상", "3위", "3위", "4위", "4위"], ["제휴", "4위", "5위", "5위", "5위"]]}}], "warnings": []}, THEMES = [
  {
   "id": "cloud",
   "name": "클라우드 댄서",
@@ -1069,12 +1225,26 @@ const deck=document.getElementById('deck');
 SLIDES.forEach((s,i)=>{
   const w=document.createElement('div');w.className='wrap';w.id=s.id;
   const sl=document.createElement('section');sl.className='slide viz-root';
-  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span class="src"></span><button type="button" aria-pressed="false">표로 보기</button></footer>`;
+  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span class="src"></span><span><span class="exp"><button type="button" data-x="png">PNG</button><button type="button" data-x="svg">SVG</button><button type="button" data-x="csv">CSV</button></span><button type="button" class="tbl" aria-pressed="false">표로 보기</button></span></footer>`;
   sl.querySelector('.src').textContent=SPEC.meta.source||'';sl.querySelector('.eyebrow span').textContent=s.eyebrow;sl.querySelector('h2').textContent=s.title;sl.querySelector('.sub').textContent=s.sub;
   w.appendChild(sl);deck.appendChild(w);
-  const host=sl.querySelector('.chart'),btn=sl.querySelector('button');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
+  const host=sl.querySelector('.chart'),btn=sl.querySelector('button.tbl');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
+  sl.querySelectorAll('.exp button').forEach(b=>b.onclick=()=>exportChart(b.dataset.x,s,c0(s)));
   btn.onclick=()=>{s.showTable=!s.showTable;btn.setAttribute('aria-pressed',s.showTable);btn.textContent=s.showTable?'차트로 보기':'표로 보기';paint(s)};
 });
+const c0=s=>SPEC.charts.find(c=>c.id===s.id);
+// ===== 내보내기: PNG(2x)·SVG·CSV — 제안서에 바로 붙이기 =====
+function svgString(host){const svg=host.querySelector('svg');if(!svg)return null;const k=svg.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill',getComputedStyle(host).getPropertyValue('--surface')||'#fff');k.insertBefore(bg,k.firstChild);return new XMLSerializer().serializeToString(k);}
+function csvOf(c){const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';return '\ufeff'+[c.table.head,...c.table.rows].map(r=>r.map(esc).join(',')).join('\r\n');}
+async function buildExport(kind,s,c){
+  if(kind==='csv')return new Blob([csvOf(c)],{type:'text/csv;charset=utf-8'});
+  const str=svgString(s.host);if(!str)throw new Error('차트 SVG가 없습니다(표 보기 상태에서는 내보낼 수 없음)');
+  if(kind==='svg')return new Blob([str],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(new Blob([str],{type:'image/svg+xml'}));const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url;});
+  const svg=s.host.querySelector('svg'),w=svg.viewBox.baseVal.width,h=svg.viewBox.baseVal.height,cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.scale(2,2);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+  return await new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+async function exportChart(kind,s,c){try{const b=await buildExport(kind,s,c),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${c.id}.${kind}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}catch(e){alert(e.message);}}
 function paint(s){ if(s.showTable){const [h,r]=s.table();Viz.table(s.host,h,r);} else s.draw(s.host); }
 function fit(){SLIDES.forEach(s=>{s.sl.style.transform=`scale(${s.wrap.clientWidth/1280})`;});}
 let first=true;
@@ -1106,6 +1276,7 @@ function applyTheme(id){
 const tbar=document.getElementById('themes');
 [{id:'classic',name:'기본',s:['#257de0','#f47230']},...THEMES].forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.setAttribute('aria-pressed','false');
   const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=t.s[0];i2.style.background=t.s[1];b.append(i1,i2,document.createTextNode(' '+t.name));b.onclick=()=>applyTheme(t.id);tbar.appendChild(b);});
+document.getElementById('pat').onclick=e=>{const v=e.target.dataset.p;if(!v)return;Viz.cfg.pattern=v==='on';document.querySelectorAll('#pat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===v));paintAll();};
 document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.body.classList.toggle('soft',v==='soft');document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
 
 // 테마 토글

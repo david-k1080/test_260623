@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마케팅 차트 쇼케이스</title>
+<style>
+/* Pretendard: 로컬 설치 우선, 없으면 CDN. 오프라인 납품 시 woff2를 같은 폴더에 두고 @font-face로 교체 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+:root{--page:#f3f3f2}
+.viz-root{
+  color-scheme:light; --mode:light;
+  --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2; --mute:#b9b9b9;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
+  --q100:#cce3fd;--q150:#b6d5f8;--q200:#9dc8f7;--q250:#84b9f3;--q300:#6aabf1;--q350:#519ced;--q400:#338ced;--q450:#257de0;--q500:#2370cd;--q550:#1b64be;--q600:#1757ac;--q650:#0f4a96;--q700:#0e3d7e;
+  --up:#006c10;--down:#dc3c3d;
+}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--page:#0b0b0b} :root:where(:not([data-theme="light"])) .viz-root{
+  color-scheme:dark;--mode:dark;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--mute:#6b6b6b;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--up:#53c556}}
+:root[data-theme="dark"]{--page:#0b0b0b}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--mode:dark;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--mute:#6b6b6b;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--up:#53c556}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;padding:28px 20px 80px}
+.bar{max-width:1280px;margin:0 auto 18px;display:flex;justify-content:space-between;align-items:center;color:#777;font-size:13px}
+.bar .seg{display:inline-flex;border:1px solid #c9c9c9;border-radius:999px;overflow:hidden}
+.bar button{font:inherit;background:transparent;border:0;padding:6px 14px;color:inherit;cursor:pointer}
+.bar button[aria-pressed=true]{background:#191919;color:#fff}
+.bar .themes{display:flex;gap:8px;flex-wrap:wrap}
+.bar .themes button{border:1px solid #cfcfcf;border-radius:999px;padding:6px 12px 6px 8px;display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.6)}
+.bar .themes button i{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:-6px;box-shadow:0 0 0 2px #fff}
+.bar .themes button[aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}
+.bar .themes button[disabled]{opacity:.4;cursor:not-allowed}
+.info{max-width:1280px;margin:0 auto 18px;color:#6b6b6b;font-size:12.5px;line-height:1.6}
+.wrap{max-width:1280px;margin:0 auto 28px;aspect-ratio:16/9;position:relative}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px -12px rgba(0,0,0,.18);overflow:hidden;isolation:isolate}
+.slide>*{z-index:1}
+/* ===== 소프트(선택): 큰 반경 카드 + 부드러운 타원 글로우 2개(테마 앵커 색, 모서리에만) + 알약 칩 ===== */
+body.soft .slide{border-radius:36px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.06),0 28px 60px -24px rgba(40,30,20,.28)}
+body.soft .slide::before,body.soft .slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+body.soft .slide::before{width:640px;height:400px;right:-190px;top:-200px;background:radial-gradient(closest-side,var(--decor1,var(--s1)),transparent);opacity:.16}
+body.soft .slide::after{width:600px;height:380px;left:-210px;bottom:-230px;background:radial-gradient(closest-side,var(--decor2,var(--s2)),transparent);opacity:.12}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.55);opacity:.34}100%{transform:scale(1.5);opacity:0}}
+.eyebrow{position:absolute;left:64px;top:46px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink2);display:flex;align-items:center;gap:10px}
+.eyebrow i{width:22px;height:4px;border-radius:2px;background:var(--s1)}
+body.soft .eyebrow{left:60px;top:38px;font-size:13px;color:var(--ink);gap:8px;padding:6px 14px 6px 11px;border-radius:999px;background:color-mix(in srgb,var(--s1) 12%,transparent)}
+body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
+.slide h2{position:absolute;left:64px;top:80px;width:1152px;margin:0;font-size:32px;line-height:1.28;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
+.slide .sub{position:absolute;left:64px;top:146px;font-size:16px;color:var(--ink2)}
+.chart{position:absolute;left:64px;top:188px;width:1152px;height:446px}
+.slide footer{position:absolute;left:64px;right:64px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);border-top:1px solid var(--grid);padding-top:12px}
+.slide footer .exp{display:inline-flex;gap:6px;margin-right:10px}
+.slide footer button{font:inherit;color:var(--ink2);background:transparent;border:1px solid var(--axis);border-radius:999px;padding:4px 14px;cursor:pointer}
+.slide footer button:hover{color:var(--ink);border-color:var(--ink2)}
+.viz-tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(28,26,24,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#efefef;border-radius:14px;padding:11px 15px;font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:120px}
+.viz-tip .tt-title{color:#a9a9a9;font-size:12px;margin-bottom:6px}
+.viz-tip .tt-row{display:flex;align-items:center;gap:8px;margin-top:3px}
+.viz-tip .tt-row b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.viz-tip .tt-row span{color:#a9a9a9;font-size:12px}
+.viz-tip i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.viz-table{border-collapse:collapse;width:100%;font-size:14px}
+.viz-table th{text-align:left;color:var(--ink2);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--axis)}
+.viz-table td{padding:7px 12px;border-bottom:1px solid var(--grid)}
+.viz-table .num{font-variant-numeric:tabular-nums}
+.viz-table th:not(:first-child){text-align:right}.viz-table td.num{text-align:right}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><span id="deckname"></span><span class="seg" id="pat"><button data-p="off" aria-pressed="true">패턴 끔</button><button data-p="on" aria-pressed="false">접근성 패턴</button></span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span class="themes" id="themes"></span></div>
+<div class="info" id="info"></div>
+<main id="deck"></main>
+<script>/* vizkit.js — 마케팅 제안서용 의존성 0 SVG 차트 키트
+ * 원칙: dataviz 스킬(형태 선택→색 역할→마크 규격→호버→접근성)을 그대로 따르고,
+ *       "한국어 제안서 장표" 디테일(숫자 단위, 액션 타이틀, 폰트, 측정 후 라벨)을 더한다.
+ * 색은 전부 CSS 변수(.viz-root)에서 읽는다 → 라이트/다크/브랜드 교체는 CSS만 바꾸면 된다.
+ */
+(function (root) {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const FONT = '"Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+  /* ---------- 유틸 ---------- */
+  const css = (el, name) => getComputedStyle(el).getPropertyValue(name).trim();
+  const svgEl = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const text = (parent, str, attrs) => { const t = svgEl('text', attrs, parent); t.textContent = str; return t; };
+
+  let _ctx;
+  function measure(str, size, weight) {            // 라벨이 마크 안에 들어가는지 "재서" 판단
+    _ctx = _ctx || document.createElement('canvas').getContext('2d');
+    _ctx.font = `${weight || 500} ${size}px ${FONT}`;
+    return _ctx.measureText(str).width;
+  }
+
+  /* 한국어 숫자: 1,284 / 1.2만 / 3.4억 — 축은 한 스타일로 통일 */
+  const fmt = {
+    n: (v, d = 0) => v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d }),
+    pct: (v, d = 1) => v.toFixed(d) + '%',
+    signed: (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d),
+    compact: (v) => {
+      const a = Math.abs(v);
+      if (a >= 1e8) return (v / 1e8).toFixed(a >= 1e9 ? 0 : 1).replace(/\.0$/, '') + '억';
+      if (a >= 1e4) return (v / 1e4).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + '만';
+      return v.toLocaleString('ko-KR');
+    }
+  };
+
+  function niceTicks(min, max, count) {
+    const span = max - min || 1, raw = span / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const out = []; for (let v = lo; v <= hi + step / 2; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
+
+  /* 색 */
+  const hex2rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const rgb2hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const lum = hex => { const [r, g, b] = hex2rgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+  const inkOn = hex => (1.05 / (lum(hex) + .05) >= (lum(hex) + .05) / .0533 ? '#ffffff' : '#0b0b0b');   // 흰/검 중 대비 큰 쪽
+  const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map((v, i) => v + (B[i] - v) * t)); };
+
+  function seqRamp(host) {                         // 100→700 (라이트: 연→진, 다크: 반전 — 값이 클수록 "눈에 띄게")
+    const steps = [100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700].map(s => css(host, '--q' + s));
+    return css(host, '--mode') === 'dark' ? steps.slice().reverse() : steps;
+  }
+  function seqColor(ramp, t) {
+    t = Math.max(0, Math.min(1, t)); const p = t * (ramp.length - 1), i = Math.floor(p);
+    return i >= ramp.length - 1 ? ramp[ramp.length - 1] : mix(ramp[i], ramp[i + 1], p - i);
+  }
+
+  /* ---------- 툴팁 (textContent만 사용: 라벨은 신뢰하지 않는다) ---------- */
+  let tipEl;
+  function tip(host) {
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'viz-tip'; tipEl.setAttribute('role', 'status'); document.body.appendChild(tipEl); }
+    return {
+      show(x, y, title, rows) {
+        tipEl.replaceChildren();
+        if (title) { const t = document.createElement('div'); t.className = 'tt-title'; t.textContent = title; tipEl.appendChild(t); }
+        rows.forEach(r => {
+          const d = document.createElement('div'); d.className = 'tt-row';
+          if (r.color) { const k = document.createElement('i'); k.style.background = r.color; d.appendChild(k); }
+          const v = document.createElement('b'); v.textContent = r.value; d.appendChild(v);
+          const l = document.createElement('span'); l.textContent = r.label || ''; d.appendChild(l);
+          tipEl.appendChild(d);
+        });
+        tipEl.style.opacity = 1;
+        const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+        let px = x + 16, py = y - h - 12;
+        if (px + w > innerWidth - 8) px = x - w - 16;
+        if (py < 8) py = y + 18;
+        tipEl.style.transform = `translate(${px}px,${py}px)`;
+      },
+      hide() { if (tipEl) tipEl.style.opacity = 0; }
+    };
+  }
+  const clientXY = (e, svg, x, y) => { const r = svg.getBoundingClientRect(), s = r.width / svg.viewBox.baseVal.width; return [r.left + x * s, r.top + y * s]; };
+
+  /* ---------- 공통 프레임 ---------- */
+  function frame(host, spec) {
+    host.replaceChildren();
+    const W = host.clientWidth, H = host.clientHeight;
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': spec.aria || '' }, host);
+    svg.style.fontFamily = FONT; svg.style.display = 'block'; svg.style.overflow = 'visible';
+    if (spec.aria) svgEl('title', null, svg).textContent = spec.aria;
+    return { svg, W, H, c: {
+      surface: css(host, '--surface'), ink: css(host, '--ink'), ink2: css(host, '--ink2'),
+      grid: css(host, '--grid'), axis: css(host, '--axis'), mute: css(host, '--mute'),
+      s: [1, 2, 3, 4, 5, 6, 7, 8].map(i => css(host, '--s' + i)), up: css(host, '--up'), down: css(host, '--down')
+    } };
+  }
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cfg = { soft: false, pattern: false };                      // 기본 = 크리스프(각진 규격). soft: 곡선·알약·둥근 캡·글로우 (선택)
+
+  /* 단조(monotone) 3차 보간 — 곡선이지만 값을 넘어서 튀지 않는다(극값 보존, Fritsch–Carlson). 데이터 정직성을 지키는 곡선. */
+  function monoPath(P) {
+    const n = P.length; if (n < 3) return P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+    const h = [], dl = [], m = new Array(n);
+    for (let i = 0; i < n - 1; i++) { h[i] = P[i + 1][0] - P[i][0]; dl[i] = (P[i + 1][1] - P[i][1]) / h[i]; }
+    m[0] = dl[0]; m[n - 1] = dl[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = dl[i - 1] * dl[i] <= 0 ? 0 : (dl[i - 1] + dl[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (dl[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+      const a = m[i] / dl[i], b = m[i + 1] / dl[i], q = a * a + b * b;
+      if (q > 9) { const t = 3 / Math.sqrt(q); m[i] = t * a * dl[i]; m[i + 1] = t * b * dl[i]; }
+    }
+    let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const x0 = P[i][0], y0 = P[i][1], x1 = P[i + 1][0], y1 = P[i + 1][1], k = h[i] / 3;
+      d += `C${(x0 + k).toFixed(1)} ${(y0 + m[i] * k).toFixed(1)} ${(x1 - k).toFixed(1)} ${(y1 - m[i + 1] * k).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    }
+    return d;
+  }
+  /* 접근성 텍스처(옵트인): 색만으로 구분되지 않도록 45°/135° 빗금. 색은 유지하고 서피스색 줄무늬를 얹는다. k가 홀수면 45°, 짝수면 135°. */
+  function pat(svg, color, k) {
+    if (!cfg.pattern || k == null || k < 0) return color;
+    let defs = svg.querySelector('defs') || svgEl('defs', null, svg); const id = 'pt' + Math.random().toString(36).slice(2, 8);
+    const p = svgEl('pattern', { id, width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: `rotate(${k % 2 ? 45 : 135})` }, defs);
+    svgEl('rect', { width: 8, height: 8, fill: color }, p); svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: css(svg.parentNode, '--surface') || '#fff', 'stroke-width': 2.4, opacity: .5 }, p);
+    return `url(#${id})`;
+  }
+  /* 큰 값 + 작은 단위(억, %, x) — 숫자가 주인공이 되도록 단위는 78% 크기·보통 굵기 */
+  function valUnit(parent, x, y, val, unit, o) {
+    const t = svgEl('text', Object.assign({ x, y, 'font-size': o.size, 'font-weight': 700, fill: o.fill, style: 'font-variant-numeric:tabular-nums' }, o.attrs || {}), parent);
+    t.appendChild(document.createTextNode(val));
+    if (unit) { const u = svgEl('tspan', { 'font-size': Math.round(o.size * .78), 'font-weight': 500, fill: o.unitFill || o.fill, dx: 1.5 }, t); u.textContent = unit; }
+    return t;
+  }
+
+  /* ============================================================
+   * 1) 시계열 라인 — 강조형(올해=강조색, 전년=회색) + 캠페인 구간 + 호버 십자선
+   * spec: { x:[], series:[{name,values,color?,muted?}], unit:'억', band:{from,to,label}, note:{i,series,text}, animate }
+   * ============================================================ */
+  function line(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host);
+    const M = { l: 48, r: 132, t: 40, b: 36 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const n = spec.x.length, all = spec.series.flatMap(s => s.values);
+    const dgt = all.some(v => v % 1 !== 0) ? 1 : 0;                                     // 소수 데이터면 값 표기도 소수 한 자리 (10.2를 10으로 보이지 않게)
+    const refs = (spec.refs || []).filter(r => r.kind === 'hline'), all2 = all.concat(refs.map(r => r.value));
+    const ticks = niceTicks(Math.min(...all2) * .8, Math.max(...all2) * 1.05, 4), y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    const X = i => M.l + (n === 1 ? iw / 2 : iw * i / (n - 1)), Y = v => M.t + ih - (v - y0) / (y1 - y0) * ih;
+    const col = (s, k) => s.muted ? c.mute : (s.color || c.s[k]);
+
+    // 범례(≥2 시리즈는 항상) — 라인 키
+    let lx = M.l;
+    spec.series.forEach((s, k) => {
+      svgEl('line', { x1: lx, x2: lx + 18, y1: 12, y2: 12, stroke: col(s, k), 'stroke-width': 2, 'stroke-linecap': 'round' }, svg);
+      const t = text(svg, s.name, { x: lx + 24, y: 16, 'font-size': 13, fill: c.ink2 }); lx += 24 + measure(s.name, 13) + 22;
+    });
+    text(svg, spec.unitLabel || '', { x: M.l, y: M.t - 8, 'font-size': 12, fill: c.ink2 });
+
+    // 캠페인 구간 (배경 워시)
+    if (spec.band) {
+      const step = iw / (n - 1), bx = X(spec.band.from) - step / 2, bw = X(spec.band.to) - X(spec.band.from) + step;
+      svgEl('rect', { x: bx, y: M.t, width: bw, height: ih, fill: c.ink, opacity: .045, rx: cfg.soft ? 14 : 4 }, svg);
+      text(svg, spec.band.label, { x: bx + 10, y: M.t + 18, 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
+    }
+    // 그리드 + Y축 (헤어라인, 실선)
+    ticks.forEach(v => {
+      svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: v === y0 ? c.axis : c.grid, 'stroke-width': 1 }, svg);
+      text(svg, fmt.n(v), { x: M.l - 10, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
+    });
+    const lw = Math.max(...spec.x.map(l => measure(String(l), 12))) + 12, stepL = n > 1 ? Math.max(1, Math.ceil(lw / (iw / (n - 1)))) : 1;     // 라벨이 겹치면 솎되 마지막 라벨은 항상 보인다
+    spec.x.forEach((lab, i) => { if (i % stepL === 0 || i === n - 1) { if (i !== n - 1 && n - 1 - i < stepL) return; text(svg, lab, { x: X(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 12, fill: c.ink2 }); } });
+
+    refs.forEach(r => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(r.value), y2: Y(r.value), stroke: c.ink2, 'stroke-width': 1.25 }, svg); text(svg, r.label || '', { x: M.l + 8, y: Y(r.value) - 6, 'font-size': 12, 'font-weight': 700, fill: c.ink2 }); });   // 기준선(hline)
+    if (spec.trend) {                                                                                                   // 이동평균 추세선(후행 평균)
+      const sr = spec.series[spec.trend.series || 0], w = spec.trend.window, pts = sr.values.map((v, i) => i >= w - 1 ? [X(i), Y(sr.values.slice(i - w + 1, i + 1).reduce((a, b) => a + b, 0) / w)] : null).filter(Boolean);
+      svgEl('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(''), fill: 'none', stroke: c.ink, 'stroke-width': 1.5, 'stroke-linejoin': 'round', opacity: .85 }, svg);
+      svgEl('line', { x1: lx + 4, x2: lx + 22, y1: 12, y2: 12, stroke: c.ink, 'stroke-width': 1.5 }, svg); text(svg, spec.trend.label || `${w}기간 이동평균`, { x: lx + 28, y: 16, 'font-size': 13, fill: c.ink2 });
+    }
+    // 시리즈: 약한 것 먼저, 강조 시리즈를 위에
+    const order = spec.series.map((s, k) => k).sort((a, b) => (spec.series[a].muted ? 0 : 1) - (spec.series[b].muted ? 0 : 1));
+    const defs = svgEl('defs', null, svg);
+    order.forEach(k => {
+      const s = spec.series[k], cc = col(s, k), pts = s.values.map((v, i) => [X(i), Y(v)]);
+      const d = cfg.soft ? monoPath(pts) : pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+      if (!s.muted) {                                      // 면 워시: 12% → 0 그라데이션
+        const gid = 'g' + Math.random().toString(36).slice(2, 7);
+        const g = svgEl('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+        svgEl('stop', { offset: '0%', 'stop-color': cc, 'stop-opacity': .14 }, g); svgEl('stop', { offset: '100%', 'stop-color': cc, 'stop-opacity': 0 }, g);
+        svgEl('path', { d: d + `L${X(n - 1)} ${Y(y0)}L${X(0)} ${Y(y0)}Z`, fill: `url(#${gid})` }, svg);
+      }
+      const p = svgEl('path', { d, fill: 'none', stroke: cc, 'stroke-width': s.muted ? 1.75 : 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      if (spec.animate !== false && !reduced()) {
+        const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+        p.getBoundingClientRect(); p.style.transition = 'stroke-dashoffset .9s cubic-bezier(.22,.8,.3,1)'; p.style.strokeDashoffset = 0;
+      }
+      // 끝점 + 직접 라벨 (이름은 잉크색, 색은 마크가 전달)
+      const [ex, ey] = pts[pts.length - 1];
+      if (!s.muted && cfg.soft) svgEl('circle', { cx: ex, cy: ey, r: 12, fill: cc, class: 'pulse', opacity: .22 }, svg);   // 부드러운 후광(천천히 숨쉬듯)
+      svgEl('circle', { cx: ex, cy: ey, r: 5.5, fill: cc, stroke: c.surface, 'stroke-width': 2.5 }, svg);
+      s._ey = ey; s._k = k;
+    });
+    const ends = spec.series.map(s => s._ey).sort((a, b) => a - b), crowded = ends.some((v, i) => i && v - ends[i - 1] < 30);
+    if (!crowded) spec.series.forEach(s => {
+      const last = s.values[n - 1];
+      valUnit(svg, W - M.r + 16, s._ey + 6, fmt.n(last, dgt), spec.unit || '', { size: 18, fill: s.muted ? c.ink2 : c.ink, unitFill: c.ink2 });
+    });
+    // 주석(콜아웃): 점선 아님 — 헤어라인 리더
+    if (spec.note) {
+      const s = spec.series[spec.note.series], i = spec.note.i, px = X(i), py = Y(s.values[i]);
+      svgEl('line', { x1: px, x2: px, y1: py - 8, y2: M.t + 6, stroke: c.axis, 'stroke-width': 1 }, svg);
+      const w = measure(spec.note.text, 13, 700) + 20;
+      svgEl('rect', { x: px - w / 2, y: M.t - 22, width: w, height: 26, rx: 13, fill: c.ink }, svg);
+      text(svg, spec.note.text, { x: px, y: M.t - 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: c.surface });
+    }
+    // 호버 레이어: 십자선이 X를 찾는다
+    const cross = svgEl('line', { y1: M.t, y2: M.t + ih, stroke: c.ink2, 'stroke-width': 1, opacity: 0 }, svg);
+    const dots = spec.series.map((s, k) => svgEl('circle', { r: 5, fill: col(s, k), stroke: c.surface, 'stroke-width': 2, opacity: 0 }, svg));
+    const hit = svgEl('rect', { x: M.l, y: M.t - 8, width: iw, height: ih + 8, fill: 'transparent', tabindex: 0, 'aria-label': '차트 값 탐색: 좌우 방향키' }, svg);
+    let cur = -1;
+    const show = (i, e) => {
+      cur = Math.max(0, Math.min(n - 1, i));
+      cross.setAttribute('x1', X(cur)); cross.setAttribute('x2', X(cur)); cross.setAttribute('opacity', .5);
+      const rows = spec.series.map((s, k) => { dots[k].setAttribute('cx', X(cur)); dots[k].setAttribute('cy', Y(s.values[cur])); dots[k].setAttribute('opacity', 1); return { color: col(s, k), value: fmt.n(s.values[cur], dgt) + (spec.unit || ''), label: s.name }; });
+      if (spec.series.length === 2) { const a = spec.series[0].values[cur], b = spec.series[1].values[cur]; rows.push({ value: fmt.signed((a / b - 1) * 100, 1) + '%', label: `${spec.series[1].name} 대비` }); }
+      const [px, py] = e ? [e.clientX, e.clientY] : clientXY(null, svg, X(cur), M.t + ih / 2);
+      tp.show(px, py, spec.x[cur], rows);
+    };
+    hit.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), s = r.width / W; show(Math.round(((e.clientX - r.left) / s - M.l) / iw * (n - 1)), e); });
+    hit.addEventListener('pointerleave', () => { tp.hide(); cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); });
+    hit.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(cur + 1); else if (e.key === 'ArrowLeft') show(cur < 0 ? 0 : cur - 1); else return; e.preventDefault(); });
+    hit.addEventListener('blur', () => hit.dispatchEvent(new Event('pointerleave')));
+  }
+
+  /* ============================================================
+   * 2) 효율 비교 랭킹 바 — 강조형(1위만 강조색) + 평균 기준선 + 막대 끝 값
+   * spec: { items:[[name,value]], unit:'x', digits:1, highlight:n(상위 n개), ref:{value,label} }
+   * ============================================================ */
+  const barH = (x, y, w, h, r) => { r = Math.min(r, w, h / 2); return `M${x} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x}Z`; };
+  function bars(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host);
+    const items = spec.items.slice().sort((a, b) => b[1] - a[1]), d = spec.digits ?? 1, unit = spec.unit || '';
+    const lw = Math.max(...items.map(i => measure(i[0], 14))) + 14, M = { l: lw, r: 70, t: 34, b: 8 };
+    const pitch = (H - M.t - M.b) / items.length, th = Math.min(22, pitch * .6), max = Math.max(...items.map(i => i[1]), spec.ref ? spec.ref.value : 0) * 1.0;
+    const iw = W - M.l - M.r, sx = v => v / max * iw, hi = spec.highlight ?? 1;
+    svgEl('line', { x1: M.l, x2: M.l, y1: M.t - 6, y2: H - M.b, stroke: c.axis, 'stroke-width': 1 }, svg);
+    if (spec.ref) {
+      const rx = M.l + sx(spec.ref.value);
+      svgEl('line', { x1: rx, x2: rx, y1: M.t - 6, y2: H - M.b, stroke: c.ink2, 'stroke-width': 1 }, svg);
+      text(svg, spec.ref.label, { x: rx, y: M.t - 14, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
+    }
+    items.forEach(([name, v], i) => {
+      const y = M.t + i * pitch + (pitch - th) / 2, w = Math.max(2, sx(v)), top = i < hi;
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${v.toFixed(d)}${unit}`, style: 'outline:none;cursor:default' }, svg);
+      text(g, name, { x: M.l - 12, y: y + th / 2 + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': top ? 700 : 500, fill: top ? c.ink : c.ink2 });
+      if (cfg.soft) svgEl('rect', { x: M.l, y, width: iw, height: th, rx: th / 2, fill: c.grid, opacity: .55 }, g);       // 은은한 트랙
+      const bar = svgEl('path', { d: barH(M.l, y, w, th, cfg.soft ? th / 2 : 5), fill: pat(svg, top ? c.s[0] : c.mute, top ? 1 : 2) }, g);
+      if (!reduced() && spec.animate !== false) { bar.style.transformOrigin = `${M.l}px ${y}px`; bar.style.transform = 'scaleX(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .7s cubic-bezier(.22,.8,.3,1) ${i * 45}ms`; bar.style.transform = 'scaleX(1)'; }
+      valUnit(g, M.l + w + 12, y + th / 2 + 6, v.toFixed(d), unit, { size: 16, fill: top ? c.ink : c.ink2, unitFill: c.ink2 });
+      svgEl('rect', { x: 0, y: M.t + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);   // 히트 영역 = 행 전체
+      const on = e => { bar.style.filter = 'brightness(1.08)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, M.l + w, y); tp.show(px, py, name, [{ value: v.toFixed(d) + unit, label: spec.metric || '' }, ...(spec.ref ? [{ value: fmt.signed((v / spec.ref.value - 1) * 100, 0) + '%', label: '평균 대비' }] : [])]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 3) 도넛 — ≤5 조각, 중앙 값, 오른쪽 값 리스트(범례 겸용). 호버 시 중앙 값이 바뀐다.
+   * ============================================================ */
+  function donut(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host);
+    const total = spec.items.reduce((a, i) => a + i[1], 0), R = Math.min(H / 2 - 8, 190), sw = cfg.soft ? 22 : 28, rm = R - sw / 2, cx = R + 12, cy = H / 2;
+    const capA = cfg.soft ? (sw / 2) / rm : 0, gapA = (cfg.soft ? 7 : 3) / rm;                    // 둥근 캡이 튀어나오는 만큼 각도를 줄여 간격 유지
+    const P = ang => [cx + rm * Math.cos(ang), cy + rm * Math.sin(ang)];
+    const arc = (a, b) => { const [x1, y1] = P(a), [x2, y2] = P(b); return `M${x1.toFixed(2)} ${y1.toFixed(2)}A${rm} ${rm} 0 ${b - a > Math.PI ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`; };
+    svgEl('circle', { cx, cy, r: rm, fill: 'none', stroke: c.grid, 'stroke-width': sw, opacity: .5 }, svg);            // 트랙 링
+    const cLab = text(svg, spec.center.label, { x: cx, y: cy - 20, 'text-anchor': 'middle', 'font-size': 14, fill: c.ink2 });
+    let cVal = null;
+    const setCenter = (lab, val) => { cLab.textContent = lab; if (cVal) cVal.remove(); const m = /^([\d,.]+)(.*)$/.exec(val) || [0, val, '']; cVal = valUnit(svg, cx, cy + 28, m[1], m[2], { size: 46, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'middle' } }); };
+    setCenter(spec.center.label, spec.center.value);
+    const slices = [], lis = []; let a0 = -Math.PI / 2;
+    const reset = () => { setCenter(spec.center.label, spec.center.value); slices.forEach(s => { s.el.setAttribute('stroke-width', sw); s.el.style.opacity = 1; }); lis.forEach(l => l.style.opacity = 1); tp.hide(); };
+    const list = { x: cx + R + 72, y: cy - spec.items.length * 26 };
+    spec.items.forEach(([name, v], k) => {
+      const a = a0, b = a0 + v / total * Math.PI * 2; a0 = b;
+      const a2 = a + gapA / 2 + capA, b2 = Math.max(a2 + .002, b - gapA / 2 - capA);
+      const el = svgEl('path', { d: arc(a2, b2), fill: 'none', stroke: pat(svg, c.s[k], k % 2 ? 1 : 2), 'stroke-width': sw, 'stroke-linecap': cfg.soft ? 'round' : 'butt', tabindex: 0, 'aria-label': `${name} ${v}${spec.unit || ''} ${(v / total * 100).toFixed(0)}%`, style: 'outline:none;transition:opacity .15s,stroke-width .15s' }, svg);
+      slices.push({ el });
+      const y = list.y + k * 52, row = svgEl('g', { style: 'transition:opacity .15s' }, svg); lis.push(row);
+      svgEl('rect', { x: list.x, y: y - 12, width: 14, height: 14, rx: cfg.soft ? 7 : 3, fill: c.s[k] }, row);
+      text(row, name, { x: list.x + 24, y: y, 'font-size': 15, fill: c.ink });
+      valUnit(row, list.x + 300, y, String(v), spec.unit || '', { size: 16, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'end' } });
+      text(row, (v / total * 100).toFixed(0) + '%', { x: list.x + 360, y: y, 'text-anchor': 'end', 'font-size': 14, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
+      svgEl('line', { x1: list.x, x2: list.x + 360, y1: y + 20, y2: y + 20, stroke: c.grid }, row);
+      const on = () => { slices.forEach((s, j) => { s.el.style.opacity = j === k ? 1 : .3; lis[j].style.opacity = j === k ? 1 : .35; }); el.setAttribute('stroke-width', sw + 6); setCenter(name, (v / total * 100).toFixed(0) + '%'); };
+      [el, row].forEach(t => { t.addEventListener('pointerenter', on); t.addEventListener('pointerleave', reset); });
+      el.addEventListener('focus', on); el.addEventListener('blur', reset);
+    });
+    text(svg, '합계', { x: list.x + 24, y: list.y + spec.items.length * 52 - 4, 'font-size': 13, fill: c.ink2 });
+    text(svg, total + (spec.unit || ''), { x: list.x + 300, y: list.y + spec.items.length * 52 - 4, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: c.ink2 });
+  }
+
+  /* ============================================================
+   * 4) 트리맵 — 2단계(그룹→매체). 그룹명은 면 위, 라벨은 "맞을 때만" 안에.
+   * spec: { groups:[{name, children:[[name,value]]}], unit:'억' }
+   * ============================================================ */
+  function squarify(items, x, y, w, h) {                 // items: [{v}] 값 내림차순, 면적 ∝ v
+    const out = []; let rest = items.slice();
+    while (rest.length) {
+      const remTotal = rest.reduce((a, i) => a + i.v, 0), horiz = w >= h, side = horiz ? h : w, scale = (w * h) / remTotal;   // 남은 합계 기준
+      let row = [], sum = 0, prev = Infinity;
+      while (rest.length) {
+        const nx = rest[0], ns = sum + nx.v * scale, cand = row.concat([nx]);
+        const ratio = Math.max(...cand.map(i => { const a = i.v * scale; return Math.max(side * side * a / (ns * ns), ns * ns / (side * side * a)); }));
+        if (row.length && ratio > prev) break; row = cand; sum = ns; prev = ratio; rest.shift();
+      }
+      const thick = sum / side; let off = 0;
+      row.forEach(i => { const len = i.v * scale / thick; out.push(Object.assign(i, horiz ? { x, y: y + off, w: thick, h: len } : { x: x + off, y, w: len, h: thick })); off += len; });
+      if (horiz) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    }
+    return out;
+  }
+  function treemap(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), unit = spec.unit || '';
+    const gs = spec.groups.map((g, k) => ({ g, k, v: g.children.reduce((a, i) => a + i[1], 0) })).sort((a, b) => b.v - a.v), grand = gs.reduce((a, g) => a + g.v, 0);
+    const GAP = 8, HEAD = 26;
+    squarify(gs, 0, 0, W, H).forEach(G => {
+      const gx = G.x + (G.x > 0 ? GAP / 2 : 0), gy = G.y + (G.y > 0 ? GAP / 2 : 0), gw = G.w - (G.x > 0 ? GAP / 2 : 0) - (G.x + G.w < W - 1 ? GAP / 2 : 0), gh = G.h - (G.y > 0 ? GAP / 2 : 0) - (G.y + G.h < H - 1 ? GAP / 2 : 0);
+      const color = c.s[G.k];
+      svgEl('rect', { x: gx, y: gy + 4, width: 10, height: 10, rx: 3, fill: color }, svg);
+      text(svg, G.g.name, { x: gx + 17, y: gy + 14, 'font-size': 14, 'font-weight': 700, fill: c.ink });
+      text(svg, `${G.v}${unit} · ${(G.v / grand * 100).toFixed(0)}%`, { x: gx + gw, y: gy + 14, 'text-anchor': 'end', 'font-size': 13, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
+      const kids = squarify(G.g.children.map(i => ({ n: i[0], v: i[1] })).sort((a, b) => b.v - a.v), gx, gy + HEAD, gw, gh - HEAD);
+      kids.forEach(K => {
+        const gp = cfg.soft ? 2 : 1, x = K.x + gp, y = K.y + gp, w = K.w - 2 * gp, h = K.h - 2 * gp, fg = inkOn(color);                // 2px 서피스 갭
+        const g = svgEl('g', { tabindex: 0, 'aria-label': `${G.g.name} ${K.n} ${K.v}${unit}`, style: 'outline:none' }, svg);
+        const rc = svgEl('rect', { x, y, width: w, height: h, rx: cfg.soft ? 14 : 4, fill: pat(svg, color, G.k % 2 ? 1 : 2), style: 'transition:filter .15s' }, g);
+        const t1 = measure(K.n, 14, 700), t2 = measure(K.v + unit, 13, 500);
+        if (w >= Math.max(t1, t2) + 20 && h >= 46) { text(g, K.n, { x: x + 12, y: y + 24, 'font-size': 14, 'font-weight': 700, fill: fg }); text(g, K.v + unit, { x: x + 12, y: y + 43, 'font-size': 13, fill: fg, opacity: .9, style: 'font-variant-numeric:tabular-nums' }); }
+        else if (w >= t1 + 16 && h >= 26) text(g, K.n, { x: x + 10, y: y + 19, 'font-size': 13, 'font-weight': 700, fill: fg });       // 이름만
+        const on = e => { rc.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, x + w / 2, y); tp.show(px, py, `${G.g.name} › ${K.n}`, [{ value: K.v + unit, label: `그룹 내 ${(K.v / G.v * 100).toFixed(0)}% · 전체 ${(K.v / grand * 100).toFixed(0)}%` }]); };
+        g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { rc.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { rc.style.filter = ''; tp.hide(); });
+      });
+    });
+  }
+
+  /* ============================================================
+   * 5) 교차분석 히트맵 — 값이 곧 내용이므로 셀 안에 수치를 싣는다(표+차트 하이브리드). 합계 행·열, 최고값 강조.
+   * spec: { rows, cols, values, unit:'%', digits:1, rowLabel, colLabel }
+   * ============================================================ */
+  function heatmap(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), ramp = seqRamp(host), d = spec.digits ?? 1, unit = spec.unit || '';
+    const R = spec.rows.length, C = spec.cols.length, v = spec.values, flat = v.flat(), mn = Math.min(...flat), mx = Math.max(...flat);
+    const rowAvg = v.map(r => r.reduce((a, b) => a + b, 0) / C), colAvg = spec.cols.map((_, j) => v.reduce((a, r) => a + r[j], 0) / R), all = flat.reduce((a, b) => a + b, 0) / flat.length;
+    const M = { l: 70, t: 46, r: 8, b: 44 }, TOT = 86, gapT = 14;
+    const cw = (W - M.l - M.r - TOT - gapT) / C, ch = (H - M.t - M.b - TOT * 0.55 - gapT) / R, G = 3;
+    if (spec.colLabel) text(svg, spec.colLabel, { x: M.l, y: 12, 'font-size': 12, fill: c.ink2 });
+    spec.cols.forEach((n, j) => text(svg, n, { x: M.l + j * cw + cw / 2, y: M.t - 14, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, fill: c.ink }));
+    text(svg, '평균', { x: M.l + C * cw + gapT + TOT / 2, y: M.t - 14, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, fill: c.ink2 });
+    let best = [0, 0]; v.forEach((r, i) => r.forEach((x, j) => { if (x > v[best[0]][best[1]]) best = [i, j]; }));
+    spec.rows.forEach((n, i) => {
+      text(svg, n, { x: M.l - 14, y: M.t + i * ch + ch / 2 + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600, fill: c.ink });
+      spec.cols.forEach((cn, j) => {
+        const val = v[i][j], fill = seqColor(ramp, (val - mn) / (mx - mn)), x = M.l + j * cw + G / 2, y = M.t + i * ch + G / 2, w = cw - G, h = ch - G;
+        const g = svgEl('g', { tabindex: 0, 'aria-label': `${n} ${cn} ${val.toFixed(d)}${unit}`, style: 'outline:none' }, svg);
+        const rc = svgEl('rect', { x, y, width: w, height: h, rx: cfg.soft ? 16 : 5, fill, style: 'transition:filter .15s' }, g);
+        if (i === best[0] && j === best[1]) svgEl('rect', { x: x + 2, y: y + 2, width: w - 4, height: h - 4, rx: cfg.soft ? 14 : 4, fill: 'none', stroke: inkOn(fill), 'stroke-width': 2 }, g);
+        text(g, val.toFixed(d) + unit, { x: x + w / 2, y: y + h / 2 + 6, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: inkOn(fill), style: 'font-variant-numeric:tabular-nums' });
+        const on = e => { rc.style.filter = 'brightness(1.08)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, x + w / 2, y); tp.show(px, py, `${n} × ${cn}`, [{ value: val.toFixed(d) + unit, label: spec.metric || '' }, { value: fmt.signed(val - all, d) + 'p', label: '전체 평균 대비' }]); };
+        g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { rc.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { rc.style.filter = ''; tp.hide(); });
+      });
+      text(svg, rowAvg[i].toFixed(d) + unit, { x: M.l + C * cw + gapT + TOT / 2, y: M.t + i * ch + ch / 2 + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
+    });
+    const ty = M.t + R * ch + gapT;
+    svgEl('line', { x1: M.l, x2: W - M.r, y1: ty - gapT / 2, y2: ty - gapT / 2, stroke: c.grid }, svg);
+    text(svg, '평균', { x: M.l - 14, y: ty + 12, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 600, fill: c.ink2 });
+    colAvg.forEach((a, j) => text(svg, a.toFixed(d) + unit, { x: M.l + j * cw + cw / 2, y: ty + 12, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' }));
+    text(svg, all.toFixed(d) + unit, { x: M.l + C * cw + gapT + TOT / 2, y: ty + 12, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: c.ink, style: 'font-variant-numeric:tabular-nums' });
+    // 스케일 범례 (연속 램프 → 반드시 스케일 표기)
+    const lx = M.l, ly = H - 14, lw = 160, gid = 'hm' + Math.random().toString(36).slice(2, 6), defs = svgEl('defs', null, svg), lg = svgEl('linearGradient', { id: gid }, defs);
+    for (let s = 0; s <= 10; s++) svgEl('stop', { offset: s * 10 + '%', 'stop-color': seqColor(ramp, s / 10) }, lg);
+    text(svg, mn.toFixed(d) + unit, { x: lx, y: ly - 1, 'font-size': 12, fill: c.ink2 });
+    svgEl('rect', { x: lx + 40, y: ly - 11, width: lw, height: 8, rx: 4, fill: `url(#${gid})` }, svg);
+    text(svg, mx.toFixed(d) + unit, { x: lx + 40 + lw + 8, y: ly - 1, 'font-size': 12, fill: c.ink2 });
+    text(svg, '※ 테두리 = 최고 셀', { x: lx + 40 + lw + 70, y: ly - 1, 'font-size': 12, fill: c.ink2 });
+  }
+
+  /* ============================================================
+   * 5b) 교차 버블 매트릭스 — 면적 ∝ 값인 원 + 연한 둥근 타일. 히트맵의 "부드러운" 대안(곡선·타원 계열).
+   * ============================================================ */
+  function bubbles(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), ramp = seqRamp(host), d = spec.digits ?? 1, unit = spec.unit || '';
+    const R = spec.rows.length, C = spec.cols.length, v = spec.values, flat = v.flat(), mn = Math.min(...flat), mx = Math.max(...flat), all = flat.reduce((a, b) => a + b, 0) / flat.length;
+    const M = { l: 70, t: 44, r: 8, b: 44 }, cw = (W - M.l - M.r) / C, ch = (H - M.t - M.b) / R, rmax = Math.min(cw, ch) / 2 - 8;
+    let best = [0, 0]; v.forEach((r, i) => r.forEach((x, j) => { if (x > v[best[0]][best[1]]) best = [i, j]; }));
+    spec.cols.forEach((n, j) => text(svg, n, { x: M.l + j * cw + cw / 2, y: M.t - 16, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, fill: c.ink }));
+    spec.rows.forEach((n, i) => {
+      text(svg, n, { x: M.l - 14, y: M.t + i * ch + ch / 2 + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600, fill: c.ink });
+      spec.cols.forEach((cn, j) => {
+        const val = v[i][j], fill = seqColor(ramp, (val - mn) / (mx - mn)), x = M.l + j * cw + 3, y = M.t + i * ch + 3, w = cw - 6, h = ch - 6, cx = x + w / 2, cy = y + h / 2;
+        const r = Math.max(7, rmax * Math.sqrt(val / mx));
+        const g = svgEl('g', { tabindex: 0, 'aria-label': `${n} ${cn} ${val.toFixed(d)}${unit}`, style: 'outline:none' }, svg);
+        const tile = svgEl('rect', { x, y, width: w, height: h, rx: 22, fill: c.grid, opacity: .45, style: 'transition:opacity .15s' }, g);
+        svgEl('circle', { cx, cy, r: r + 5, fill, opacity: .18 }, g);                                   // 후광
+        const dot = svgEl('circle', { cx, cy, r, fill, stroke: seqColor(ramp, Math.min(1, (val - mn) / (mx - mn) + .28)), 'stroke-width': 1.5 }, g);   // 옅은 값도 윤곽이 보이도록 한 단계 진한 링
+        if (i === best[0] && j === best[1]) svgEl('circle', { cx, cy, r: r + 9, fill: 'none', stroke: c.ink, 'stroke-width': 1.5 }, g);
+        const txt = val.toFixed(d) + unit, tw = measure(txt, 15, 700);
+        if (2 * r >= tw + 12) text(g, txt, { x: cx, y: cy + 5.5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: inkOn(fill), 'pointer-events': 'none', style: 'font-variant-numeric:tabular-nums' });
+        else text(g, txt, { x: cx + r + 12, y: cy + 5.5, 'font-size': 14, 'font-weight': 700, fill: c.ink, 'pointer-events': 'none', style: 'font-variant-numeric:tabular-nums' });   // 작은 원: 값은 오른쪽 바깥
+        const on = e => { tile.setAttribute('opacity', .8); const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx, y); tp.show(px, py, `${n} × ${cn}`, [{ value: txt, label: spec.metric || '' }, { value: fmt.signed(val - all, d) + 'p', label: '전체 평균 대비' }]); };
+        const off = () => { tile.setAttribute('opacity', .45); tp.hide(); };
+        g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', off); g.addEventListener('blur', off);
+      });
+    });
+    // 크기 범례: 원 면적 = 값
+    const ly = H - 14; let lx = M.l; text(svg, '원 면적 = ' + (spec.metric || '값'), { x: lx, y: ly + 4, 'font-size': 12, fill: c.ink2 }); lx += 110;
+    [mn, (mn + mx) / 2, mx].forEach(val => { const r = Math.max(5, 13 * Math.sqrt(val / mx)); svgEl('circle', { cx: lx + r, cy: ly, r, fill: seqColor(ramp, (val - mn) / (mx - mn)), stroke: c.surface, 'stroke-width': 1.5 }, svg); text(svg, val.toFixed(d) + unit, { x: lx + 2 * r + 7, y: ly + 4, 'font-size': 12, fill: c.ink2 }); lx += 2 * r + 7 + measure(val.toFixed(d) + unit, 12) + 22; });
+    text(svg, '○ 바깥 링 = 최고 셀', { x: lx + 10, y: ly + 4, 'font-size': 12, fill: c.ink2 });
+  }
+
+  /* ============================================================
+   * 5c) 퍼널 — 중앙 정렬 막대(너비 ∝ 값) + 단계 사이 리본 + 전 단계 전환 칩 + 최저 전환 단계(병목) 강조.
+   *     사다리꼴 깔때기 대신 막대 폭으로 인코딩해 값 비교를 정직하게 유지한다.
+   * spec: { stages:[[이름,값]], unit:'명', lead:'노출 1,240만 → 클릭률 3.0%' }
+   * ============================================================ */
+  function funnel(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), ramp = seqRamp(host), unit = spec.unit || '', soft = cfg.soft;
+    const st = spec.stages, n = st.length, v0 = st[0][1];
+    const colL = 214, colR = 262, top = spec.lead ? 36 : 10, bot = 6, cx = colL + (W - colL - colR) / 2, fullW = W - colL - colR - 6;
+    const pitch = (H - top - bot) / n, th = 24;
+    const conv = st.map((s, i) => i ? s[1] / st[i - 1][1] : null);
+    let worst = spec.worst ?? 1; if (spec.worst == null) for (let i = 2; i < n; i++) if (conv[i] < conv[worst]) worst = i;       // 최저 전환 = 병목 (스펙 해석기가 계산해 주면 그 값을 쓴다)
+    const col = i => seqColor(ramp, .3 + .65 * (n > 1 ? i / (n - 1) : 0));                                // 서수 램프(순서 있는 단계)
+    const yT = i => top + i * pitch + (pitch - th) / 2, wOf = i => Math.max(8, fullW * st[i][1] / v0);
+    if (spec.lead) text(svg, spec.lead, { x: 0, y: 16, 'font-size': 13, fill: c.ink2 });
+    text(svg, '전 단계 대비 전환', { x: W - colR + 16, y: 16, 'font-size': 12, fill: c.ink2 });
+    // 리본(단계 사이) — 막대 뒤에 먼저 그린다
+    for (let i = 0; i < n - 1; i++) {
+      const ya = yT(i) + th, yb = yT(i + 1), ym = (ya + yb) / 2, L1 = cx - wOf(i) / 2, R1 = cx + wOf(i) / 2, L2 = cx - wOf(i + 1) / 2, R2 = cx + wOf(i + 1) / 2;
+      const d = soft ? `M${L1} ${ya}C${L1} ${ym} ${L2} ${ym} ${L2} ${yb}L${R2} ${yb}C${R2} ${ym} ${R1} ${ym} ${R1} ${ya}Z` : `M${L1} ${ya}L${L2} ${yb}L${R2} ${yb}L${R1} ${ya}Z`;
+      svgEl('path', { d, fill: col(i + 1), opacity: i + 1 === worst ? .34 : .15 }, svg);
+    }
+    st.forEach(([name, v], i) => {
+      const yc = yT(i) + th / 2, w = wOf(i), x = cx - w / 2;
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${fmt.n(v)}${unit}${i ? ' 전 단계 대비 ' + (conv[i] * 100).toFixed(1) + '%' : ''}`, style: 'outline:none' }, svg);
+      const bar = svgEl('rect', { x, y: yT(i), width: w, height: th, rx: soft ? th / 2 : 4, fill: pat(svg, col(i), i % 2 ? 1 : 2), style: 'transition:filter .15s' }, g);
+      if (!reduced() && spec.animate !== false) { bar.style.transformBox = 'fill-box'; bar.style.transformOrigin = 'center'; bar.style.transform = 'scaleX(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .6s cubic-bezier(.22,.8,.3,1) ${i * 70}ms, filter .15s`; bar.style.transform = 'scaleX(1)'; }
+      svgEl('circle', { cx: 11, cy: yc, r: 11, fill: col(i) }, g);                                                            // 서수 칩
+      text(g, String(i + 1), { x: 11, y: yc + 4.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: inkOn(col(i)) });
+      text(g, name, { x: 32, y: yc - 3, 'font-size': 15, 'font-weight': 600, fill: c.ink });
+      valUnit(g, 32, yc + 17, fmt.n(v), unit, { size: 16, fill: c.ink, unitFill: c.ink2 });
+      svgEl('rect', { x: 0, y: top + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);                           // 히트 영역 = 행 전체
+      if (i) {                                                                                                               // 전환 칩 + 지시선 + 이탈 수
+        const ym = (yT(i - 1) + th + yT(i)) / 2, isW = i === worst, txt = (conv[i] * 100).toFixed(1) + '%', cw = measure(txt, 15, 700) + 22, chipX = W - colR + 16;
+        const edge = cx + (wOf(i - 1) + wOf(i)) / 4 + 6;
+        svgEl('line', { x1: edge, x2: chipX - 6, y1: ym, y2: ym, stroke: c.axis, 'stroke-width': 1 }, g);
+        svgEl('circle', { cx: edge, cy: ym, r: 3.5, fill: col(i), stroke: c.surface, 'stroke-width': 1.5 }, g);
+        svgEl('rect', { x: chipX, y: ym - 14, width: cw, height: 28, rx: soft ? 14 : 6, fill: isW ? c.ink : c.grid }, g);
+        text(g, txt, { x: chipX + cw / 2, y: ym + 5.5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: isW ? c.surface : c.ink, style: 'font-variant-numeric:tabular-nums' });
+        text(g, `이탈 ${fmt.n(st[i - 1][1] - v)}${isW ? ' · 병목' : ''}`, { x: chipX + cw + 10, y: ym + 4.5, 'font-size': 12, 'font-weight': isW ? 700 : 500, fill: isW ? c.ink : c.ink2 });
+      }
+      const on = e => { bar.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx + w / 2, yc);
+        tp.show(px, py, name, [{ value: fmt.n(v) + unit, label: '사용자' }, ...(i ? [{ value: (conv[i] * 100).toFixed(1) + '%', label: '전 단계 대비' }, { value: fmt.n(st[i - 1][1] - v) + unit, label: '이탈' }] : []), { value: (v / v0 * 100).toFixed(1) + '%', label: st[0][0] + ' 대비' }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 6) KPI 드라이버 트리 — 가로 트리, 핵심 경로만 강조색. 라벨은 서피스 헤일로로 링크와 분리.
+   * spec: { tree:{name,value,hl,children} }
+   * ============================================================ */
+  function tree(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host);
+    const leaves = []; (function walk(n, d) { n.d = d; if (!n.children) leaves.push(n); else n.children.forEach(k => walk(k, d + 1)); })(spec.tree, 0);
+    const depth = Math.max(...leaves.map(l => l.d)), M = { l: 20, r: 190, t: 16, b: 16 }, dx = (W - M.l - M.r) / depth, dy = (H - M.t - M.b) / (leaves.length - 1 || 1);
+    leaves.forEach((l, i) => l.y = M.t + i * dy);
+    (function place(n) { n.x = M.l + n.d * dx; if (n.children) { n.children.forEach(place); n.y = (n.children[0].y + n.children[n.children.length - 1].y) / 2; } })(spec.tree);
+    const links = [], nodes = []; (function col(n) { nodes.push(n); (n.children || []).forEach(k => { links.push([n, k]); col(k); }); })(spec.tree);
+    links.sort((a, b) => (a[1].hl ? 1 : 0) - (b[1].hl ? 1 : 0)).forEach(([p, k]) => {
+      const mx = (p.x + k.x) / 2;
+      svgEl('path', { d: `M${p.x} ${p.y}C${mx} ${p.y} ${mx} ${k.y} ${k.x} ${k.y}`, fill: 'none', stroke: k.hl ? c.s[0] : c.axis, 'stroke-width': k.hl ? 2.5 : 1.5, 'stroke-linecap': 'round' }, svg);
+    });
+    nodes.forEach(n => {
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${n.name} ${n.value}`, style: 'outline:none' }, svg), hl = n.hl || n.d === 0;
+      if (hl && cfg.soft) svgEl('circle', { cx: n.x, cy: n.y, r: 13, fill: c.s[0], opacity: .16 }, g);
+      svgEl('circle', { cx: n.x, cy: n.y, r: hl ? 7 : 5.5, fill: hl ? c.s[0] : c.mute, stroke: c.surface, 'stroke-width': 2.5 }, g);
+      const halo = { 'paint-order': 'stroke', stroke: c.surface, 'stroke-width': 5, 'stroke-linejoin': 'round' };
+      if (hl && cfg.soft) { const vw = measure(n.value, 15, 700) + 16; svgEl('rect', n.children ? { x: n.x - vw / 2, y: n.y - 28, width: vw, height: 23, rx: 11.5, fill: c.s[0], opacity: .13 } : { x: n.x + 14 - 8, y: n.y + 1, width: vw, height: 22, rx: 11, fill: c.s[0], opacity: .13 }, g); }
+      if (n.children) {                                   // 부모: 노드 위 중앙 → 좌우로 드나드는 링크와 겹치지 않는다
+        text(g, n.name, Object.assign({ x: n.x, y: n.y - 26, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': hl ? 700 : 500, fill: hl ? c.ink : c.ink2 }, halo));
+        text(g, n.value, Object.assign({ x: n.x, y: n.y - 10, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: c.ink, style: 'font-variant-numeric:tabular-nums' }, halo));
+      } else {
+        text(g, n.name, Object.assign({ x: n.x + 14, y: n.y - 2, 'font-size': 14, 'font-weight': hl ? 700 : 500, fill: hl ? c.ink : c.ink2 }, halo));
+        text(g, n.value, Object.assign({ x: n.x + 14, y: n.y + 16, 'font-size': 14, 'font-weight': 700, fill: c.ink, style: 'font-variant-numeric:tabular-nums' }, halo));
+      }
+      g.addEventListener('pointermove', e => tp.show(e.clientX, e.clientY, n.name, [{ value: n.value, label: n.note || (n.children ? `하위 ${n.children.length}개 요인` : '말단 지표') }]));
+      g.addEventListener('pointerleave', () => tp.hide());
+    });
+  }
+
+  /* ============================================================
+   * 7) 한국 시도 단계구분도 — 순차 램프 + 상·하위 직접 라벨 + 오른쪽 랭킹(표 겸용)
+   * spec: { geo:[{name,type,coords}], values:{서울:68}, unit:'%', metric }
+   * ============================================================ */
+  function choropleth(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), ramp = seqRamp(host), unit = spec.unit || '';
+    const rings = f => f.type === 'Polygon' ? [f.coords] : f.coords;
+    let lo = [1e9, 1e9], hi = [-1e9, -1e9]; spec.geo.forEach(f => rings(f).forEach(p => p[0].forEach(([x, y]) => { lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; })));
+    const k = Math.cos(36 * Math.PI / 180), mapW = Math.min(W * .5, 470), sc = Math.min(mapW / ((hi[0] - lo[0]) * k), (H - 12) / (hi[1] - lo[1])), ox = 10 + (mapW - (hi[0] - lo[0]) * k * sc) / 2, oy = 6;
+    const P = ([x, y]) => [ox + (x - lo[0]) * k * sc, oy + (hi[1] - y) * sc];
+    const vals = Object.values(spec.values), mn = Math.min(...vals), mx = Math.max(...vals), col = v => seqColor(ramp, (v - mn) / (mx - mn));
+    const sorted = Object.entries(spec.values).sort((a, b) => b[1] - a[1]), label = new Set([sorted[0][0], sorted[1][0], sorted[2][0], sorted[sorted.length - 1][0]]);
+    const shapes = {}, fid = 'sh' + Math.random().toString(36).slice(2, 6);
+    const defs = svgEl('defs', null, svg), flt = svgEl('filter', { id: fid, x: '-10%', y: '-10%', width: '120%', height: '130%' }, defs);
+    svgEl('feDropShadow', { dx: 0, dy: cfg.soft ? 7 : 0, stdDeviation: cfg.soft ? 7 : 0, 'flood-color': c.ink, 'flood-opacity': .14 }, flt);
+    const mapG = svgEl('g', { filter: `url(#${fid})` }, svg);
+    spec.geo.forEach(f => {
+      const v = spec.values[f.name], fill = col(v);
+      let d = '', best = { a: 0 };
+      rings(f).forEach(poly => poly.forEach((ring, ri) => { const pts = ring.map(P); if (pts.length < 12 && ri === 0 && Math.abs(pts[0][0] - pts[Math.floor(pts.length / 2)][0]) < 5) return; d += 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z'; if (!ri) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bb = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; bb.a = (bb.x1 - bb.x0) * (bb.y1 - bb.y0); if (bb.a > best.a) best = bb; } }));
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${f.full} ${v}${unit}`, style: 'outline:none' }, mapG);
+      const p = svgEl('path', { d, fill, stroke: c.surface, 'stroke-width': 1.5, 'stroke-linejoin': 'round', style: 'transition:filter .15s' }, g);
+      shapes[f.name] = { g, p, best, fill };
+      const on = e => { p.style.filter = 'brightness(1.1) drop-shadow(0 1px 2px rgba(0,0,0,.35))'; g.parentNode.appendChild(g); rowHi(f.name, true); const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, (best.x0 + best.x1) / 2, best.y0); tp.show(px, py, f.full, [{ value: v + unit, label: spec.metric || '' }, { value: `${sorted.findIndex(s => s[0] === f.name) + 1}위 / ${sorted.length}`, label: '순위' }]); };
+      const off = () => { p.style.filter = ''; rowHi(f.name, false); tp.hide(); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', off); g.addEventListener('blur', off);
+    });
+    Object.entries(shapes).forEach(([n, s]) => {                         // 라벨: 선택적 + 들어갈 때만
+      const w = s.best.x1 - s.best.x0, t = measure(n, 13, 700);
+      const sh = (spec.labelShift || {})[n] || [0, 0];
+      if (label.has(n) && w >= t + 8) text(s.g, n, { x: (s.best.x0 + s.best.x1) / 2 + sh[0] * w, y: (s.best.y0 + s.best.y1) / 2 + 4.5 + sh[1] * (s.best.y1 - s.best.y0), 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: inkOn(s.fill), 'pointer-events': 'none' });
+    });
+    // 오른쪽: 랭킹 리스트 (얇은 막대, 지도와 상호 하이라이트)
+    const lx = mapW + 60, lw = W - lx - 10, rowH = Math.min(30, (H - 40) / sorted.length), rows = {};
+    text(svg, `${spec.metric || '지표'} 순위`, { x: lx, y: 14, 'font-size': 12, fill: c.ink2 });
+    sorted.forEach(([n, v], i) => {
+      const y = 34 + i * rowH, g = svgEl('g', { style: 'transition:opacity .15s' }, svg); rows[n] = g;
+      text(g, String(i + 1), { x: lx, y: y + 11, 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' });
+      text(g, n, { x: lx + 24, y: y + 11, 'font-size': 14, 'font-weight': i < 3 ? 700 : 500, fill: i < 3 ? c.ink : c.ink2 });
+      const bx = lx + 76, bw = (lw - 76 - 44) * (v / mx);
+      svgEl('rect', { x: bx, y: y + 3, width: bw, height: 8, rx: 4, fill: shapes[n].fill }, g);
+      text(g, v + unit, { x: bx + bw + 8, y: y + 11, 'font-size': 13, 'font-weight': 700, fill: i < 3 ? c.ink : c.ink2, style: 'font-variant-numeric:tabular-nums' });
+      g.addEventListener('pointerenter', () => shapes[n].g.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 0 })));
+      g.addEventListener('pointerleave', () => shapes[n].g.dispatchEvent(new Event('pointerleave')));
+    });
+    function rowHi(name, on) { Object.entries(rows).forEach(([n, g]) => g.style.opacity = on && n !== name ? .35 : 1); }
+  }
+
+  /* ---------- 표 보기(접근성 트윈) ---------- */
+  function table(host, head, rows) {
+    host.replaceChildren();
+    const t = document.createElement('table'); t.className = 'viz-table';
+    const th = t.createTHead().insertRow(); head.forEach(h => { const c = document.createElement('th'); c.textContent = h; th.appendChild(c); });
+    const tb = t.createTBody(); rows.forEach(r => { const tr = tb.insertRow(); r.forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; if (i) c.className = 'num'; }); });
+    host.appendChild(t);
+  }
+
+  /* ============================================================
+   * 8) 워터폴 — 시작 합계 → 증감 → 끝 합계. 증가=강조색, 감소=하락색(+부호 병기), 합계=중립. 연결선은 헤어라인.
+   * spec: { steps:[[이름,값,'total'?]], unit }
+   * ============================================================ */
+  function waterfall(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), unit = spec.unit || '', soft = cfg.soft, st = spec.steps, n = st.length;
+    let cum = 0; const B = st.map(r => { const tot = r.length > 2, s0 = tot ? 0 : cum; cum = tot ? r[1] : cum + r[1]; return { name: r[0], v: r[1], tot, lo: Math.min(s0, cum), hi: Math.max(s0, cum), end: cum }; });
+    const M = { l: 44, r: 16, t: 40, b: 38 }, iw = W - M.l - M.r, ih = H - M.t - M.b, ticks = niceTicks(0, Math.max(...B.map(b => b.hi)) * 1.06, 6), y1 = ticks[ticks.length - 1];
+    const Y = v => M.t + ih - v / y1 * ih, band = iw / n, bw = Math.min(58, band * .62), cx = i => M.l + band * (i + .5), net = B[n - 1].v - B[0].v;
+    [['증가', c.s[0]], ['감소', c.down], ['합계', c.ink2]].reduce((x, [lab, col]) => { svgEl('rect', { x, y: 6, width: 12, height: 12, rx: soft ? 6 : 3, fill: col }, svg); text(svg, lab, { x: x + 18, y: 16.5, 'font-size': 13, fill: c.ink2 }); return x + 18 + measure(lab, 13) + 20; }, M.l);
+    ticks.forEach(v => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? c.axis : c.grid }, svg); text(svg, fmt.n(v), { x: M.l - 10, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' }); });
+    B.forEach((b, i) => { if (i < n - 1) svgEl('line', { x1: cx(i) + bw / 2, x2: cx(i + 1) - bw / 2, y1: Y(b.end), y2: Y(b.end), stroke: c.axis }, svg); });
+    B.forEach((b, i) => {
+      const col = b.tot ? c.ink2 : b.v >= 0 ? pat(svg, c.s[0], 1) : pat(svg, c.down, 2), h = Math.max(2, Y(b.lo) - Y(b.hi));
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${b.name} ${b.tot ? fmt.n(b.v) : (b.v > 0 ? '+' : '−') + Math.abs(b.v)}${unit}`, style: 'outline:none' }, svg);
+      const bar = svgEl('rect', { x: cx(i) - bw / 2, y: Y(b.hi), width: bw, height: h, rx: soft ? 7 : 3, fill: col, style: 'transition:filter .15s' }, g);
+      if (!reduced() && spec.animate !== false) { bar.style.transformBox = 'fill-box'; bar.style.transformOrigin = 'bottom'; bar.style.transform = 'scaleY(0)'; bar.getBoundingClientRect(); bar.style.transition = `transform .6s cubic-bezier(.22,.8,.3,1) ${i * 50}ms, filter .15s`; bar.style.transform = 'scaleY(1)'; }
+      valUnit(g, cx(i), Y(b.hi) - 8, b.tot ? fmt.n(b.v) : (b.v > 0 ? '+' : '−') + Math.abs(b.v), unit, { size: 15, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'middle' } });
+      text(g, b.name, { x: cx(i), y: H - 12, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': b.tot ? 700 : 500, fill: b.tot ? c.ink : c.ink2 });
+      svgEl('rect', { x: cx(i) - band / 2, y: M.t, width: band, height: ih + M.b, fill: 'transparent' }, g);
+      const on = e => { bar.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx(i), Y(b.hi));
+        tp.show(px, py, b.name, [{ value: (b.tot ? fmt.n(b.v) : (b.v > 0 ? '+' : '−') + Math.abs(b.v)) + unit, label: b.tot ? '합계' : '증감' }, { value: fmt.n(b.end) + unit, label: '누계' }, ...(b.tot ? [] : [{ value: fmt.signed(b.v / net * 100, 0) + '%', label: '순증감 대비' }])]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 9) 나비(윙) 막대 — 가운데 라벨 열, 양쪽으로 같은 스케일 막대. 격차가 가장 큰 행을 띠와 칩으로 강조.
+   * spec: { rows, left:{name,values}, right:{name,values}, unit, digits, highlight(행 인덱스) }
+   * ============================================================ */
+  function wing(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), unit = spec.unit || '', dg = spec.digits ?? 1, soft = cfg.soft, R = spec.rows.length, L = spec.left, Rt = spec.right;
+    const M = { t: 40, b: 6 }, gapW = 92, mid = W / 2, side = (W - gapW) / 2 - 120, mx = Math.max(...L.values, ...Rt.values) * 1.08, sx = v => v / mx * side, pitch = (H - M.t - M.b) / R, th = Math.min(24, pitch * .56);
+    svgEl('rect', { x: mid - gapW / 2 - 20 - measure(L.name, 14, 700), y: 8, width: 12, height: 12, rx: soft ? 6 : 3, fill: c.s[0] }, svg); text(svg, L.name, { x: mid - gapW / 2 - 2, y: 19, 'text-anchor': 'end', 'font-size': 14, 'font-weight': 700, fill: c.ink });
+    svgEl('rect', { x: mid + gapW / 2 + 2, y: 8, width: 12, height: 12, rx: soft ? 6 : 3, fill: c.s[1] }, svg); text(svg, Rt.name, { x: mid + gapW / 2 + 20, y: 19, 'font-size': 14, 'font-weight': 700, fill: c.ink });
+    const barL = (xr, y, w, h, r) => { r = Math.min(r, w, h / 2); return `M${xr} ${y}H${xr - w + r}Q${xr - w} ${y} ${xr - w} ${y + r}V${y + h - r}Q${xr - w} ${y + h} ${xr - w + r} ${y + h}H${xr}Z`; };
+    spec.rows.forEach((name, i) => {
+      const y = M.t + i * pitch + (pitch - th) / 2, yc = y + th / 2, lv = L.values[i], rv = Rt.values[i], hl = i === spec.highlight, rad = soft ? th / 2 : 4;
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${name} ${L.name} ${lv.toFixed(dg)}${unit} ${Rt.name} ${rv.toFixed(dg)}${unit}`, style: 'outline:none' }, svg);
+      if (hl) svgEl('rect', { x: 0, y: M.t + i * pitch + 2, width: W, height: pitch - 4, rx: soft ? 14 : 4, fill: c.ink, opacity: .045 }, g);
+      text(g, name, { x: mid, y: yc + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': hl ? 700 : 600, fill: c.ink });
+      const bl = svgEl('path', { d: barL(mid - gapW / 2, y, Math.max(2, sx(lv)), th, rad), fill: pat(svg, c.s[0], 1), style: 'transition:filter .15s' }, g), br = svgEl('path', { d: barH(mid + gapW / 2, y, Math.max(2, sx(rv)), th, rad), fill: pat(svg, c.s[1], 2), style: 'transition:filter .15s' }, g);
+      valUnit(g, mid - gapW / 2 - sx(lv) - 8, yc + 6, lv.toFixed(dg), unit, { size: 15, fill: c.ink, unitFill: c.ink2, attrs: { 'text-anchor': 'end' } });
+      valUnit(g, mid + gapW / 2 + sx(rv) + 8, yc + 6, rv.toFixed(dg), unit, { size: 15, fill: c.ink, unitFill: c.ink2 });
+      if (hl) { const gap = rv - lv, txt = `${gap > 0 ? Rt.name : L.name} +${Math.abs(gap).toFixed(dg)}${unit === '%' ? '%p' : unit}`, w = measure(txt, 13, 700) + 20; svgEl('rect', { x: W - w - 4, y: yc - 13, width: w, height: 26, rx: soft ? 13 : 6, fill: c.ink }, g); text(g, txt, { x: W - w / 2 - 4, y: yc + 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: c.surface }); }
+      svgEl('rect', { x: 0, y: M.t + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);
+      const on = e => { bl.style.filter = br.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, mid, yc); tp.show(px, py, name, [{ color: c.s[0], value: lv.toFixed(dg) + unit, label: L.name }, { color: c.s[1], value: rv.toFixed(dg) + unit, label: Rt.name }, { value: fmt.signed(rv - lv, dg) + (unit === '%' ? '%p' : unit), label: `격차 (${Rt.name} − ${L.name})` }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bl.style.filter = br.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bl.style.filter = br.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 10) 우선순위 사분면(버블) — x·y 기준선으로 4분면, 버블 면적 ∝ 크기. 이야기 사분면(증액 후보·효율 점검)만 강조색.
+   * spec: { points:[{name,x,y,size}], xRef, yRef, quadrants:{tl,tr,bl,br}, xLabel, yLabel, sizeLabel, xUnit, yUnit }
+   * ============================================================ */
+  function quadrant(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), P = spec.points, Q = spec.quadrants || {}, xu = spec.xUnit || '', yu = spec.yUnit || '', soft = cfg.soft;
+    const M = { l: 62, r: 24, t: 34, b: 52 }, iw = W - M.l - M.r, ih = H - M.t - M.b, xt = niceTicks(0, Math.max(...P.map(p => p.x)) * 1.1, 5), yt = niceTicks(0, Math.max(...P.map(p => p.y)) * 1.12, 5), x1 = xt[xt.length - 1], y1 = yt[yt.length - 1];
+    const X = v => M.l + v / x1 * iw, Y = v => M.t + ih - v / y1 * ih, smax = Math.max(...P.map(p => p.size || 1)), rad = p => 7 + 26 * Math.sqrt((p.size || 1) / smax);
+    const cls = p => (p.y >= spec.yRef ? 't' : 'b') + (p.x < spec.xRef ? 'l' : 'r'), colOf = p => cls(p) === 'tl' ? c.s[0] : cls(p) === 'br' ? c.s[1] : c.mute;
+    svgEl('rect', { x: M.l, y: M.t, width: X(spec.xRef) - M.l, height: Y(spec.yRef) - M.t, fill: c.s[0], opacity: .07, rx: soft ? 12 : 0 }, svg);
+    svgEl('rect', { x: X(spec.xRef), y: Y(spec.yRef), width: W - M.r - X(spec.xRef), height: M.t + ih - Y(spec.yRef), fill: c.s[1], opacity: .07, rx: soft ? 12 : 0 }, svg);
+    yt.forEach(v => { svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? c.axis : c.grid }, svg); text(svg, fmt.n(v, v % 1 ? 1 : 0), { x: M.l - 10, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' }); });
+    xt.forEach(v => text(svg, fmt.n(v), { x: X(v), y: M.t + ih + 18, 'text-anchor': 'middle', 'font-size': 12, fill: c.ink2, style: 'font-variant-numeric:tabular-nums' }));
+    text(svg, spec.xLabel || '', { x: M.l + iw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 13, fill: c.ink2 });
+    text(svg, spec.yLabel || '', { x: 14, y: M.t + ih / 2, 'text-anchor': 'middle', 'font-size': 13, fill: c.ink2, transform: `rotate(-90 14 ${M.t + ih / 2})` });
+    svgEl('line', { x1: X(spec.xRef), x2: X(spec.xRef), y1: M.t, y2: M.t + ih, stroke: c.ink2 }, svg); svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(spec.yRef), y2: Y(spec.yRef), stroke: c.ink2 }, svg);
+    text(svg, `평균 ${fmt.n(spec.xRef, 1)}${xu}`, { x: X(spec.xRef), y: M.t - 8, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
+    text(svg, `평균 ${fmt.n(spec.yRef, 1)}${yu}`, { x: W - M.r, y: Y(spec.yRef) - 6, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600, fill: c.ink2 });
+    [['tl', M.l + 10, M.t + 20, 'start'], ['tr', W - M.r - 10, M.t + 20, 'end'], ['bl', M.l + 10, M.t + ih - 10, 'start'], ['br', W - M.r - 10, M.t + ih - 10, 'end']].forEach(([k, x, y, a]) => Q[k] && text(svg, Q[k], { x, y, 'text-anchor': a, 'font-size': 13, 'font-weight': 700, fill: k === 'tl' ? c.ink : k === 'br' ? c.ink : c.ink2, opacity: k === 'tl' || k === 'br' ? 1 : .8 }));
+    const boxes = [], hit = (b, o) => !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1);
+    P.forEach(p => boxes.push({ x0: X(p.x) - rad(p), x1: X(p.x) + rad(p), y0: Y(p.y) - rad(p), y1: Y(p.y) + rad(p) }));
+    P.slice().sort((a, b) => (b.size || 1) - (a.size || 1)).forEach(p => {
+      const g = svgEl('g', { tabindex: 0, 'aria-label': `${p.name} ${spec.xLabel || 'x'} ${p.x}${xu} ${spec.yLabel || 'y'} ${p.y}${yu}`, style: 'outline:none' }, svg), cx = X(p.x), cy = Y(p.y), r = rad(p), col = colOf(p);
+      const dot = svgEl('circle', { cx, cy, r, fill: col, opacity: .88, stroke: c.surface, 'stroke-width': 2, style: 'transition:filter .15s' }, g); svgEl('circle', { cx, cy, r: Math.max(r, 14) + 6, fill: 'transparent' }, g);
+      const w = measure(p.name, 13, 600), cand = [[cx + r + 6, cy + 4.5, 'start', cx + r + 6, cx + r + 6 + w], [cx - r - 6, cy + 4.5, 'end', cx - r - 6 - w, cx - r - 6], [cx - w / 2, cy - r - 6, 'middle', cx - w / 2, cx + w / 2], [cx - w / 2, cy + r + 16, 'middle', cx - w / 2, cx + w / 2]];
+      for (const [lx, ly, an, a0, a1] of cand) { const b = { x0: a0, x1: a1, y0: ly - 13, y1: ly + 3 }; if (a0 < M.l || a1 > W - M.r || b.y0 < M.t || b.y1 > M.t + ih) continue; if (boxes.some(o => hit(b, o) && !(o.self))) continue; boxes.push(Object.assign(b, { self: false })); text(g, p.name, { x: lx, y: ly, 'text-anchor': an, 'font-size': 13, 'font-weight': 600, fill: c.ink, 'pointer-events': 'none' }); break; }   // 라벨은 겹치지 않을 때만 (안 되면 툴팁)
+      const on = e => { dot.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, cx, cy - r); tp.show(px, py, p.name, [{ value: p.x + xu, label: spec.xLabel || 'x' }, { value: p.y + yu, label: spec.yLabel || 'y' }, ...(p.size != null ? [{ value: String(p.size), label: spec.sizeLabel || '크기' }] : []), { value: Q[cls(p)] || '', label: '사분면' }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { dot.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { dot.style.filter = ''; tp.hide(); });
+    });
+    [[Q.tl, c.s[0]], [Q.br, c.s[1]], ['그 외', c.mute]].reduce((x, [lab, col]) => { if (!lab) return x; svgEl('circle', { cx: x + 6, cy: 12, r: 6, fill: col }, svg); text(svg, lab, { x: x + 18, y: 16.5, 'font-size': 13, fill: c.ink2 }); return x + 18 + measure(lab, 13) + 20; }, M.l);
+  }
+
+  /* ============================================================
+   * 11) 불렛(KPI 달성도) — 실적/목표를 100% 기준으로 정규화한 한 줄 막대. 목표 눈금 + 구간 띠 + 달성/미달 칩(색+글자 이중 표기).
+   * spec: { items:[{name,actual,target,unit,lower_is_better}] }
+   * ============================================================ */
+  function bullet(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), I = spec.items, soft = cfg.soft, ach = I.map(i => i.lower_is_better ? i.target / i.actual : i.actual / i.target), ax = Math.max(1.3, Math.max(...ach) * 1.08);
+    const M = { l: 250, r: 150, t: 40, b: 6 }, x0 = M.l, x1 = W - M.r, X = a => x0 + a / ax * (x1 - x0), pitch = (H - M.t - M.b) / I.length, bh = 12, th = 28;
+    const defs = svgEl('defs', null, svg);
+    [[0, 50], [50, 100], [100, 130]].forEach(([a, b]) => text(svg, a === 100 ? '목표 100%' : a + '%', { x: X(a / 100), y: 22, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': a === 100 ? 700 : 500, fill: a === 100 ? c.ink : c.ink2 }));
+    I.forEach((it, i) => {
+      const yc = M.t + i * pitch + pitch / 2, a = ach[i], met = a >= 1, col = met ? c.s[0] : c.s[1], g = svgEl('g', { tabindex: 0, 'aria-label': `${it.name} 실적 ${it.actual}${it.unit || ''} 목표 ${it.target}${it.unit || ''} 달성률 ${(a * 100).toFixed(0)}%`, style: 'outline:none' }, svg);
+      text(g, it.name, { x: 0, y: yc - 3, 'font-size': 15, 'font-weight': 600, fill: c.ink }); text(g, `실적 ${it.actual}${it.unit || ''} · 목표 ${it.target}${it.unit || ''}${it.lower_is_better ? ' (낮을수록 좋음)' : ''}`, { x: 0, y: yc + 15, 'font-size': 12, fill: c.ink2 });
+      const cid = 'bc' + Math.random().toString(36).slice(2, 7), cp = svgEl('clipPath', { id: cid }, defs); svgEl('rect', { x: x0, y: yc - th / 2, width: x1 - x0, height: th, rx: soft ? th / 2 : 3 }, cp);
+      const tr = svgEl('g', { 'clip-path': `url(#${cid})` }, g);
+      svgEl('rect', { x: x0, y: yc - th / 2, width: X(.9) - x0, height: th, fill: c.grid, opacity: .95 }, tr); svgEl('rect', { x: X(.9), y: yc - th / 2, width: X(1) - X(.9), height: th, fill: c.grid, opacity: .6 }, tr); svgEl('rect', { x: X(1), y: yc - th / 2, width: x1 - X(1), height: th, fill: c.grid, opacity: .3 }, tr);
+      const bar = svgEl('rect', { x: x0, y: yc - bh / 2, width: Math.max(3, X(Math.min(a, ax)) - x0), height: bh, rx: soft ? bh / 2 : 2, fill: col, style: 'transition:filter .15s' }, g);
+      svgEl('line', { x1: X(1), x2: X(1), y1: yc - th / 2 - 4, y2: yc + th / 2 + 4, stroke: c.ink, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
+      const txt = `${met ? '달성' : '미달'} ${(a * 100).toFixed(0)}%`, w = measure(txt, 14, 700) + 22, chip = svgEl('rect', { x: x1 + 18, y: yc - 14, width: w, height: 28, rx: soft ? 14 : 6, fill: col }, g); text(g, txt, { x: x1 + 18 + w / 2, y: yc + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: inkOn(col) });
+      svgEl('rect', { x: 0, y: M.t + i * pitch, width: W, height: pitch, fill: 'transparent' }, g);
+      const on = e => { bar.style.filter = 'brightness(1.1)'; const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, X(a), yc); tp.show(px, py, it.name, [{ value: it.actual + (it.unit || ''), label: '실적' }, { value: it.target + (it.unit || ''), label: '목표' }, { value: (a * 100).toFixed(1) + '%', label: it.lower_is_better ? '달성률 (목표 ÷ 실적)' : '달성률' }]); };
+      g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => { bar.style.filter = ''; tp.hide(); }); g.addEventListener('blur', () => { bar.style.filter = ''; tp.hide(); });
+    });
+  }
+
+  /* ============================================================
+   * 12) 범프 — 시점별 순위 변화. 강조 항목만 색, 나머지는 회색. 점 안에 순위 숫자, 양끝에 이름.
+   * spec: { x:[], series:[{name,ranks}], highlight:이름 }
+   * ============================================================ */
+  function bump(host, spec) {
+    const { svg, W, H, c } = frame(host, spec), tp = tip(host), S = spec.series, m = spec.x.length, n = S.length, soft = cfg.soft;
+    const M = { l: 110, r: 110, t: 24, b: 36 }, iw = W - M.l - M.r, ih = H - M.t - M.b, X = j => M.l + iw * j / (m - 1), Y = r => M.t + (r - 1) / (n - 1) * ih;
+    for (let r = 1; r <= n; r++) svgEl('line', { x1: M.l, x2: W - M.r, y1: Y(r), y2: Y(r), stroke: c.grid }, svg);
+    spec.x.forEach((lab, j) => text(svg, lab, { x: X(j), y: H - 10, 'text-anchor': 'middle', 'font-size': 13, fill: c.ink2 }));
+    const order = S.slice().sort((a, b) => (a.name === spec.highlight ? 1 : 0) - (b.name === spec.highlight ? 1 : 0));
+    order.forEach(s => {
+      const hl = s.name === spec.highlight, col = hl ? c.s[0] : c.mute;
+      const d = s.ranks.map((r, j) => [X(j), Y(r)]).map((p, j, a) => j === 0 ? `M${p[0]} ${p[1]}` : (soft ? `C${(a[j - 1][0] + p[0]) / 2} ${a[j - 1][1]} ${(a[j - 1][0] + p[0]) / 2} ${p[1]} ${p[0]} ${p[1]}` : `L${p[0]} ${p[1]}`)).join('');
+      svgEl('path', { d, fill: 'none', stroke: col, 'stroke-width': hl ? 3.5 : 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+      text(svg, s.name, { x: M.l - 22, y: Y(s.ranks[0]) + 5, 'text-anchor': 'end', 'font-size': 14, 'font-weight': hl ? 700 : 500, fill: hl ? c.ink : c.ink2 });
+      text(svg, s.name, { x: W - M.r + 22, y: Y(s.ranks[m - 1]) + 5, 'font-size': 14, 'font-weight': hl ? 700 : 500, fill: hl ? c.ink : c.ink2 });
+      s.ranks.forEach((r, j) => {
+        const g = svgEl('g', { tabindex: 0, 'aria-label': `${s.name} ${spec.x[j]} ${r}위`, style: 'outline:none' }, svg);
+        svgEl('circle', { cx: X(j), cy: Y(r), r: 12, fill: col, stroke: c.surface, 'stroke-width': 2.5 }, g); text(g, String(r), { x: X(j), y: Y(r) + 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: inkOn(col), 'pointer-events': 'none' });
+        svgEl('circle', { cx: X(j), cy: Y(r), r: 18, fill: 'transparent' }, g);
+        const on = e => { const [px, py] = e && e.clientX ? [e.clientX, e.clientY] : clientXY(null, svg, X(j), Y(r)); tp.show(px, py, `${s.name} · ${spec.x[j]}`, [{ value: r + '위', label: '순위' }, ...(j ? [{ value: (s.ranks[j - 1] - r > 0 ? '▲ ' : s.ranks[j - 1] - r < 0 ? '▼ ' : '– ') + Math.abs(s.ranks[j - 1] - r), label: `${spec.x[j - 1]} 대비` }] : [])]); };
+        g.addEventListener('pointermove', on); g.addEventListener('focus', () => on()); g.addEventListener('pointerleave', () => tp.hide()); g.addEventListener('blur', () => tp.hide());
+      });
+    });
+  }
+
+  /* ============================================================
+   * 스펙 렌더러 등록부 — 차트 스펙(JSON) 한 개로 어떤 차트든 그린다. 새 차트 유형은 Viz.register(type, (host, chartSpec) => …)로 추가.
+   * ============================================================ */
+  const geos = {};                                                    // 지도 지오메트리 이름 → 데이터 (예: geos.korea_provinces)
+  const o_ = c => c.options || {};
+  const RENDERERS = {
+    line: (h, c) => line(h, { aria: c.title, x: c.data.x, series: c.data.series, unit: o_(c).unit, unitLabel: o_(c).unitLabel, band: o_(c).band, note: o_(c).note, trend: o_(c).trend, refs: o_(c).refs }),
+    heatmap: (h, c) => heatmap(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric, colLabel: o_(c).colLabel }),
+    bubbles: (h, c) => bubbles(h, { aria: c.title, rows: c.data.rows, cols: c.data.cols, values: c.data.values, unit: o_(c).unit, digits: o_(c).digits, metric: o_(c).metric }),
+    bars: (h, c) => bars(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, digits: o_(c).digits, highlight: o_(c).highlight, metric: o_(c).metric, ref: o_(c).ref }),
+    funnel: (h, c) => funnel(h, { aria: c.title, stages: c.data.stages, unit: o_(c).unit, lead: o_(c).lead, worst: c.derived && c.derived.worst_index }),
+    donut: (h, c) => donut(h, { aria: c.title, items: c.data.items, unit: o_(c).unit, center: o_(c).center }),
+    treemap: (h, c) => treemap(h, { aria: c.title, groups: c.data.groups, unit: o_(c).unit }),
+    tree: (h, c) => tree(h, { aria: c.title, tree: JSON.parse(JSON.stringify(c.data.tree)) }),
+    waterfall: (h, c) => waterfall(h, { aria: c.title, steps: c.data.steps, unit: o_(c).unit }),
+    wing: (h, c) => wing(h, { aria: c.title, rows: c.data.rows, left: c.data.left, right: c.data.right, unit: o_(c).unit, digits: o_(c).digits, highlight: c.derived && c.derived.max_gap_index }),
+    quadrant: (h, c) => quadrant(h, { aria: c.title, points: c.data.points, xRef: c.derived.x_ref, yRef: c.derived.y_ref, quadrants: o_(c).quadrants, xLabel: o_(c).x_label, yLabel: o_(c).y_label, sizeLabel: o_(c).size_label, xUnit: o_(c).x_unit, yUnit: o_(c).y_unit }),
+    bullet: (h, c) => bullet(h, { aria: c.title, items: c.data.items }),
+    bump: (h, c) => bump(h, { aria: c.title, x: c.data.x, series: c.data.series, highlight: o_(c).highlight }),
+    map: (h, c) => choropleth(h, { aria: c.title, geo: geos[c.geo], values: c.data.values, unit: o_(c).unit, metric: o_(c).metric, labelShift: o_(c).labelShift })
+  };
+  function render(host, c) {
+    const r = RENDERERS[c.type];
+    if (!r) throw new Error(`지원하지 않는 차트 type '${c.type}' (등록된 type: ${Object.keys(RENDERERS).join(', ')} — Viz.register로 추가)`);
+    if (c.type === 'map' && !geos[c.geo]) throw new Error(`지도 지오메트리 '${c.geo}'가 등록되지 않았습니다 (Viz.geos.${c.geo} = …)`);
+    r(host, c);
+  }
+  const register = (type, fn) => { RENDERERS[type] = fn; };
+
+  root.Viz = { render, register, geos, renderers: RENDERERS, cfg, monoPath, line, bars, donut, treemap, heatmap, bubbles, funnel, tree, choropleth, table, fmt, niceTicks, squarify, inkOn, seqColor, seqRamp, measure };
+})(window);
+</script>
+<script>
+const SPEC = {"version": 1, "meta": {"deck": "4분기 겨울 프로모션 성과 리뷰", "source": "출처: 가상 데이터 (스킬 적용 시연)"}, "charts": [{"id": "kpi", "type": "bullet", "eyebrow": "01  KPI 달성도", "title": "KPI 5개 중 3개 달성 — 구매 전환율은 목표 대비 91%에 머물렀다", "sub": "실적 ÷ 목표 (목표 = 100%) · 낮을수록 좋은 지표는 목표 ÷ 실적", "data": {"items": [{"name": "매출", "actual": 100, "target": 95, "unit": "억"}, {"name": "ROAS", "actual": 3.6, "target": 3.5, "unit": "x"}, {"name": "구매 전환율", "actual": 2.9, "target": 3.2, "unit": "%"}, {"name": "신규 고객", "actual": 15.8, "target": 15, "unit": "만"}, {"name": "CPA", "actual": 4.4, "target": 4.0, "unit": "천원", "lower_is_better": true}]}, "options": {}, "checks": [{"kind": "worst_ach_is", "name": "구매 전환율"}], "derived": {"n": 5, "met": 3, "worst_name": "구매 전환율", "worst_ach": 0.9062499999999999, "best_name": "신규 고객", "best_ach": 1.0533333333333335}, "table": {"head": ["항목", "실적", "목표", "달성률"], "rows": [["매출", "100억", "95억", "105%"], ["ROAS", "3.6x", "3.5x", "103%"], ["구매 전환율", "2.9%", "3.2%", "91%"], ["신규 고객", "15.8만", "15만", "105%"], ["CPA", "4.4천원", "4천원", "91%"]]}}, {"id": "weekly", "type": "line", "eyebrow": "02  주간 매출 추이", "title": "매출이 W7부터 주간 목표 8억을 넘어섰다 — 12주간 +65%", "sub": "주간 매출 (억 원) · 가는 선 = 3주 이동평균", "data": {"x": ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12"], "series": [{"name": "주간 매출", "values": [6.2, 6.0, 6.8, 7.1, 7.0, 7.9, 8.3, 8.1, 9.0, 9.4, 9.1, 10.2]}]}, "options": {"unit": "억", "unitLabel": "억 원", "x_label": "주차", "trend": {"series": 0, "window": 3, "label": "3주 이동평균"}, "refs": [{"kind": "hline", "value": 8, "label": "주간 목표 8억"}], "note": {"i": 11, "series": 0, "text": "W1 대비 +65%"}}, "checks": [{"kind": "stays_above_ref"}], "derived": {"last_label": "W12", "s0_name": "주간 매출", "s0_last": 10.2, "s0_first": 6.2, "growth_total": 0.6451612903225805, "ref_value": 8, "cross_label": "W7"}, "table": {"head": ["주차", "주간 매출 (억)"], "rows": [["W1", 6.2], ["W2", 6.0], ["W3", 6.8], ["W4", 7.1], ["W5", 7.0], ["W6", 7.9], ["W7", 8.3], ["W8", 8.1], ["W9", 9.0], ["W10", 9.4], ["W11", 9.1], ["W12", 10.2]]}}, {"id": "bridge", "type": "waterfall", "eyebrow": "03  매출 브리지", "title": "검색이 가장 크게 기여 — 분기 매출 82억에서 100억으로 +22%", "sub": "3분기 → 4분기 채널별 매출 증감 (억 원)", "data": {"steps": [["3Q", 82, "total"], ["검색", 8], ["SNS", 6], ["영상", 4], ["옥외", -2], ["TV", -3], ["기타", 5], ["4Q", 100, "total"]]}, "options": {"unit": "억"}, "checks": [{"kind": "biggest_up_is", "name": "검색"}, {"kind": "biggest_down_is", "name": "TV"}], "derived": {"start_name": "3Q", "start": 82, "end_name": "4Q", "end": 100, "change": 18, "change_pct": 0.2195121951219512, "up_name": "검색", "up_value": 8, "down_name": "TV", "down_value": -3, "n_up": 4, "n_down": 2}, "table": {"head": ["단계", "값 (억)", "누계"], "rows": [["3Q", 82, 82], ["검색", "+8", 90], ["SNS", "+6", 96], ["영상", "+4", 100], ["옥외", "−2", 98], ["TV", "−3", 95], ["기타", "+5", 100], ["4Q", 100, 100]]}}, {"id": "funnel", "type": "funnel", "eyebrow": "04  전환 퍼널", "title": "가장 큰 이탈은 랜딩 방문 이후 — 10명 중 8명이 장바구니로 이어지지 않았다 (이탈 80.0%)", "sub": "단계별 사용자 수 (명), 클릭 이후 · 막대 너비 = 사용자 수", "data": {"stages": [["클릭", 246000], ["랜딩 방문", 205000], ["장바구니", 41000], ["구매", 12300]], "lead": {"label": "노출", "value": 8200000}}, "options": {"unit": "명", "lead": "노출 820만 → 클릭률 3.0%"}, "checks": [{"kind": "worst_is", "name": "장바구니"}], "derived": {"worst_index": 2, "worst_name": "장바구니", "worst_prev_name": "랜딩 방문", "worst_conv": 0.2, "worst_leak": 0.8, "worst_leak10": 8, "worst_leak_count": 164000, "overall": 0.05, "first_name": "클릭", "last_name": "구매", "lead_label": "노출", "lead_value": 8200000, "ctr": 0.03}, "table": {"head": ["단계", "사용자 (명)", "전 단계 대비", "첫 단계 대비"], "rows": [["클릭", 246000, "—", "100.0%"], ["랜딩 방문", 205000, "83.3%", "83.3%"], ["장바구니", 41000, "20.0%", "16.7%"], ["구매", 12300, "30.0%", "5.0%"]]}}, {"id": "creative", "type": "quadrant", "eyebrow": "05  소재 포트폴리오", "title": "C 후기·D 신제품은 노출은 적지만 클릭률이 높아 증액할 만하다", "sub": "소재별 노출 × 클릭률 (버블 크기 = 구매 건수)", "data": {"points": [{"name": "A 겨울 룩북", "x": 310, "y": 3.4, "size": 5200}, {"name": "B 쿠폰", "x": 240, "y": 4.1, "size": 4100}, {"name": "C 후기", "x": 90, "y": 4.6, "size": 1900}, {"name": "D 신제품", "x": 150, "y": 3.9, "size": 2100}, {"name": "E 브랜드", "x": 380, "y": 2.2, "size": 1500}, {"name": "F 이벤트", "x": 120, "y": 2.4, "size": 700}, {"name": "G 영상 15초", "x": 280, "y": 2.9, "size": 2600}, {"name": "H 리타겟팅", "x": 60, "y": 3.1, "size": 1100}]}, "options": {"x_label": "노출 (만 회)", "y_label": "클릭률 (%)", "size_label": "구매 (건)", "x_ref": "mean", "y_ref": "mean", "x_unit": "만", "y_unit": "%", "quadrants": {"tl": "증액 후보", "tr": "핵심 유지", "bl": "관찰", "br": "소재 점검"}}, "checks": [{"kind": "quadrant_is", "quadrant": "tl", "name": "C 후기"}], "derived": {"x_ref": 203.75, "y_ref": 3.3249999999999997, "tl_join": "C 후기·D 신제품", "n_tl": 2, "tr_join": "A 겨울 룩북·B 쿠폰", "n_tr": 2, "bl_join": "F 이벤트·H 리타겟팅", "n_bl": 2, "br_join": "E 브랜드·G 영상 15초", "n_br": 2}, "table": {"head": ["항목", "노출 (만 회)", "클릭률 (%)", "구매 (건)", "사분면"], "rows": [["A 겨울 룩북", 310, 3.4, 5200, "핵심 유지"], ["B 쿠폰", 240, 4.1, 4100, "핵심 유지"], ["C 후기", 90, 4.6, 1900, "증액 후보"], ["D 신제품", 150, 3.9, 2100, "증액 후보"], ["E 브랜드", 380, 2.2, 1500, "소재 점검"], ["F 이벤트", 120, 2.4, 700, "관찰"], ["G 영상 15초", 280, 2.9, 2600, "소재 점검"], ["H 리타겟팅", 60, 3.1, 1100, "관찰"]]}}, {"id": "cohort", "type": "wing", "eyebrow": "06  신규 vs 재구매", "title": "오프라인에서 재구매 고객의 전환이 가장 앞선다 — 재구매가 2.7%p 높다", "sub": "채널별 구매 전환율 (%)", "data": {"rows": ["검색", "SNS", "영상", "제휴", "오프라인"], "left": {"name": "신규", "values": [4.1, 3.2, 2.4, 2.8, 1.9]}, "right": {"name": "재구매", "values": [6.2, 4.0, 3.1, 3.0, 4.6]}}, "options": {"unit": "%", "digits": 1, "row_label": "채널"}, "checks": [{"kind": "max_gap_is", "row": "오프라인"}], "derived": {"left_name": "신규", "right_name": "재구매", "max_gap_row": "오프라인", "max_gap": 2.6999999999999997, "max_gap_index": 4, "max_gap_side": "재구매"}, "table": {"head": ["채널", "신규", "재구매", "격차"], "rows": [["검색", 4.1, 6.2, "+2.1"], ["SNS", 3.2, 4.0, "+0.8"], ["영상", 2.4, 3.1, "+0.7"], ["제휴", 2.8, 3.0, "+0.2"], ["오프라인", 1.9, 4.6, "+2.7"]]}}], "warnings": []}, THEMES = [
+ {
+  "id": "cloud",
+  "name": "클라우드 댄서",
+  "pantone": "PANTONE 11-4201 Cloud Dancer (2026 올해의 색)",
+  "approx": "#F0EEE9",
+  "note": "hex는 Vistaprint 가이드 인용(Pantone 미공개). 동반색: Regatta 18-4039, Caramel 16-1439, Almost Aqua 13-6006, Dusky Citron 14-0827, Orchid Tint 13-3802",
+  "page": "#F0EEE9",
+  "surface": "#FBFAF8",
+  "ink": "#1f1d17",
+  "ink2": "#66635c",
+  "grid": "#e9e6df",
+  "axis": "#cac7bf",
+  "mute": "#bab7af",
+  "s": [
+   "#2a6da6",
+   "#c27a45",
+   "#009e8e",
+   "#cc9c21",
+   "#a7679f"
+  ],
+  "seq": [
+   "#e4edf4",
+   "#c9dbe9",
+   "#aec8de",
+   "#94b6d3",
+   "#7aa4c8",
+   "#6092bd",
+   "#467fb1",
+   "#2a6da6",
+   "#266296",
+   "#225787",
+   "#1e4c77",
+   "#1a4269",
+   "#16385a"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#2a6da6",
+   "#c27a45"
+  ],
+  "accent_soft": "#F0EEE9",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16140e",
+   "ink": "#edebe5",
+   "ink2": "#a19e98",
+   "grid": "#2d2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#256da9",
+    "#c47941",
+    "#009e8e",
+    "#c19207",
+    "#a865a1"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "mocha",
+  "name": "모카 무스",
+  "pantone": "PANTONE 17-1230 Mocha Mousse (2025)",
+  "approx": "#A47864",
+  "note": "hex는 W3Schools 인용. 모카 자체는 채도가 낮아 순차 램프/워시에 사용, 범주색은 번트시에나·딥틸 등으로 lift",
+  "page": "#EFE5DB",
+  "surface": "#FBF7F2",
+  "ink": "#211c17",
+  "ink2": "#68625c",
+  "grid": "#ebe5e0",
+  "axis": "#cdc6bf",
+  "mute": "#bdb6af",
+  "s": [
+   "#b8603f",
+   "#00939f",
+   "#cc9c21",
+   "#925690",
+   "#7a8b37"
+  ],
+  "seq": [
+   "#f3e6dd",
+   "#e7d6ca",
+   "#dcc6b8",
+   "#d1b6a6",
+   "#c5a695",
+   "#ba9784",
+   "#af8774",
+   "#a47864",
+   "#916755",
+   "#7f5746",
+   "#6d4837",
+   "#5b3929",
+   "#4a2a1c"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#A47864",
+   "#00939f"
+  ],
+  "accent_soft": "#EFE5DB",
+  "dark": {
+   "page": "#0c0805",
+   "surface": "#17130e",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a26",
+   "axis": "#4b4742",
+   "mute": "#6c6864",
+   "s": [
+    "#b8603f",
+    "#00939f",
+    "#c19207",
+    "#945492",
+    "#798c30"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "peach",
+  "name": "피치 퍼즈",
+  "pantone": "PANTONE 13-1023 Peach Fuzz (2024)",
+  "approx": "#FEBE98",
+  "note": "hex는 Pantone 2024 페이지 인용 데이터셋. 파스텔이라 면/워시에 쓰고 데이터 잉크는 코랄로 lift",
+  "page": "#FBE9DC",
+  "surface": "#FFFBF8",
+  "ink": "#211c17",
+  "ink2": "#69625d",
+  "grid": "#ebe5e0",
+  "axis": "#cec6c0",
+  "mute": "#beb6b0",
+  "s": [
+   "#e2673f",
+   "#008e8c",
+   "#8a4f8c",
+   "#d5981a",
+   "#547ec0"
+  ],
+  "seq": [
+   "#ffe6d4",
+   "#fcd5bc",
+   "#f8c4a5",
+   "#f5b38f",
+   "#f1a17a",
+   "#ec8e66",
+   "#e77b52",
+   "#e2673f",
+   "#cc5a36",
+   "#b74e2e",
+   "#a24125",
+   "#8e361d",
+   "#7a2a14"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#FEBE98",
+   "#008e8c"
+  ],
+  "accent_soft": "#FBE9DC",
+  "dark": {
+   "page": "#0d0805",
+   "surface": "#18130f",
+   "ink": "#efeae6",
+   "ink2": "#a39d98",
+   "grid": "#2f2a27",
+   "axis": "#4c4642",
+   "mute": "#6d6864",
+   "s": [
+    "#e2673f",
+    "#008e8c",
+    "#c98d00",
+    "#8b4e8d",
+    "#517ec4"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "peri",
+  "name": "베리 페리",
+  "pantone": "PANTONE 17-3938 Very Peri (2022)",
+  "approx": "#6667AB",
+  "note": "일반적으로 인용되는 근사값(이번 조사에서 출처 미확인)",
+  "page": "#ECECF8",
+  "surface": "#FAFAFE",
+  "ink": "#1c1c22",
+  "ink2": "#62626a",
+  "grid": "#e5e5ec",
+  "axis": "#c6c6cf",
+  "mute": "#b6b6bf",
+  "s": [
+   "#6666af",
+   "#e07a3e",
+   "#17a08a",
+   "#ce9c11",
+   "#c9507a"
+  ],
+  "seq": [
+   "#e6e6f6",
+   "#d3d3ec",
+   "#c0c0e2",
+   "#adaed8",
+   "#9b9cce",
+   "#898ac4",
+   "#7778ba",
+   "#6666af",
+   "#58599e",
+   "#4b4c8e",
+   "#3e3f7e",
+   "#32336e",
+   "#26275f"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#6667AB",
+   "#e07a3e"
+  ],
+  "accent_soft": "#ECECF8",
+  "dark": {
+   "page": "#09080e",
+   "surface": "#131319",
+   "ink": "#eaeaf0",
+   "ink2": "#9e9ea4",
+   "grid": "#2b2b30",
+   "axis": "#47474d",
+   "mute": "#68686d",
+   "s": [
+    "#6565b2",
+    "#e07a3e",
+    "#00a08a",
+    "#c19100",
+    "#c9507a"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "viva",
+  "name": "비바 마젠타",
+  "pantone": "PANTONE 18-1750 Viva Magenta (2023)",
+  "approx": "#BB2649",
+  "note": "hex는 W3Schools 인용",
+  "page": "#F6E8EA",
+  "surface": "#FFFBFB",
+  "ink": "#221b1c",
+  "ink2": "#6a6162",
+  "grid": "#ece4e5",
+  "axis": "#cfc4c6",
+  "mute": "#bfb4b6",
+  "s": [
+   "#bb2649",
+   "#007097",
+   "#d69727",
+   "#27906a",
+   "#7a5bb0"
+  ],
+  "seq": [
+   "#fbe3e8",
+   "#f4cad2",
+   "#edb1bc",
+   "#e598a6",
+   "#dc7e8f",
+   "#d26478",
+   "#c74961",
+   "#bb2649",
+   "#a52145",
+   "#8f1d3f",
+   "#7a1939",
+   "#661432",
+   "#52102a"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#BB2649",
+   "#007097"
+  ],
+  "accent_soft": "#F6E8EA",
+  "dark": {
+   "page": "#0e0708",
+   "surface": "#191213",
+   "ink": "#f0e9ea",
+   "ink2": "#a49c9d",
+   "grid": "#30292a",
+   "axis": "#4d4647",
+   "mute": "#6d6768",
+   "s": [
+    "#bb2649",
+    "#00739a",
+    "#cb8c13",
+    "#1b9168",
+    "#7a5bb0"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27blue",
+  "name": "SS27 프린세스 블루",
+  "pantone": "PANTONE SS27 NYFW: 19-4150 Princess Blue + 15-5516 Waterfall + 16-1460 Dragon Fire (+ 11-0105 Antique White)",
+  "approx": "#00539C",
+  "note": "hex는 W3Schools 단일 출처(Waterfall만 2중 확인). 상세: references/ss27-colors.md",
+  "page": "#EEE5D3",
+  "surface": "#FBF8F2",
+  "ink": "#201d17",
+  "ink2": "#66635c",
+  "grid": "#e9e6df",
+  "axis": "#cbc7bf",
+  "mute": "#bbb7af",
+  "s": [
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#c0a14a",
+   "#c18ed3"
+  ],
+  "seq": [
+   "#dde9f5",
+   "#bfd4ea",
+   "#a2bfde",
+   "#86abd2",
+   "#6996c6",
+   "#4d82ba",
+   "#306dae",
+   "#0958a1",
+   "#074e90",
+   "#054580",
+   "#043c70",
+   "#033361",
+   "#022a52"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#00539C",
+   "#fd652d"
+  ],
+  "accent_soft": "#EEE5D3",
+  "dark": {
+   "page": "#0b0905",
+   "surface": "#16130e",
+   "ink": "#eeebe5",
+   "ink2": "#a19e98",
+   "grid": "#2e2b26",
+   "axis": "#4a4742",
+   "mute": "#6b6964",
+   "s": [
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2",
+    "#b69637",
+    "#b882ca"
+   ],
+   "validated_slots": 5
+  }
+ },
+ {
+  "id": "ss27citrus",
+  "name": "SS27 시트러스",
+  "pantone": "PANTONE SS27 NYFW: 12-0435 Daiquiri Green + 16-1460 Dragon Fire + 15-1910 Rosy Future + 19-4150 Princess Blue",
+  "approx": "#C9D77E",
+  "note": "hex는 W3Schools 단일 출처. 라임은 채도·명도를 올려 올리브 라임으로 사용",
+  "page": "#F5F7E6",
+  "surface": "#FDFEF8",
+  "ink": "#1d1e17",
+  "ink2": "#63645c",
+  "grid": "#e6e7e0",
+  "axis": "#c7c8bf",
+  "mute": "#b7b8b0",
+  "s": [
+   "#a1ae55",
+   "#0958a1",
+   "#fd652d",
+   "#2cb1a2",
+   "#ef7a97"
+  ],
+  "seq": [
+   "#eef3cf",
+   "#e2e8bd",
+   "#d6ddab",
+   "#cad299",
+   "#bec787",
+   "#b2bc75",
+   "#a7b262",
+   "#9ba74f",
+   "#859241",
+   "#6f7e34",
+   "#5b6a27",
+   "#47571a",
+   "#35440c"
+  ],
+  "validated_slots": 5,
+  "decor": [
+   "#C9D77E",
+   "#0958a1"
+  ],
+  "accent_soft": "#F5F7E6",
+  "dark": {
+   "page": "#090a05",
+   "surface": "#14140e",
+   "ink": "#ebece6",
+   "ink2": "#9e9f98",
+   "grid": "#2b2c26",
+   "axis": "#484842",
+   "mute": "#696964",
+   "s": [
+    "#96a347",
+    "#e26f8d",
+    "#236ab5",
+    "#fa622a",
+    "#17b1a2"
+   ],
+   "validated_slots": 5
+  }
+ }
+];
+Viz.geos.korea_provinces = [{"code":"39","name":"제주","full":"제주특별자치도","type":"MultiPolygon","coords":[[[[126.957,33.522],[126.973,33.499],[126.969,33.486],[126.95,33.49],[126.943,33.501],[126.957,33.522]]],[[[126.783,33.564],[126.802,33.554],[126.83,33.557],[126.833,33.543],[126.86,33.524],[126.874,33.528],[126.904,33.523],[126.918,33.498],[126.907,33.484],[126.915,33.47],[126.938,33.471],[126.942,33.459],[126.929,33.449],[126.91,33.403],[126.909,33.388],[126.893,33.384],[126.875,33.368],[126.871,33.35],[126.847,33.33],[126.851,33.322],[126.838,33.305],[126.811,33.298],[126.781,33.303],[126.747,33.275],[126.734,33.275],[126.694,33.266],[126.661,33.268],[126.644,33.262],[126.621,33.238],[126.6,33.233],[126.588,33.241],[126.55,33.234],[126.523,33.237],[126.511,33.227],[126.49,33.227],[126.472,33.219],[126.452,33.237],[126.433,33.229],[126.415,33.241],[126.387,33.228],[126.322,33.235],[126.3,33.219],[126.295,33.203],[126.274,33.191],[126.251,33.21],[126.234,33.231],[126.202,33.243],[126.184,33.256],[126.161,33.289],[126.168,33.296],[126.163,33.321],[126.169,33.343],[126.192,33.362],[126.215,33.373],[126.224,33.388],[126.238,33.393],[126.262,33.414],[126.262,33.431],[126.307,33.448],[126.31,33.463],[126.337,33.464],[126.388,33.487],[126.397,33.481],[126.482,33.507],[126.495,33.518],[126.517,33.513],[126.542,33.528],[126.551,33.518],[126.584,33.524],[126.599,33.535],[126.635,33.535],[126.646,33.553],[126.66,33.549],[126.72,33.553],[126.728,33.558],[126.758,33.556],[126.783,33.564]]]]},{"code":"38","name":"경남","full":"경상남도","type":"MultiPolygon","coords":[[[[128.239,34.648],[128.268,34.643],[128.279,34.616],[128.245,34.62],[128.226,34.633],[128.239,34.648]]],[[[128.178,34.708],[128.2,34.704],[128.204,34.688],[128.185,34.688],[128.178,34.708]]],[[[128.486,34.813],[128.496,34.779],[128.511,34.764],[128.493,34.754],[128.474,34.758],[128.475,34.772],[128.462,34.785],[128.486,34.813]]],[[[128.239,34.837],[128.266,34.815],[128.249,34.797],[128.216,34.804],[128.202,34.82],[128.219,34.835],[128.239,34.837]]],[[[128.198,34.857],[128.213,34.849],[128.198,34.826],[128.184,34.824],[128.169,34.839],[128.173,34.851],[128.198,34.857]]],[[[128.036,34.916],[128.039,34.895],[128.069,34.867],[128.063,34.843],[128.066,34.827],[128.027,34.843],[128.025,34.836],[127.989,34.833],[127.971,34.84],[127.964,34.867],[127.98,34.877],[127.998,34.907],[128.009,34.916],[128.036,34.916]]],[[[127.898,34.943],[127.92,34.937],[127.932,34.911],[127.925,34.896],[127.901,34.869],[127.926,34.828],[127.945,34.823],[127.957,34.802],[127.992,34.83],[128.035,34.827],[128.063,34.819],[128.064,34.796],[128.053,34.792],[128.059,34.742],[128.028,34.716],[128.016,34.721],[127.988,34.708],[127.958,34.706],[127.948,34.73],[127.951,34.774],[127.931,34.773],[127.906,34.763],[127.915,34.733],[127.889,34.719],[127.869,34.723],[127.858,34.74],[127.838,34.747],[127.854,34.766],[127.837,34.8],[127.815,34.832],[127.809,34.854],[127.829,34.871],[127.833,34.894],[127.853,34.9],[127.857,34.923],[127.873,34.939],[127.898,34.943]]],[[[128.682,35.037],[128.697,35.027],[128.715,35.029],[128.724,35.015],[128.705,35.003],[128.698,34.976],[128.73,34.944],[128.721,34.933],[128.726,34.912],[128.719,34.897],[128.698,34.886],[128.717,34.872],[128.737,34.888],[128.746,34.865],[128.704,34.837],[128.743,34.789],[128.712,34.791],[128.711,34.809],[128.694,34.804],[128.676,34.81],[128.669,34.79],[128.677,34.783],[128.641,34.76],[128.655,34.74],[128.671,34.743],[128.686,34.735],[128.626,34.729],[128.635,34.716],[128.612,34.698],[128.582,34.713],[128.606,34.724],[128.608,34.732],[128.579,34.738],[128.566,34.763],[128.545,34.772],[128.54,34.785],[128.581,34.791],[128.587,34.799],[128.588,34.829],[128.58,34.851],[128.547,34.831],[128.519,34.805],[128.504,34.83],[128.484,34.837],[128.474,34.874],[128.499,34.902],[128.518,34.907],[128.529,34.921],[128.55,34.905],[128.585,34.911],[128.6,34.898],[128.614,34.898],[128.599,34.933],[128.588,34.943],[128.622,34.959],[128.649,34.96],[128.652,34.976],[128.624,34.983],[128.633,35.006],[128.649,35.015],[128.655,34.985],[128.67,35.003],[128.682,35.037]]],[[[128.373,35.608],[128.384,35.604],[128.434,35.62],[128.449,35.635],[128.487,35.632],[128.507,35.636],[128.511,35.672],[128.529,35.679],[128.54,35.648],[128.539,35.621],[128.561,35.612],[128.587,35.583],[128.609,35.577],[128.66,35.595],[128.694,35.591],[128.706,35.575],[128.727,35.578],[128.763,35.565],[128.789,35.563],[128.803,35.585],[128.836,35.594],[128.856,35.594],[128.875,35.618],[128.914,35.635],[128.94,35.632],[128.984,35.605],[129.006,35.617],[129.023,35.612],[129.028,35.598],[129.022,35.581],[128.998,35.566],[128.973,35.558],[128.997,35.526],[129.025,35.522],[129.109,35.492],[129.112,35.477],[129.142,35.446],[129.163,35.432],[129.18,35.429],[129.199,35.436],[129.222,35.406],[129.205,35.385],[129.196,35.358],[129.177,35.348],[129.151,35.361],[129.13,35.342],[129.114,35.306],[129.091,35.3],[129.076,35.287],[129.062,35.292],[129.052,35.277],[129.015,35.27],[129.0,35.231],[128.926,35.213],[128.886,35.211],[128.873,35.199],[128.884,35.179],[128.868,35.164],[128.846,35.155],[128.796,35.155],[128.804,35.139],[128.834,35.126],[128.844,35.104],[128.825,35.096],[128.804,35.086],[128.781,35.099],[128.735,35.089],[128.705,35.102],[128.691,35.147],[128.665,35.127],[128.637,35.146],[128.616,35.142],[128.596,35.169],[128.588,35.207],[128.567,35.181],[128.603,35.13],[128.605,35.101],[128.625,35.087],[128.639,35.065],[128.606,35.052],[128.58,35.048],[128.562,35.066],[128.564,35.08],[128.536,35.109],[128.521,35.094],[128.491,35.104],[128.47,35.094],[128.464,35.068],[128.443,35.069],[128.43,35.052],[128.414,35.059],[128.383,35.046],[128.391,35.032],[128.447,35.048],[128.45,35.067],[128.485,35.061],[128.474,35.038],[128.505,35.011],[128.481,34.989],[128.465,34.984],[128.441,34.991],[128.442,34.959],[128.434,34.954],[128.436,34.929],[128.423,34.892],[128.434,34.874],[128.453,34.912],[128.471,34.884],[128.458,34.874],[128.454,34.843],[128.425,34.83],[128.444,34.824],[128.444,34.8],[128.438,34.776],[128.428,34.762],[128.409,34.759],[128.392,34.787],[128.379,34.792],[128.381,34.812],[128.341,34.825],[128.361,34.837],[128.378,34.823],[128.38,34.849],[128.396,34.861],[128.377,34.878],[128.366,34.867],[128.324,34.881],[128.301,34.899],[128.31,34.906],[128.358,34.906],[128.349,34.93],[128.336,34.941],[128.302,34.933],[128.303,34.909],[128.285,34.901],[128.268,34.91],[128.272,34.931],[128.243,34.941],[128.198,34.934],[128.206,34.921],[128.199,34.909],[128.205,34.891],[128.179,34.892],[128.124,34.901],[128.079,34.92],[128.057,34.925],[128.032,34.953],[128.054,34.975],[128.041,34.998],[128.052,35.013],[128.028,35.03],[128.01,35.021],[128.019,35.005],[128.018,34.989],[127.991,34.986],[127.985,34.975],[127.963,34.985],[127.95,34.974],[127.934,34.99],[127.93,35.01],[127.905,34.967],[127.906,34.955],[127.877,34.944],[127.839,34.947],[127.787,34.937],[127.767,34.97],[127.78,34.985],[127.789,35.014],[127.774,35.026],[127.771,35.047],[127.742,35.059],[127.74,35.075],[127.721,35.079],[127.697,35.1],[127.697,35.127],[127.624,35.185],[127.621,35.234],[127.612,35.259],[127.598,35.265],[127.58,35.306],[127.594,35.308],[127.623,35.329],[127.625,35.341],[127.612,35.363],[127.642,35.402],[127.664,35.414],[127.669,35.445],[127.647,35.447],[127.638,35.459],[127.639,35.475],[127.655,35.483],[127.628,35.522],[127.626,35.531],[127.593,35.551],[127.59,35.562],[127.613,35.582],[127.615,35.604],[127.63,35.615],[127.622,35.639],[127.63,35.66],[127.641,35.667],[127.647,35.695],[127.663,35.707],[127.664,35.756],[127.703,35.786],[127.722,35.794],[127.748,35.84],[127.774,35.836],[127.79,35.849],[127.811,35.851],[127.833,35.867],[127.843,35.864],[127.854,35.887],[127.89,35.912],[127.887,35.89],[127.895,35.884],[127.918,35.889],[127.933,35.875],[127.935,35.853],[127.953,35.858],[127.973,35.848],[127.988,35.854],[128.0,35.835],[128.014,35.826],[128.034,35.833],[128.053,35.826],[128.073,35.838],[128.126,35.819],[128.124,35.801],[128.131,35.786],[128.155,35.783],[128.166,35.76],[128.189,35.751],[128.204,35.72],[128.204,35.681],[128.182,35.671],[128.166,35.67],[128.166,35.65],[128.187,35.655],[128.203,35.641],[128.238,35.638],[128.246,35.653],[128.263,35.64],[128.281,35.649],[128.308,35.652],[128.357,35.639],[128.373,35.608]]]]},{"code":"37","name":"경북","full":"경상북도","type":"MultiPolygon","coords":[[[[129.452,35.648],[129.415,35.661],[129.356,35.677],[129.305,35.645],[129.263,35.651],[129.257,35.663],[129.265,35.688],[129.256,35.698],[129.236,35.701],[129.21,35.718],[129.163,35.712],[129.148,35.722],[129.138,35.709],[129.091,35.699],[129.072,35.678],[129.07,35.656],[129.076,35.637],[129.05,35.647],[129.006,35.617],[128.984,35.605],[128.94,35.632],[128.914,35.635],[128.875,35.618],[128.856,35.594],[128.836,35.594],[128.803,35.585],[128.789,35.563],[128.763,35.565],[128.727,35.578],[128.706,35.575],[128.694,35.591],[128.66,35.595],[128.609,35.577],[128.587,35.583],[128.561,35.612],[128.539,35.621],[128.54,35.648],[128.529,35.679],[128.546,35.716],[128.582,35.736],[128.619,35.734],[128.612,35.722],[128.625,35.7],[128.64,35.703],[128.666,35.717],[128.686,35.719],[128.694,35.729],[128.698,35.755],[128.685,35.787],[128.719,35.803],[128.711,35.824],[128.754,35.854],[128.765,35.881],[128.759,35.912],[128.741,35.925],[128.747,35.941],[128.741,35.953],[128.748,35.968],[128.734,35.982],[128.728,36.002],[128.693,36.012],[128.62,36.003],[128.592,35.976],[128.558,35.968],[128.529,35.973],[128.537,35.937],[128.526,35.915],[128.495,35.893],[128.478,35.892],[128.47,35.904],[128.478,35.933],[128.443,35.932],[128.42,35.918],[128.406,35.886],[128.388,35.862],[128.392,35.847],[128.425,35.848],[128.462,35.838],[128.48,35.824],[128.471,35.805],[128.422,35.806],[128.41,35.794],[128.389,35.76],[128.395,35.743],[128.435,35.722],[128.435,35.7],[128.42,35.69],[128.362,35.704],[128.353,35.7],[128.358,35.678],[128.384,35.652],[128.405,35.639],[128.388,35.609],[128.373,35.608],[128.357,35.639],[128.308,35.652],[128.281,35.649],[128.263,35.64],[128.246,35.653],[128.238,35.638],[128.203,35.641],[128.187,35.655],[128.166,35.65],[128.166,35.67],[128.182,35.671],[128.204,35.681],[128.204,35.72],[128.189,35.751],[128.166,35.76],[128.155,35.783],[128.131,35.786],[128.124,35.801],[128.126,35.819],[128.073,35.838],[128.053,35.826],[128.034,35.833],[128.014,35.826],[128.0,35.835],[127.988,35.854],[127.973,35.848],[127.953,35.858],[127.935,35.853],[127.933,35.875],[127.918,35.889],[127.895,35.884],[127.887,35.89],[127.89,35.912],[127.884,35.925],[127.911,35.938],[127.897,35.982],[127.878,35.994],[127.879,36.019],[127.906,36.036],[127.919,36.051],[127.938,36.048],[127.964,36.065],[127.96,36.092],[127.969,36.115],[127.989,36.126],[127.998,36.15],[127.978,36.185],[127.988,36.197],[128.016,36.206],[128.041,36.191],[128.055,36.198],[128.053,36.212],[128.032,36.237],[128.049,36.254],[128.012,36.269],[127.984,36.261],[127.97,36.248],[127.951,36.254],[127.933,36.275],[127.894,36.289],[127.882,36.272],[127.853,36.273],[127.843,36.307],[127.854,36.327],[127.884,36.342],[127.893,36.354],[127.875,36.403],[127.885,36.419],[127.875,36.434],[127.885,36.458],[127.883,36.478],[127.909,36.505],[127.903,36.522],[127.876,36.535],[127.876,36.552],[127.864,36.565],[127.826,36.568],[127.8,36.588],[127.826,36.61],[127.852,36.61],[127.85,36.63],[127.865,36.632],[127.876,36.652],[127.892,36.627],[127.934,36.615],[127.941,36.648],[127.934,36.662],[127.89,36.688],[127.934,36.69],[127.934,36.703],[127.951,36.715],[127.963,36.734],[127.989,36.715],[128.005,36.714],[128.024,36.723],[128.05,36.705],[128.074,36.704],[128.071,36.719],[128.035,36.745],[128.057,36.79],[128.061,36.813],[128.086,36.801],[128.109,36.803],[128.114,36.816],[128.142,36.831],[128.167,36.817],[128.221,36.812],[128.216,36.846],[128.236,36.845],[128.244,36.87],[128.285,36.854],[128.299,36.832],[128.323,36.812],[128.336,36.814],[128.369,36.798],[128.384,36.811],[128.423,36.809],[128.451,36.846],[128.45,36.862],[128.427,36.874],[128.443,36.899],[128.444,36.925],[128.462,36.932],[128.465,36.945],[128.516,36.974],[128.517,36.984],[128.547,36.99],[128.574,37.013],[128.567,37.029],[128.586,37.041],[128.633,37.036],[128.654,37.063],[128.691,37.05],[128.702,37.038],[128.737,37.037],[128.754,37.026],[128.764,37.032],[128.754,37.055],[128.767,37.061],[128.787,37.085],[128.811,37.075],[128.829,37.075],[128.849,37.049],[128.878,37.042],[128.898,37.042],[128.925,37.089],[128.947,37.092],[128.963,37.075],[128.985,37.081],[129.067,37.065],[129.079,37.09],[129.098,37.098],[129.143,37.079],[129.197,37.038],[129.235,37.042],[129.228,37.071],[129.252,37.093],[129.268,37.099],[129.274,37.114],[129.297,37.112],[129.306,37.126],[129.342,37.142],[129.366,37.144],[129.384,37.117],[129.382,37.097],[129.407,37.075],[129.43,37.061],[129.417,37.05],[129.413,37.021],[129.421,37.003],[129.411,36.977],[129.422,36.948],[129.424,36.894],[129.418,36.886],[129.432,36.845],[129.46,36.812],[129.466,36.785],[129.481,36.765],[129.47,36.755],[129.48,36.73],[129.475,36.721],[129.479,36.696],[129.467,36.683],[129.44,36.667],[129.415,36.62],[129.413,36.592],[129.425,36.566],[129.443,36.549],[129.449,36.5],[129.437,36.48],[129.44,36.46],[129.439,36.426],[129.427,36.403],[129.398,36.363],[129.382,36.33],[129.385,36.32],[129.377,36.286],[129.384,36.272],[129.375,36.252],[129.387,36.237],[129.387,36.209],[129.375,36.204],[129.379,36.187],[129.395,36.177],[129.402,36.162],[129.4,36.132],[129.443,36.097],[129.421,36.086],[129.423,36.074],[129.383,36.057],[129.379,36.047],[129.386,36.027],[129.419,36.009],[129.432,35.994],[129.454,35.989],[129.476,36.01],[129.505,36.023],[129.506,36.034],[129.536,36.055],[129.549,36.082],[129.572,36.074],[129.586,36.017],[129.581,36.005],[129.559,35.988],[129.557,35.965],[129.536,35.933],[129.521,35.924],[129.53,35.902],[129.522,35.87],[129.53,35.861],[129.512,35.821],[129.517,35.813],[129.494,35.784],[129.499,35.768],[129.489,35.726],[129.475,35.7],[129.478,35.683],[129.452,35.648]]],[[[130.908,37.546],[130.911,37.526],[130.921,37.511],[130.916,37.479],[130.866,37.457],[130.834,37.463],[130.803,37.481],[130.806,37.5],[130.794,37.51],[130.848,37.533],[130.895,37.538],[130.908,37.546]]]]},{"code":"36","name":"전남","full":"전라남도","type":"MultiPolygon","coords":[[[[126.933,33.984],[126.937,33.966],[126.919,33.965],[126.912,33.979],[126.933,33.984]]],[[[127.295,34.06],[127.303,34.009],[127.283,34.031],[127.284,34.047],[127.295,34.06]]],[[[125.097,34.094],[125.113,34.092],[125.123,34.074],[125.148,34.049],[125.137,34.043],[125.118,34.048],[125.114,34.06],[125.096,34.066],[125.097,34.094]]],[[[126.551,34.176],[126.565,34.167],[126.586,34.167],[126.579,34.141],[126.55,34.123],[126.527,34.118],[126.507,34.134],[126.517,34.167],[126.542,34.179],[126.551,34.176]]],[[[126.663,34.192],[126.684,34.182],[126.671,34.16],[126.683,34.136],[126.665,34.108],[126.636,34.125],[126.629,34.142],[126.65,34.165],[126.636,34.176],[126.652,34.197],[126.663,34.192]]],[[[126.766,34.209],[126.772,34.187],[126.752,34.185],[126.766,34.209]]],[[[126.894,34.213],[126.927,34.171],[126.918,34.151],[126.886,34.148],[126.849,34.171],[126.874,34.207],[126.894,34.213]]],[[[126.57,34.231],[126.598,34.224],[126.617,34.213],[126.627,34.2],[126.612,34.193],[126.619,34.177],[126.589,34.169],[126.562,34.176],[126.55,34.186],[126.567,34.216],[126.57,34.231]]],[[[127.259,34.248],[127.265,34.224],[127.259,34.208],[127.229,34.214],[127.235,34.233],[127.259,34.248]]],[[[126.62,34.247],[126.629,34.236],[126.595,34.231],[126.606,34.246],[126.62,34.247]]],[[[126.042,34.316],[126.057,34.301],[126.082,34.305],[126.097,34.274],[126.076,34.279],[126.056,34.271],[126.05,34.28],[126.03,34.28],[126.023,34.3],[126.042,34.316]]],[[[126.988,34.337],[127.017,34.329],[127.005,34.311],[126.974,34.298],[126.959,34.31],[126.959,34.326],[126.988,34.337]]],[[[126.032,34.337],[126.056,34.329],[126.04,34.319],[126.032,34.337]]],[[[126.842,34.35],[126.85,34.342],[126.871,34.347],[126.882,34.334],[126.9,34.329],[126.886,34.307],[126.869,34.312],[126.847,34.295],[126.834,34.32],[126.811,34.323],[126.801,34.315],[126.782,34.324],[126.79,34.344],[126.805,34.33],[126.821,34.345],[126.842,34.35]]],[[[127.037,34.373],[127.056,34.358],[127.093,34.355],[127.099,34.332],[127.085,34.333],[127.052,34.326],[127.009,34.355],[127.013,34.373],[127.037,34.373]]],[[[126.687,34.399],[126.703,34.395],[126.734,34.373],[126.731,34.359],[126.751,34.318],[126.773,34.31],[126.762,34.289],[126.734,34.284],[126.72,34.294],[126.696,34.289],[126.679,34.311],[126.651,34.33],[126.641,34.379],[126.65,34.39],[126.687,34.399]]],[[[126.947,34.409],[126.953,34.399],[126.936,34.367],[126.92,34.353],[126.866,34.37],[126.874,34.392],[126.887,34.401],[126.906,34.399],[126.933,34.387],[126.947,34.409]]],[[[127.248,34.411],[127.263,34.4],[127.274,34.377],[127.252,34.383],[127.255,34.4],[127.248,34.411]]],[[[126.837,34.439],[126.848,34.426],[126.868,34.387],[126.838,34.38],[126.793,34.377],[126.775,34.351],[126.767,34.357],[126.777,34.378],[126.757,34.383],[126.766,34.403],[126.79,34.43],[126.803,34.429],[126.837,34.439]]],[[[127.05,34.454],[127.068,34.448],[127.077,34.426],[127.069,34.401],[127.038,34.421],[127.034,34.446],[127.05,34.454]]],[[[127.808,34.458],[127.813,34.443],[127.81,34.413],[127.788,34.415],[127.8,34.449],[127.808,34.458]]],[[[127.466,34.469],[127.504,34.459],[127.509,34.465],[127.539,34.445],[127.537,34.426],[127.495,34.409],[127.493,34.43],[127.467,34.437],[127.457,34.452],[127.466,34.469]]],[[[127.225,34.49],[127.237,34.472],[127.215,34.429],[127.191,34.427],[127.17,34.432],[127.147,34.426],[127.127,34.428],[127.1,34.463],[127.127,34.486],[127.139,34.47],[127.159,34.476],[127.19,34.491],[127.201,34.485],[127.225,34.49]]],[[[126.061,34.494],[126.074,34.478],[126.043,34.454],[126.041,34.478],[126.061,34.494]]],[[[127.139,34.515],[127.133,34.503],[127.1,34.506],[127.116,34.519],[127.139,34.515]]],[[[127.461,34.543],[127.481,34.533],[127.464,34.507],[127.493,34.505],[127.504,34.492],[127.484,34.48],[127.454,34.476],[127.446,34.494],[127.461,34.5],[127.449,34.514],[127.436,34.516],[127.461,34.543]]],[[[127.743,34.55],[127.759,34.549],[127.764,34.532],[127.783,34.516],[127.799,34.49],[127.774,34.484],[127.769,34.493],[127.728,34.513],[127.716,34.536],[127.743,34.55]]],[[[127.661,34.582],[127.682,34.566],[127.662,34.55],[127.642,34.572],[127.661,34.582]]],[[[126.253,34.586],[126.306,34.568],[126.309,34.549],[126.34,34.543],[126.384,34.502],[126.374,34.463],[126.36,34.453],[126.368,34.44],[126.339,34.413],[126.317,34.402],[126.295,34.406],[126.287,34.391],[126.267,34.394],[126.265,34.376],[126.246,34.375],[126.203,34.355],[126.175,34.35],[126.137,34.357],[126.136,34.371],[126.116,34.378],[126.111,34.392],[126.091,34.415],[126.104,34.438],[126.147,34.473],[126.175,34.482],[126.18,34.499],[126.2,34.505],[126.227,34.532],[126.257,34.534],[126.263,34.545],[126.243,34.566],[126.253,34.586]]],[[[127.548,34.616],[127.567,34.61],[127.551,34.593],[127.532,34.6],[127.548,34.616]]],[[[125.858,34.627],[125.863,34.601],[125.844,34.594],[125.829,34.597],[125.823,34.612],[125.858,34.627]]],[[[126.07,34.632],[126.085,34.611],[126.105,34.603],[126.113,34.586],[126.098,34.571],[126.104,34.552],[126.088,34.551],[126.082,34.538],[126.05,34.526],[126.048,34.562],[126.067,34.558],[126.082,34.575],[126.065,34.606],[126.05,34.605],[126.051,34.626],[126.07,34.632]]],[[[126.051,34.656],[126.053,34.638],[126.039,34.612],[126.059,34.6],[126.067,34.581],[126.057,34.564],[126.021,34.561],[126.013,34.602],[126.012,34.628],[126.03,34.633],[126.03,34.644],[126.051,34.656]]],[[[126.149,34.671],[126.186,34.659],[126.193,34.629],[126.164,34.613],[126.13,34.617],[126.11,34.643],[126.119,34.661],[126.149,34.671]]],[[[126.086,34.681],[126.089,34.666],[126.081,34.64],[126.066,34.652],[126.067,34.682],[126.086,34.681]]],[[[125.397,34.694],[125.373,34.663],[125.362,34.672],[125.397,34.694]]],[[[126.198,34.703],[126.199,34.68],[126.183,34.67],[126.163,34.677],[126.162,34.69],[126.198,34.703]]],[[[125.444,34.697],[125.467,34.69],[125.45,34.677],[125.447,34.66],[125.429,34.656],[125.432,34.641],[125.417,34.635],[125.416,34.619],[125.395,34.625],[125.387,34.64],[125.4,34.674],[125.415,34.695],[125.444,34.697]]],[[[125.214,34.708],[125.215,34.692],[125.205,34.677],[125.178,34.669],[125.203,34.702],[125.214,34.708]]],[[[127.751,34.731],[127.788,34.714],[127.793,34.699],[127.779,34.678],[127.797,34.658],[127.803,34.627],[127.794,34.608],[127.808,34.587],[127.788,34.582],[127.752,34.589],[127.712,34.62],[127.727,34.634],[127.726,34.653],[127.75,34.667],[127.76,34.686],[127.76,34.709],[127.751,34.731]]],[[[125.971,34.727],[125.978,34.718],[126.017,34.707],[126.01,34.681],[125.99,34.675],[125.983,34.661],[125.968,34.653],[125.918,34.674],[125.917,34.707],[125.944,34.711],[125.963,34.734],[125.971,34.727]]],[[[126.083,34.776],[126.099,34.768],[126.126,34.773],[126.14,34.755],[126.165,34.755],[126.196,34.729],[126.198,34.716],[126.175,34.697],[126.147,34.683],[126.122,34.68],[126.111,34.693],[126.076,34.705],[126.07,34.714],[126.075,34.744],[126.082,34.75],[126.07,34.769],[126.083,34.776]]],[[[126.328,34.784],[126.322,34.756],[126.308,34.762],[126.309,34.777],[126.328,34.784]]],[[[125.999,34.802],[126.001,34.757],[125.979,34.749],[125.944,34.75],[125.953,34.731],[125.944,34.718],[125.921,34.711],[125.896,34.723],[125.891,34.762],[125.911,34.773],[125.938,34.773],[125.969,34.788],[125.976,34.8],[125.999,34.802]]],[[[126.331,34.813],[126.339,34.796],[126.315,34.791],[126.319,34.81],[126.331,34.813]]],[[[126.172,34.8],[126.177,34.759],[126.138,34.759],[126.125,34.776],[126.102,34.775],[126.102,34.789],[126.135,34.797],[126.158,34.82],[126.172,34.8]]],[[[127.636,34.846],[127.616,34.855],[127.636,34.868],[127.649,34.854],[127.636,34.846]]],[[[126.117,34.88],[126.14,34.872],[126.153,34.842],[126.116,34.823],[126.122,34.8],[126.103,34.794],[126.095,34.808],[126.06,34.846],[126.084,34.856],[126.105,34.848],[126.117,34.88]]],[[[127.72,34.896],[127.748,34.888],[127.749,34.87],[127.72,34.865],[127.694,34.882],[127.72,34.896]]],[[[126.298,34.919],[126.313,34.906],[126.338,34.906],[126.345,34.891],[126.327,34.887],[126.327,34.858],[126.359,34.861],[126.374,34.844],[126.36,34.812],[126.334,34.816],[126.341,34.835],[126.336,34.845],[126.279,34.853],[126.257,34.837],[126.23,34.847],[126.244,34.856],[126.266,34.856],[126.284,34.864],[126.304,34.89],[126.283,34.907],[126.298,34.919]]],[[[126.232,34.935],[126.257,34.928],[126.236,34.906],[126.221,34.921],[126.232,34.935]]],[[[126.065,34.933],[126.094,34.92],[126.106,34.898],[126.098,34.872],[126.087,34.861],[126.052,34.85],[125.999,34.862],[125.991,34.874],[126.016,34.91],[126.033,34.906],[126.042,34.916],[126.06,34.917],[126.065,34.933]]],[[[127.739,34.944],[127.741,34.929],[127.767,34.929],[127.787,34.912],[127.787,34.883],[127.763,34.89],[127.761,34.903],[127.706,34.909],[127.727,34.945],[127.739,34.944]]],[[[127.762,34.957],[127.771,34.931],[127.747,34.931],[127.743,34.948],[127.762,34.957]]],[[[126.217,34.983],[126.233,34.977],[126.215,34.933],[126.197,34.912],[126.19,34.943],[126.203,34.975],[126.217,34.983]]],[[[126.251,35.004],[126.264,35.003],[126.273,34.973],[126.251,34.977],[126.251,35.004]]],[[[126.136,35.024],[126.156,35.023],[126.174,35.012],[126.19,34.983],[126.177,34.943],[126.16,34.935],[126.125,34.948],[126.137,34.964],[126.135,34.998],[126.118,34.992],[126.1,34.998],[126.117,35.016],[126.136,35.024]]],[[[126.149,35.055],[126.171,35.053],[126.203,35.035],[126.198,35.022],[126.151,35.031],[126.135,35.048],[126.149,35.055]]],[[[126.164,35.141],[126.147,35.134],[126.13,35.113],[126.123,35.094],[126.121,35.058],[126.093,35.049],[126.075,35.057],[126.05,35.058],[126.043,35.082],[126.05,35.099],[126.087,35.109],[126.12,35.14],[126.164,35.141]]],[[[126.023,35.361],[126.042,35.34],[126.018,35.339],[126.023,35.361]]],[[[127.58,35.306],[127.598,35.265],[127.612,35.259],[127.621,35.234],[127.624,35.185],[127.697,35.127],[127.697,35.1],[127.721,35.079],[127.74,35.075],[127.742,35.059],[127.771,35.047],[127.774,35.026],[127.789,35.014],[127.78,34.985],[127.767,34.975],[127.763,34.963],[127.73,34.95],[127.702,34.928],[127.693,34.912],[127.642,34.883],[127.62,34.913],[127.593,34.916],[127.616,34.889],[127.592,34.872],[127.613,34.846],[127.645,34.827],[127.664,34.841],[127.672,34.834],[127.701,34.856],[127.736,34.852],[127.764,34.862],[127.777,34.857],[127.772,34.809],[127.758,34.782],[127.747,34.773],[127.757,34.76],[127.752,34.733],[127.706,34.717],[127.684,34.738],[127.66,34.752],[127.642,34.712],[127.626,34.698],[127.626,34.684],[127.642,34.643],[127.623,34.636],[127.592,34.649],[127.572,34.64],[127.554,34.659],[127.553,34.686],[127.569,34.725],[127.581,34.73],[127.592,34.755],[127.582,34.759],[127.559,34.804],[127.526,34.807],[127.54,34.829],[127.525,34.847],[127.517,34.875],[127.504,34.871],[127.475,34.842],[127.403,34.822],[127.422,34.808],[127.397,34.793],[127.389,34.776],[127.403,34.764],[127.399,34.754],[127.375,34.738],[127.393,34.708],[127.454,34.692],[127.452,34.668],[127.48,34.669],[127.476,34.652],[127.489,34.649],[127.508,34.589],[127.489,34.575],[127.459,34.58],[127.447,34.573],[127.414,34.587],[127.396,34.578],[127.41,34.558],[127.436,34.549],[127.425,34.528],[127.403,34.501],[127.381,34.499],[127.379,34.483],[127.332,34.47],[127.341,34.442],[127.324,34.438],[127.289,34.474],[127.27,34.479],[127.285,34.494],[127.259,34.516],[127.212,34.517],[127.196,34.529],[127.171,34.519],[127.138,34.52],[127.125,34.526],[127.114,34.544],[127.115,34.556],[127.146,34.581],[127.174,34.592],[127.175,34.624],[127.202,34.645],[127.21,34.626],[127.23,34.64],[127.235,34.677],[127.253,34.707],[127.281,34.716],[127.288,34.695],[127.282,34.67],[127.317,34.662],[127.32,34.679],[127.336,34.705],[127.326,34.749],[127.306,34.746],[127.295,34.728],[127.273,34.738],[127.264,34.729],[127.241,34.764],[127.211,34.734],[127.2,34.703],[127.183,34.689],[127.143,34.691],[127.13,34.699],[127.109,34.674],[127.071,34.66],[127.056,34.639],[126.997,34.611],[127.011,34.602],[126.995,34.591],[126.985,34.567],[126.99,34.537],[126.974,34.54],[126.961,34.528],[126.975,34.513],[126.964,34.499],[126.979,34.484],[126.956,34.467],[126.939,34.445],[126.928,34.45],[126.879,34.454],[126.889,34.425],[126.852,34.444],[126.822,34.446],[126.792,34.463],[126.794,34.485],[126.789,34.51],[126.793,34.529],[126.795,34.567],[126.774,34.6],[126.768,34.56],[126.771,34.552],[126.761,34.523],[126.76,34.491],[126.743,34.485],[126.75,34.469],[126.73,34.442],[126.7,34.437],[126.683,34.423],[126.654,34.418],[126.62,34.399],[126.623,34.355],[126.605,34.344],[126.606,34.321],[126.588,34.317],[126.56,34.318],[126.547,34.3],[126.519,34.295],[126.514,34.316],[126.529,34.331],[126.522,34.358],[126.483,34.355],[126.483,34.378],[126.497,34.386],[126.492,34.4],[126.519,34.411],[126.51,34.424],[126.491,34.432],[126.479,34.423],[126.46,34.446],[126.469,34.459],[126.458,34.474],[126.473,34.504],[126.462,34.529],[126.434,34.541],[126.432,34.552],[126.404,34.541],[126.382,34.56],[126.365,34.558],[126.336,34.57],[126.316,34.563],[126.308,34.587],[126.281,34.593],[126.287,34.627],[126.272,34.63],[126.265,34.657],[126.257,34.661],[126.26,34.691],[126.276,34.709],[126.276,34.726],[126.288,34.755],[126.302,34.759],[126.337,34.735],[126.353,34.7],[126.342,34.692],[126.344,34.671],[126.371,34.637],[126.379,34.615],[126.437,34.587],[126.43,34.611],[126.376,34.641],[126.36,34.673],[126.346,34.683],[126.37,34.696],[126.391,34.728],[126.369,34.735],[126.382,34.75],[126.381,34.764],[126.451,34.78],[126.443,34.796],[126.403,34.78],[126.371,34.778],[126.364,34.788],[126.372,34.81],[126.39,34.834],[126.409,34.849],[126.397,34.866],[126.404,34.877],[126.391,34.887],[126.407,34.908],[126.394,34.917],[126.389,34.944],[126.396,34.959],[126.381,34.968],[126.369,34.925],[126.345,34.912],[126.332,34.917],[126.323,34.94],[126.297,34.962],[126.308,34.983],[126.335,34.968],[126.361,34.984],[126.346,34.999],[126.391,35.022],[126.383,35.044],[126.354,35.036],[126.346,35.067],[126.33,35.085],[126.303,35.045],[126.293,35.056],[126.262,35.05],[126.276,35.035],[126.258,35.01],[126.229,35.02],[126.237,35.041],[126.225,35.055],[126.188,35.055],[126.163,35.064],[126.169,35.101],[126.193,35.11],[126.235,35.095],[126.247,35.107],[126.259,35.139],[126.274,35.143],[126.327,35.131],[126.347,35.148],[126.346,35.112],[126.337,35.089],[126.37,35.068],[126.399,35.074],[126.409,35.061],[126.401,35.03],[126.443,35.053],[126.454,35.07],[126.442,35.081],[126.462,35.089],[126.448,35.103],[126.422,35.104],[126.405,35.132],[126.365,35.164],[126.342,35.19],[126.309,35.175],[126.3,35.224],[126.313,35.252],[126.326,35.25],[126.325,35.285],[126.36,35.286],[126.38,35.303],[126.38,35.326],[126.4,35.366],[126.408,35.406],[126.424,35.425],[126.45,35.427],[126.481,35.421],[126.491,35.408],[126.484,35.383],[126.522,35.347],[126.52,35.323],[126.533,35.304],[126.553,35.31],[126.594,35.302],[126.583,35.321],[126.606,35.332],[126.627,35.318],[126.647,35.317],[126.669,35.348],[126.701,35.347],[126.707,35.362],[126.721,35.362],[126.733,35.373],[126.732,35.392],[126.754,35.42],[126.75,35.447],[126.766,35.463],[126.815,35.466],[126.828,35.483],[126.853,35.463],[126.871,35.458],[126.907,35.438],[126.9,35.43],[126.911,35.414],[126.932,35.403],[126.935,35.392],[126.965,35.392],[126.979,35.4],[126.972,35.424],[127.015,35.455],[127.037,35.462],[127.04,35.433],[127.051,35.428],[127.044,35.396],[127.033,35.387],[127.049,35.374],[127.059,35.381],[127.072,35.363],[127.067,35.333],[127.054,35.337],[127.049,35.315],[127.064,35.314],[127.118,35.297],[127.149,35.312],[127.171,35.329],[127.203,35.313],[127.217,35.313],[127.225,35.334],[127.263,35.309],[127.29,35.311],[127.308,35.3],[127.358,35.318],[127.387,35.3],[127.433,35.356],[127.474,35.364],[127.504,35.356],[127.533,35.334],[127.58,35.306]],[[126.909,35.256],[126.892,35.244],[126.876,35.247],[126.841,35.227],[126.808,35.216],[126.758,35.231],[126.766,35.251],[126.739,35.249],[126.722,35.224],[126.72,35.209],[126.705,35.205],[126.689,35.212],[126.68,35.191],[126.662,35.189],[126.673,35.166],[126.656,35.162],[126.654,35.117],[126.68,35.103],[126.689,35.109],[126.742,35.104],[126.764,35.088],[126.78,35.05],[126.797,35.058],[126.821,35.049],[126.858,35.075],[126.874,35.071],[126.924,35.087],[126.934,35.071],[126.954,35.07],[126.969,35.086],[126.989,35.091],[127.011,35.121],[127.01,35.152],[127.023,35.164],[127.004,35.185],[126.978,35.184],[126.935,35.237],[126.933,35.248],[126.909,35.256]],[[126.425,34.736],[126.4,34.736],[126.39,34.717],[126.455,34.703],[126.453,34.684],[126.473,34.656],[126.481,34.677],[126.496,34.663],[126.545,34.652],[126.541,34.679],[126.53,34.704],[126.501,34.732],[126.473,34.735],[126.461,34.726],[126.437,34.728],[126.425,34.736]]]]},{"code":"35","name":"전북","full":"전라북도","type":"MultiPolygon","coords":[[[[126.306,35.619],[126.316,35.611],[126.307,35.594],[126.291,35.589],[126.265,35.568],[126.25,35.584],[126.272,35.587],[126.278,35.601],[126.293,35.602],[126.306,35.619]]],[[[127.64,36.065],[127.657,36.053],[127.662,36.036],[127.687,36.059],[127.699,36.053],[127.708,36.03],[127.733,36.029],[127.79,36.011],[127.803,36.024],[127.856,36.036],[127.879,36.019],[127.878,35.994],[127.897,35.982],[127.911,35.938],[127.884,35.925],[127.89,35.912],[127.854,35.887],[127.843,35.864],[127.833,35.867],[127.811,35.851],[127.79,35.849],[127.774,35.836],[127.748,35.84],[127.722,35.794],[127.703,35.786],[127.664,35.756],[127.663,35.707],[127.647,35.695],[127.641,35.667],[127.63,35.66],[127.622,35.639],[127.63,35.615],[127.615,35.604],[127.613,35.582],[127.59,35.562],[127.593,35.551],[127.626,35.531],[127.628,35.522],[127.655,35.483],[127.639,35.475],[127.638,35.459],[127.647,35.447],[127.669,35.445],[127.664,35.414],[127.642,35.402],[127.612,35.363],[127.625,35.341],[127.623,35.329],[127.594,35.308],[127.58,35.306],[127.533,35.334],[127.504,35.356],[127.474,35.364],[127.433,35.356],[127.387,35.3],[127.358,35.318],[127.308,35.3],[127.29,35.311],[127.263,35.309],[127.225,35.334],[127.217,35.313],[127.203,35.313],[127.171,35.329],[127.149,35.312],[127.118,35.297],[127.064,35.314],[127.049,35.315],[127.054,35.337],[127.067,35.333],[127.072,35.363],[127.059,35.381],[127.049,35.374],[127.033,35.387],[127.044,35.396],[127.051,35.428],[127.04,35.433],[127.037,35.462],[127.015,35.455],[126.972,35.424],[126.979,35.4],[126.965,35.392],[126.935,35.392],[126.932,35.403],[126.911,35.414],[126.9,35.43],[126.907,35.438],[126.871,35.458],[126.853,35.463],[126.828,35.483],[126.815,35.466],[126.766,35.463],[126.75,35.447],[126.754,35.42],[126.732,35.392],[126.733,35.373],[126.721,35.362],[126.707,35.362],[126.701,35.347],[126.669,35.348],[126.647,35.317],[126.627,35.318],[126.606,35.332],[126.583,35.321],[126.594,35.302],[126.553,35.31],[126.533,35.304],[126.52,35.323],[126.522,35.347],[126.484,35.383],[126.491,35.408],[126.481,35.421],[126.45,35.427],[126.431,35.435],[126.444,35.451],[126.485,35.516],[126.521,35.531],[126.544,35.524],[126.564,35.538],[126.605,35.54],[126.618,35.554],[126.619,35.567],[126.65,35.567],[126.667,35.552],[126.674,35.578],[126.638,35.59],[126.619,35.582],[126.577,35.587],[126.543,35.585],[126.53,35.576],[126.494,35.583],[126.47,35.601],[126.467,35.631],[126.486,35.653],[126.502,35.654],[126.535,35.684],[126.563,35.696],[126.573,35.692],[126.604,35.717],[126.629,35.745],[126.625,35.786],[126.645,35.795],[126.701,35.796],[126.73,35.791],[126.772,35.775],[126.779,35.798],[126.735,35.816],[126.701,35.837],[126.694,35.849],[126.733,35.864],[126.79,35.862],[126.801,35.871],[126.803,35.891],[126.786,35.899],[126.772,35.886],[126.738,35.889],[126.727,35.883],[126.701,35.891],[126.678,35.892],[126.67,35.88],[126.617,35.883],[126.612,35.914],[126.617,35.94],[126.597,35.945],[126.53,35.937],[126.523,35.968],[126.571,35.973],[126.645,35.976],[126.669,35.981],[126.682,35.996],[126.727,35.992],[126.737,35.998],[126.751,36.021],[126.777,36.029],[126.812,36.031],[126.832,36.044],[126.866,36.058],[126.877,36.089],[126.875,36.11],[126.894,36.138],[126.925,36.136],[126.959,36.153],[126.992,36.142],[127.006,36.146],[127.026,36.134],[127.052,36.139],[127.063,36.091],[127.084,36.075],[127.136,36.067],[127.139,36.084],[127.171,36.081],[127.181,36.091],[127.202,36.083],[127.207,36.097],[127.248,36.092],[127.254,36.11],[127.275,36.105],[127.297,36.11],[127.308,36.123],[127.341,36.128],[127.357,36.105],[127.362,36.087],[127.363,36.05],[127.377,36.031],[127.403,36.005],[127.428,36.023],[127.447,36.004],[127.458,35.981],[127.47,35.985],[127.49,35.975],[127.508,35.977],[127.536,35.989],[127.542,36.009],[127.54,36.03],[127.594,36.022],[127.603,36.009],[127.62,36.005],[127.633,36.038],[127.621,36.039],[127.626,36.064],[127.64,36.065]]]]},{"code":"34","name":"충남","full":"충청남도","type":"MultiPolygon","coords":[[[[126.359,36.352],[126.362,36.327],[126.342,36.331],[126.359,36.352]]],[[[126.435,36.383],[126.461,36.352],[126.398,36.365],[126.388,36.378],[126.435,36.383]]],[[[126.343,36.402],[126.341,36.376],[126.325,36.385],[126.343,36.402]]],[[[126.363,36.61],[126.387,36.603],[126.401,36.579],[126.393,36.548],[126.399,36.516],[126.429,36.459],[126.437,36.416],[126.421,36.402],[126.408,36.411],[126.383,36.415],[126.373,36.407],[126.34,36.436],[126.328,36.465],[126.336,36.488],[126.323,36.555],[126.312,36.566],[126.312,36.582],[126.342,36.606],[126.363,36.61]]],[[[126.43,37.062],[126.453,37.051],[126.425,37.041],[126.43,37.062]]],[[[126.911,36.902],[126.998,36.933],[127.034,36.925],[127.063,36.937],[127.076,36.936],[127.116,36.97],[127.132,36.962],[127.146,36.969],[127.192,36.95],[127.204,36.949],[127.222,36.927],[127.246,36.915],[127.272,36.91],[127.292,36.891],[127.31,36.882],[127.308,36.86],[127.338,36.852],[127.336,36.828],[127.358,36.826],[127.384,36.811],[127.404,36.792],[127.397,36.781],[127.414,36.769],[127.414,36.754],[127.399,36.744],[127.39,36.756],[127.339,36.75],[127.343,36.729],[127.327,36.73],[127.31,36.718],[127.31,36.702],[127.288,36.688],[127.25,36.692],[127.206,36.722],[127.165,36.731],[127.136,36.704],[127.145,36.689],[127.163,36.689],[127.167,36.675],[127.157,36.662],[127.16,36.633],[127.158,36.603],[127.184,36.593],[127.195,36.578],[127.196,36.562],[127.175,36.533],[127.184,36.519],[127.173,36.509],[127.207,36.456],[127.203,36.439],[127.228,36.419],[127.26,36.405],[127.284,36.412],[127.283,36.372],[127.273,36.358],[127.28,36.346],[127.262,36.324],[127.261,36.293],[127.252,36.28],[127.283,36.262],[127.285,36.233],[127.317,36.218],[127.326,36.2],[127.343,36.186],[127.355,36.209],[127.367,36.217],[127.362,36.261],[127.375,36.269],[127.392,36.262],[127.389,36.248],[127.403,36.23],[127.41,36.21],[127.445,36.191],[127.471,36.212],[127.47,36.22],[127.495,36.235],[127.52,36.238],[127.533,36.246],[127.551,36.236],[127.581,36.23],[127.6,36.214],[127.595,36.192],[127.604,36.159],[127.592,36.131],[127.62,36.102],[127.62,36.091],[127.64,36.065],[127.626,36.064],[127.621,36.039],[127.633,36.038],[127.62,36.005],[127.603,36.009],[127.594,36.022],[127.54,36.03],[127.542,36.009],[127.536,35.989],[127.508,35.977],[127.49,35.975],[127.47,35.985],[127.458,35.981],[127.447,36.004],[127.428,36.023],[127.403,36.005],[127.377,36.031],[127.363,36.05],[127.362,36.087],[127.357,36.105],[127.341,36.128],[127.308,36.123],[127.297,36.11],[127.275,36.105],[127.254,36.11],[127.248,36.092],[127.207,36.097],[127.202,36.083],[127.181,36.091],[127.171,36.081],[127.139,36.084],[127.136,36.067],[127.084,36.075],[127.063,36.091],[127.052,36.139],[127.026,36.134],[127.006,36.146],[126.992,36.142],[126.959,36.153],[126.925,36.136],[126.894,36.138],[126.875,36.11],[126.877,36.089],[126.866,36.058],[126.832,36.044],[126.812,36.031],[126.777,36.029],[126.751,36.021],[126.737,35.998],[126.663,36.008],[126.67,36.029],[126.646,36.053],[126.634,36.053],[126.635,36.09],[126.608,36.106],[126.579,36.135],[126.562,36.127],[126.54,36.145],[126.514,36.149],[126.526,36.182],[126.545,36.194],[126.532,36.219],[126.532,36.236],[126.549,36.261],[126.53,36.294],[126.52,36.297],[126.505,36.322],[126.554,36.345],[126.511,36.377],[126.482,36.38],[126.49,36.41],[126.499,36.424],[126.485,36.45],[126.475,36.5],[126.487,36.513],[126.464,36.536],[126.449,36.583],[126.453,36.594],[126.478,36.603],[126.476,36.614],[126.459,36.623],[126.47,36.651],[126.463,36.662],[126.444,36.664],[126.446,36.641],[126.426,36.597],[126.413,36.6],[126.397,36.615],[126.367,36.624],[126.363,36.666],[126.343,36.665],[126.349,36.636],[126.358,36.624],[126.322,36.594],[126.295,36.581],[126.284,36.593],[126.287,36.615],[126.298,36.627],[126.287,36.661],[126.265,36.671],[126.264,36.694],[126.274,36.702],[126.273,36.723],[126.255,36.715],[126.231,36.69],[126.214,36.69],[126.199,36.672],[126.175,36.675],[126.132,36.665],[126.132,36.685],[126.149,36.684],[126.148,36.701],[126.173,36.716],[126.21,36.703],[126.223,36.719],[126.205,36.724],[126.187,36.75],[126.167,36.755],[126.149,36.748],[126.154,36.728],[126.138,36.716],[126.124,36.724],[126.136,36.738],[126.104,36.77],[126.131,36.772],[126.144,36.786],[126.16,36.823],[126.148,36.836],[126.165,36.844],[126.177,36.833],[126.195,36.846],[126.19,36.865],[126.211,36.898],[126.251,36.909],[126.244,36.886],[126.223,36.878],[126.244,36.861],[126.255,36.877],[126.272,36.881],[126.286,36.9],[126.295,36.927],[126.286,36.961],[126.31,36.971],[126.316,36.952],[126.305,36.941],[126.304,36.919],[126.322,36.903],[126.323,36.889],[126.297,36.84],[126.319,36.836],[126.283,36.815],[126.299,36.806],[126.34,36.815],[126.323,36.835],[126.326,36.854],[126.344,36.846],[126.365,36.848],[126.373,36.862],[126.366,36.874],[126.397,36.89],[126.412,36.905],[126.383,36.941],[126.336,36.957],[126.341,36.972],[126.328,36.991],[126.377,37.009],[126.428,37.012],[126.453,37.003],[126.48,36.966],[126.489,36.98],[126.456,37.023],[126.5,37.062],[126.522,37.057],[126.531,37.041],[126.6,37.014],[126.642,36.995],[126.707,36.997],[126.721,36.99],[126.783,36.974],[126.782,36.965],[126.804,36.922],[126.814,36.922],[126.819,36.894],[126.829,36.884],[126.834,36.859],[126.85,36.875],[126.883,36.885],[126.914,36.888],[126.911,36.902]]]]},{"code":"33","name":"충북","full":"충청북도","type":"Polygon","coords":[[[128.654,37.063],[128.633,37.036],[128.586,37.041],[128.567,37.029],[128.574,37.013],[128.547,36.99],[128.517,36.984],[128.516,36.974],[128.465,36.945],[128.462,36.932],[128.444,36.925],[128.443,36.899],[128.427,36.874],[128.45,36.862],[128.451,36.846],[128.423,36.809],[128.384,36.811],[128.369,36.798],[128.336,36.814],[128.323,36.812],[128.299,36.832],[128.285,36.854],[128.244,36.87],[128.236,36.845],[128.216,36.846],[128.221,36.812],[128.167,36.817],[128.142,36.831],[128.114,36.816],[128.109,36.803],[128.086,36.801],[128.061,36.813],[128.057,36.79],[128.035,36.745],[128.071,36.719],[128.074,36.704],[128.05,36.705],[128.024,36.723],[128.005,36.714],[127.989,36.715],[127.963,36.734],[127.951,36.715],[127.934,36.703],[127.934,36.69],[127.89,36.688],[127.934,36.662],[127.941,36.648],[127.934,36.615],[127.892,36.627],[127.876,36.652],[127.865,36.632],[127.85,36.63],[127.852,36.61],[127.826,36.61],[127.8,36.588],[127.826,36.568],[127.864,36.565],[127.876,36.552],[127.876,36.535],[127.903,36.522],[127.909,36.505],[127.883,36.478],[127.885,36.458],[127.875,36.434],[127.885,36.419],[127.875,36.403],[127.893,36.354],[127.884,36.342],[127.854,36.327],[127.843,36.307],[127.853,36.273],[127.882,36.272],[127.894,36.289],[127.933,36.275],[127.951,36.254],[127.97,36.248],[127.984,36.261],[128.012,36.269],[128.049,36.254],[128.032,36.237],[128.053,36.212],[128.055,36.198],[128.041,36.191],[128.016,36.206],[127.988,36.197],[127.978,36.185],[127.998,36.15],[127.989,36.126],[127.969,36.115],[127.96,36.092],[127.964,36.065],[127.938,36.048],[127.919,36.051],[127.906,36.036],[127.879,36.019],[127.856,36.036],[127.803,36.024],[127.79,36.011],[127.733,36.029],[127.708,36.03],[127.699,36.053],[127.687,36.059],[127.662,36.036],[127.657,36.053],[127.64,36.065],[127.62,36.091],[127.62,36.102],[127.592,36.131],[127.604,36.159],[127.595,36.192],[127.6,36.214],[127.581,36.23],[127.551,36.236],[127.533,36.246],[127.52,36.238],[127.495,36.235],[127.488,36.256],[127.499,36.284],[127.503,36.33],[127.529,36.366],[127.527,36.384],[127.557,36.396],[127.545,36.418],[127.518,36.419],[127.505,36.405],[127.491,36.43],[127.505,36.446],[127.481,36.455],[127.455,36.447],[127.438,36.454],[127.405,36.453],[127.406,36.48],[127.398,36.489],[127.409,36.492],[127.411,36.521],[127.404,36.538],[127.386,36.539],[127.375,36.557],[127.339,36.56],[127.327,36.578],[127.31,36.581],[127.303,36.613],[127.281,36.632],[127.289,36.651],[127.303,36.656],[127.31,36.679],[127.288,36.688],[127.31,36.702],[127.31,36.718],[127.327,36.73],[127.343,36.729],[127.339,36.75],[127.39,36.756],[127.399,36.744],[127.414,36.754],[127.414,36.769],[127.397,36.781],[127.404,36.792],[127.384,36.811],[127.358,36.826],[127.336,36.828],[127.338,36.852],[127.308,36.86],[127.31,36.882],[127.292,36.891],[127.311,36.926],[127.346,36.941],[127.352,36.95],[127.381,36.949],[127.404,36.965],[127.387,36.982],[127.396,36.995],[127.432,36.999],[127.46,37.018],[127.46,37.041],[127.489,37.051],[127.501,37.045],[127.518,37.055],[127.555,37.041],[127.569,37.044],[127.568,37.06],[127.603,37.083],[127.633,37.093],[127.64,37.138],[127.689,37.132],[127.72,37.181],[127.729,37.18],[127.739,37.207],[127.75,37.214],[127.746,37.208],[127.756,37.173],[127.77,37.154],[127.791,37.142],[127.817,37.144],[127.864,37.154],[127.875,37.161],[127.904,37.149],[127.924,37.162],[127.939,37.186],[127.923,37.223],[127.95,37.244],[127.987,37.255],[128.021,37.242],[128.022,37.231],[128.041,37.213],[128.032,37.199],[128.042,37.186],[128.081,37.191],[128.114,37.205],[128.127,37.218],[128.157,37.213],[128.175,37.216],[128.176,37.23],[128.203,37.246],[128.223,37.237],[128.231,37.225],[128.255,37.225],[128.271,37.205],[128.318,37.221],[128.336,37.213],[128.328,37.194],[128.278,37.169],[128.267,37.158],[128.276,37.144],[128.296,37.135],[128.333,37.147],[128.339,37.155],[128.403,37.144],[128.399,37.126],[128.426,37.11],[128.474,37.107],[128.489,37.117],[128.515,37.111],[128.517,37.1],[128.54,37.087],[128.564,37.087],[128.594,37.075],[128.63,37.072],[128.654,37.063]]]},{"code":"32","name":"강원","full":"강원도","type":"Polygon","coords":[[[129.366,37.144],[129.342,37.142],[129.306,37.126],[129.297,37.112],[129.274,37.114],[129.268,37.099],[129.252,37.093],[129.228,37.071],[129.235,37.042],[129.197,37.038],[129.143,37.079],[129.098,37.098],[129.079,37.09],[129.067,37.065],[128.985,37.081],[128.963,37.075],[128.947,37.092],[128.925,37.089],[128.898,37.042],[128.878,37.042],[128.849,37.049],[128.829,37.075],[128.811,37.075],[128.787,37.085],[128.767,37.061],[128.754,37.055],[128.764,37.032],[128.754,37.026],[128.737,37.037],[128.702,37.038],[128.691,37.05],[128.654,37.063],[128.63,37.072],[128.594,37.075],[128.564,37.087],[128.54,37.087],[128.517,37.1],[128.515,37.111],[128.489,37.117],[128.474,37.107],[128.426,37.11],[128.399,37.126],[128.403,37.144],[128.339,37.155],[128.333,37.147],[128.296,37.135],[128.276,37.144],[128.267,37.158],[128.278,37.169],[128.328,37.194],[128.336,37.213],[128.318,37.221],[128.271,37.205],[128.255,37.225],[128.231,37.225],[128.223,37.237],[128.203,37.246],[128.176,37.23],[128.175,37.216],[128.157,37.213],[128.127,37.218],[128.114,37.205],[128.081,37.191],[128.042,37.186],[128.032,37.199],[128.041,37.213],[128.022,37.231],[128.021,37.242],[127.987,37.255],[127.95,37.244],[127.923,37.223],[127.939,37.186],[127.924,37.162],[127.904,37.149],[127.875,37.161],[127.864,37.154],[127.817,37.144],[127.791,37.142],[127.77,37.154],[127.756,37.173],[127.746,37.208],[127.75,37.214],[127.751,37.245],[127.76,37.255],[127.757,37.295],[127.771,37.305],[127.762,37.327],[127.762,37.364],[127.78,37.368],[127.78,37.386],[127.797,37.421],[127.806,37.426],[127.798,37.461],[127.777,37.489],[127.776,37.503],[127.809,37.532],[127.845,37.536],[127.852,37.55],[127.815,37.562],[127.795,37.583],[127.768,37.58],[127.756,37.589],[127.71,37.584],[127.699,37.598],[127.656,37.62],[127.63,37.64],[127.605,37.649],[127.582,37.63],[127.561,37.626],[127.539,37.64],[127.555,37.659],[127.552,37.683],[127.565,37.718],[127.543,37.716],[127.51,37.728],[127.547,37.758],[127.524,37.789],[127.538,37.806],[127.528,37.821],[127.535,37.839],[127.565,37.853],[127.587,37.873],[127.603,37.872],[127.62,37.904],[127.616,37.937],[127.605,37.952],[127.546,37.965],[127.55,37.976],[127.542,37.998],[127.504,37.997],[127.474,38.003],[127.46,38.013],[127.446,38.056],[127.449,38.068],[127.443,38.105],[127.433,38.112],[127.415,38.099],[127.406,38.11],[127.386,38.112],[127.323,38.092],[127.313,38.113],[127.285,38.114],[127.278,38.134],[127.289,38.15],[127.291,38.174],[127.273,38.179],[127.258,38.16],[127.225,38.144],[127.192,38.158],[127.182,38.182],[127.169,38.197],[127.172,38.211],[127.165,38.229],[127.151,38.24],[127.132,38.23],[127.112,38.239],[127.116,38.263],[127.111,38.289],[127.139,38.307],[127.145,38.326],[127.161,38.332],[127.184,38.314],[127.199,38.316],[127.246,38.336],[127.261,38.329],[127.296,38.325],[127.313,38.314],[127.34,38.329],[127.35,38.326],[127.39,38.337],[127.427,38.332],[127.451,38.315],[127.478,38.315],[127.489,38.301],[127.511,38.301],[127.544,38.323],[127.59,38.337],[127.609,38.338],[127.641,38.326],[127.692,38.33],[127.702,38.341],[127.732,38.335],[127.749,38.345],[127.78,38.351],[127.804,38.323],[127.846,38.327],[127.887,38.341],[127.928,38.334],[127.98,38.318],[128.066,38.311],[128.153,38.349],[128.218,38.38],[128.245,38.4],[128.251,38.41],[128.284,38.433],[128.304,38.469],[128.318,38.562],[128.313,38.589],[128.323,38.607],[128.353,38.611],[128.399,38.564],[128.408,38.539],[128.426,38.52],[128.425,38.503],[128.442,38.475],[128.47,38.449],[128.458,38.444],[128.46,38.427],[128.474,38.408],[128.518,38.369],[128.529,38.336],[128.553,38.311],[128.571,38.266],[128.592,38.24],[128.589,38.228],[128.599,38.196],[128.612,38.181],[128.612,38.148],[128.638,38.114],[128.669,38.089],[128.68,38.063],[128.705,38.038],[128.729,38.021],[128.738,38.002],[128.775,37.952],[128.793,37.942],[128.793,37.932],[128.837,37.895],[128.833,37.882],[128.88,37.837],[128.882,37.827],[128.99,37.737],[129.016,37.706],[129.059,37.673],[129.06,37.658],[129.047,37.64],[129.057,37.619],[129.12,37.574],[129.124,37.554],[129.115,37.537],[129.125,37.518],[129.162,37.474],[129.19,37.453],[129.2,37.413],[129.224,37.394],[129.253,37.378],[129.254,37.361],[129.27,37.34],[129.272,37.32],[129.305,37.301],[129.303,37.29],[129.332,37.278],[129.329,37.263],[129.359,37.233],[129.344,37.223],[129.35,37.209],[129.342,37.192],[129.344,37.175],[129.366,37.144]]]},{"code":"31","name":"경기","full":"경기도","type":"MultiPolygon","coords":[[[[126.61,37.306],[126.586,37.292],[126.572,37.277],[126.599,37.26],[126.611,37.26],[126.625,37.234],[126.652,37.223],[126.649,37.208],[126.614,37.216],[126.605,37.205],[126.587,37.218],[126.571,37.201],[126.546,37.204],[126.544,37.222],[126.563,37.239],[126.565,37.253],[126.551,37.277],[126.57,37.279],[126.581,37.293],[126.61,37.306]]],[[[127.75,37.214],[127.739,37.207],[127.729,37.18],[127.72,37.181],[127.689,37.132],[127.64,37.138],[127.633,37.093],[127.603,37.083],[127.568,37.06],[127.569,37.044],[127.555,37.041],[127.518,37.055],[127.501,37.045],[127.489,37.051],[127.46,37.041],[127.46,37.018],[127.432,36.999],[127.396,36.995],[127.387,36.982],[127.404,36.965],[127.381,36.949],[127.352,36.95],[127.346,36.941],[127.311,36.926],[127.292,36.891],[127.272,36.91],[127.246,36.915],[127.222,36.927],[127.204,36.949],[127.192,36.95],[127.146,36.969],[127.132,36.962],[127.116,36.97],[127.076,36.936],[127.063,36.937],[127.034,36.925],[126.998,36.933],[126.911,36.902],[126.907,36.923],[126.889,36.933],[126.866,36.93],[126.864,36.946],[126.848,36.957],[126.827,36.984],[126.826,36.993],[126.8,37.005],[126.791,37.026],[126.753,37.026],[126.75,37.046],[126.763,37.065],[126.772,37.1],[126.761,37.108],[126.771,37.125],[126.797,37.126],[126.807,37.149],[126.792,37.172],[126.78,37.162],[126.749,37.163],[126.73,37.136],[126.691,37.113],[126.675,37.135],[126.685,37.146],[126.663,37.159],[126.668,37.206],[126.679,37.221],[126.667,37.234],[126.689,37.26],[126.736,37.248],[126.759,37.252],[126.791,37.242],[126.792,37.264],[126.828,37.286],[126.806,37.293],[126.775,37.287],[126.728,37.299],[126.725,37.311],[126.695,37.331],[126.691,37.346],[126.703,37.352],[126.739,37.393],[126.755,37.42],[126.771,37.425],[126.78,37.448],[126.77,37.469],[126.744,37.484],[126.747,37.511],[126.762,37.514],[126.77,37.551],[126.773,37.546],[126.824,37.538],[126.831,37.524],[126.816,37.49],[126.824,37.473],[126.842,37.473],[126.87,37.491],[126.905,37.431],[126.928,37.446],[126.942,37.433],[126.965,37.438],[127.006,37.464],[127.013,37.453],[127.039,37.454],[127.038,37.438],[127.054,37.426],[127.068,37.426],[127.1,37.456],[127.12,37.459],[127.149,37.474],[127.163,37.497],[127.142,37.506],[127.165,37.542],[127.181,37.544],[127.184,37.558],[127.176,37.577],[127.103,37.557],[127.104,37.581],[127.12,37.602],[127.11,37.642],[127.094,37.647],[127.097,37.686],[127.084,37.694],[127.052,37.685],[127.018,37.698],[127.01,37.682],[126.995,37.675],[126.982,37.652],[126.987,37.634],[126.977,37.629],[126.949,37.656],[126.915,37.642],[126.903,37.61],[126.904,37.592],[126.878,37.577],[126.853,37.573],[126.823,37.588],[126.808,37.601],[126.796,37.579],[126.746,37.591],[126.727,37.589],[126.701,37.615],[126.659,37.635],[126.638,37.625],[126.63,37.604],[126.611,37.601],[126.575,37.585],[126.556,37.607],[126.552,37.624],[126.531,37.65],[126.537,37.664],[126.525,37.674],[126.529,37.7],[126.521,37.71],[126.528,37.735],[126.53,37.746],[126.517,37.764],[126.538,37.769],[126.557,37.766],[126.569,37.753],[126.612,37.75],[126.641,37.776],[126.664,37.787],[126.676,37.828],[126.662,37.836],[126.693,37.864],[126.674,37.884],[126.679,37.895],[126.668,37.918],[126.675,37.953],[126.693,37.941],[126.716,37.937],[126.747,37.949],[126.742,37.97],[126.765,37.982],[126.782,37.98],[126.798,37.991],[126.832,37.99],[126.825,38.009],[126.834,38.031],[126.856,38.029],[126.875,38.016],[126.883,38.036],[126.895,38.049],[126.895,38.072],[126.869,38.078],[126.852,38.092],[126.83,38.076],[126.824,38.085],[126.798,38.079],[126.787,38.096],[126.75,38.125],[126.772,38.152],[126.828,38.195],[126.875,38.22],[126.897,38.202],[126.928,38.201],[126.955,38.208],[126.967,38.195],[126.986,38.209],[126.977,38.231],[126.993,38.234],[127.028,38.255],[127.072,38.268],[127.111,38.289],[127.116,38.263],[127.112,38.239],[127.132,38.23],[127.151,38.24],[127.165,38.229],[127.172,38.211],[127.169,38.197],[127.182,38.182],[127.192,38.158],[127.225,38.144],[127.258,38.16],[127.273,38.179],[127.291,38.174],[127.289,38.15],[127.278,38.134],[127.285,38.114],[127.313,38.113],[127.323,38.092],[127.386,38.112],[127.406,38.11],[127.415,38.099],[127.433,38.112],[127.443,38.105],[127.449,38.068],[127.446,38.056],[127.46,38.013],[127.474,38.003],[127.504,37.997],[127.542,37.998],[127.55,37.976],[127.546,37.965],[127.605,37.952],[127.616,37.937],[127.62,37.904],[127.603,37.872],[127.587,37.873],[127.565,37.853],[127.535,37.839],[127.528,37.821],[127.538,37.806],[127.524,37.789],[127.547,37.758],[127.51,37.728],[127.543,37.716],[127.565,37.718],[127.552,37.683],[127.555,37.659],[127.539,37.64],[127.561,37.626],[127.582,37.63],[127.605,37.649],[127.63,37.64],[127.656,37.62],[127.699,37.598],[127.71,37.584],[127.756,37.589],[127.768,37.58],[127.795,37.583],[127.815,37.562],[127.852,37.55],[127.845,37.536],[127.809,37.532],[127.776,37.503],[127.777,37.489],[127.798,37.461],[127.806,37.426],[127.797,37.421],[127.78,37.386],[127.78,37.368],[127.762,37.364],[127.762,37.327],[127.771,37.305],[127.757,37.295],[127.76,37.255],[127.751,37.245],[127.75,37.214]]]]},{"code":"29","name":"세종","full":"세종특별자치시","type":"Polygon","coords":[[[127.288,36.688],[127.31,36.679],[127.303,36.656],[127.289,36.651],[127.281,36.632],[127.303,36.613],[127.31,36.581],[127.327,36.578],[127.339,36.56],[127.375,36.557],[127.386,36.539],[127.404,36.538],[127.411,36.521],[127.409,36.492],[127.398,36.489],[127.383,36.497],[127.361,36.482],[127.363,36.468],[127.355,36.445],[127.329,36.419],[127.296,36.419],[127.284,36.412],[127.26,36.405],[127.228,36.419],[127.203,36.439],[127.207,36.456],[127.173,36.509],[127.184,36.519],[127.175,36.533],[127.196,36.562],[127.195,36.578],[127.184,36.593],[127.158,36.603],[127.16,36.633],[127.157,36.662],[127.167,36.675],[127.163,36.689],[127.145,36.689],[127.136,36.704],[127.165,36.731],[127.206,36.722],[127.25,36.692],[127.288,36.688]]]},{"code":"26","name":"울산","full":"울산광역시","type":"Polygon","coords":[[[129.452,35.648],[129.444,35.628],[129.465,35.601],[129.467,35.583],[129.455,35.569],[129.461,35.556],[129.448,35.519],[129.442,35.483],[129.387,35.472],[129.352,35.445],[129.367,35.439],[129.365,35.408],[129.348,35.373],[129.361,35.353],[129.325,35.343],[129.307,35.326],[129.282,35.338],[129.286,35.36],[129.268,35.383],[129.22,35.376],[129.205,35.385],[129.222,35.406],[129.199,35.436],[129.18,35.429],[129.163,35.432],[129.142,35.446],[129.112,35.477],[129.109,35.492],[129.025,35.522],[128.997,35.526],[128.973,35.558],[128.998,35.566],[129.022,35.581],[129.028,35.598],[129.023,35.612],[129.006,35.617],[129.05,35.647],[129.076,35.637],[129.07,35.656],[129.072,35.678],[129.091,35.699],[129.138,35.709],[129.148,35.722],[129.163,35.712],[129.21,35.718],[129.236,35.701],[129.256,35.698],[129.265,35.688],[129.257,35.663],[129.263,35.651],[129.305,35.645],[129.356,35.677],[129.415,35.661],[129.452,35.648]]]},{"code":"25","name":"대전","full":"대전광역시","type":"Polygon","coords":[[[127.495,36.235],[127.47,36.22],[127.471,36.212],[127.445,36.191],[127.41,36.21],[127.403,36.23],[127.389,36.248],[127.392,36.262],[127.375,36.269],[127.362,36.261],[127.367,36.217],[127.355,36.209],[127.343,36.186],[127.326,36.2],[127.317,36.218],[127.285,36.233],[127.283,36.262],[127.252,36.28],[127.261,36.293],[127.262,36.324],[127.28,36.346],[127.273,36.358],[127.283,36.372],[127.284,36.412],[127.296,36.419],[127.329,36.419],[127.355,36.445],[127.363,36.468],[127.361,36.482],[127.383,36.497],[127.398,36.489],[127.406,36.48],[127.405,36.453],[127.438,36.454],[127.455,36.447],[127.481,36.455],[127.505,36.446],[127.491,36.43],[127.505,36.405],[127.518,36.419],[127.545,36.418],[127.557,36.396],[127.527,36.384],[127.529,36.366],[127.503,36.33],[127.499,36.284],[127.488,36.256],[127.495,36.235]]]},{"code":"24","name":"광주","full":"광주광역시","type":"Polygon","coords":[[[126.909,35.256],[126.933,35.248],[126.935,35.237],[126.978,35.184],[127.004,35.185],[127.023,35.164],[127.01,35.152],[127.011,35.121],[126.989,35.091],[126.969,35.086],[126.954,35.07],[126.934,35.071],[126.924,35.087],[126.874,35.071],[126.858,35.075],[126.821,35.049],[126.797,35.058],[126.78,35.05],[126.764,35.088],[126.742,35.104],[126.689,35.109],[126.68,35.103],[126.654,35.117],[126.656,35.162],[126.673,35.166],[126.662,35.189],[126.68,35.191],[126.689,35.212],[126.705,35.205],[126.72,35.209],[126.722,35.224],[126.739,35.249],[126.766,35.251],[126.758,35.231],[126.808,35.216],[126.841,35.227],[126.876,35.247],[126.892,35.244],[126.909,35.256]]]},{"code":"23","name":"인천","full":"인천광역시","type":"MultiPolygon","coords":[[[[126.082,37.106],[126.091,37.092],[126.077,37.081],[126.062,37.093],[126.082,37.106]]],[[[126.099,37.184],[126.115,37.168],[126.096,37.164],[126.099,37.184]]],[[[126.289,37.27],[126.319,37.26],[126.306,37.251],[126.284,37.261],[126.289,37.27]]],[[[126.11,37.27],[126.121,37.255],[126.147,37.236],[126.163,37.233],[126.144,37.211],[126.119,37.206],[126.115,37.219],[126.093,37.227],[126.092,37.244],[126.11,37.27]]],[[[126.473,37.285],[126.491,37.28],[126.504,37.255],[126.484,37.247],[126.46,37.223],[126.433,37.232],[126.44,37.27],[126.473,37.285]]],[[[126.414,37.409],[126.443,37.383],[126.437,37.368],[126.415,37.363],[126.401,37.398],[126.414,37.409]]],[[[126.581,37.498],[126.587,37.487],[126.569,37.477],[126.544,37.475],[126.509,37.463],[126.498,37.445],[126.444,37.418],[126.422,37.419],[126.418,37.43],[126.397,37.443],[126.374,37.445],[126.358,37.464],[126.375,37.469],[126.434,37.501],[126.467,37.497],[126.485,37.501],[126.5,37.529],[126.528,37.525],[126.568,37.512],[126.581,37.498]]],[[[126.463,37.542],[126.476,37.535],[126.469,37.508],[126.434,37.523],[126.463,37.542]]],[[[126.31,37.558],[126.363,37.528],[126.33,37.524],[126.331,37.538],[126.31,37.558]]],[[[126.796,37.579],[126.77,37.551],[126.762,37.514],[126.747,37.511],[126.744,37.484],[126.77,37.469],[126.78,37.448],[126.771,37.425],[126.755,37.42],[126.739,37.393],[126.731,37.385],[126.663,37.34],[126.619,37.34],[126.614,37.371],[126.6,37.382],[126.6,37.426],[126.595,37.461],[126.606,37.494],[126.605,37.525],[126.608,37.551],[126.595,37.557],[126.575,37.585],[126.611,37.601],[126.63,37.604],[126.638,37.625],[126.659,37.635],[126.701,37.615],[126.727,37.589],[126.746,37.591],[126.796,37.579]]],[[[126.235,37.654],[126.256,37.651],[126.248,37.628],[126.227,37.646],[126.235,37.654]]],[[[125.718,37.677],[125.712,37.663],[125.685,37.651],[125.685,37.678],[125.718,37.677]]],[[[126.197,37.686],[126.213,37.664],[126.207,37.653],[126.179,37.667],[126.197,37.686]]],[[[126.331,37.747],[126.323,37.713],[126.348,37.696],[126.374,37.692],[126.379,37.665],[126.345,37.641],[126.327,37.639],[126.329,37.659],[126.319,37.679],[126.287,37.693],[126.272,37.706],[126.287,37.715],[126.291,37.741],[126.331,37.747]]],[[[126.268,37.813],[126.295,37.802],[126.33,37.802],[126.337,37.796],[126.319,37.772],[126.294,37.762],[126.274,37.767],[126.25,37.763],[126.229,37.75],[126.209,37.766],[126.224,37.788],[126.225,37.803],[126.239,37.814],[126.268,37.813]]],[[[126.528,37.735],[126.521,37.71],[126.529,37.7],[126.525,37.674],[126.537,37.664],[126.531,37.65],[126.533,37.636],[126.549,37.602],[126.526,37.594],[126.518,37.577],[126.503,37.587],[126.482,37.581],[126.475,37.595],[126.438,37.59],[126.406,37.591],[126.38,37.607],[126.374,37.63],[126.407,37.648],[126.389,37.687],[126.354,37.703],[126.345,37.718],[126.344,37.746],[126.357,37.756],[126.351,37.789],[126.374,37.803],[126.396,37.823],[126.439,37.828],[126.467,37.802],[126.51,37.781],[126.514,37.761],[126.528,37.735]]],[[[124.709,37.844],[124.723,37.844],[124.722,37.814],[124.714,37.804],[124.686,37.803],[124.681,37.819],[124.709,37.844]]],[[[124.687,37.979],[124.708,37.981],[124.731,37.976],[124.733,37.951],[124.71,37.941],[124.698,37.913],[124.639,37.921],[124.613,37.958],[124.617,37.974],[124.64,37.966],[124.687,37.979]]]]},{"code":"22","name":"대구","full":"대구광역시","type":"Polygon","coords":[[[128.529,35.679],[128.511,35.672],[128.507,35.636],[128.487,35.632],[128.449,35.635],[128.434,35.62],[128.384,35.604],[128.373,35.608],[128.388,35.609],[128.405,35.639],[128.384,35.652],[128.358,35.678],[128.353,35.7],[128.362,35.704],[128.42,35.69],[128.435,35.7],[128.435,35.722],[128.395,35.743],[128.389,35.76],[128.41,35.794],[128.422,35.806],[128.471,35.805],[128.48,35.824],[128.462,35.838],[128.425,35.848],[128.392,35.847],[128.388,35.862],[128.406,35.886],[128.42,35.918],[128.443,35.932],[128.478,35.933],[128.47,35.904],[128.478,35.892],[128.495,35.893],[128.526,35.915],[128.537,35.937],[128.529,35.973],[128.558,35.968],[128.592,35.976],[128.62,36.003],[128.693,36.012],[128.728,36.002],[128.734,35.982],[128.748,35.968],[128.741,35.953],[128.747,35.941],[128.741,35.925],[128.759,35.912],[128.765,35.881],[128.754,35.854],[128.711,35.824],[128.719,35.803],[128.685,35.787],[128.698,35.755],[128.694,35.729],[128.686,35.719],[128.666,35.717],[128.64,35.703],[128.625,35.7],[128.612,35.722],[128.619,35.734],[128.582,35.736],[128.546,35.716],[128.529,35.679]]]},{"code":"21","name":"부산","full":"부산광역시","type":"Polygon","coords":[[[129.307,35.326],[129.268,35.316],[129.263,35.278],[129.245,35.261],[129.256,35.244],[129.236,35.211],[129.227,35.183],[129.201,35.175],[129.196,35.158],[129.139,35.151],[129.123,35.131],[129.13,35.107],[129.125,35.097],[129.097,35.096],[129.069,35.105],[129.068,35.12],[129.052,35.12],[129.043,35.105],[129.071,35.093],[129.082,35.068],[129.098,35.057],[129.085,35.047],[129.037,35.082],[129.025,35.059],[129.004,35.045],[128.984,35.045],[128.969,35.03],[128.953,35.075],[128.923,35.083],[128.914,35.076],[128.837,35.077],[128.852,35.049],[128.852,35.03],[128.838,35.01],[128.808,35.017],[128.814,35.037],[128.799,35.051],[128.823,35.058],[128.833,35.07],[128.825,35.096],[128.844,35.104],[128.834,35.126],[128.804,35.139],[128.796,35.155],[128.846,35.155],[128.868,35.164],[128.884,35.179],[128.873,35.199],[128.886,35.211],[128.926,35.213],[129.0,35.231],[129.015,35.27],[129.052,35.277],[129.062,35.292],[129.076,35.287],[129.091,35.3],[129.114,35.306],[129.13,35.342],[129.151,35.361],[129.177,35.348],[129.196,35.358],[129.205,35.385],[129.22,35.376],[129.268,35.383],[129.286,35.36],[129.282,35.338],[129.307,35.326]]]},{"code":"11","name":"서울","full":"서울특별시","type":"Polygon","coords":[[[126.77,37.551],[126.796,37.579],[126.808,37.601],[126.823,37.588],[126.853,37.573],[126.878,37.577],[126.904,37.592],[126.903,37.61],[126.915,37.642],[126.949,37.656],[126.977,37.629],[126.987,37.634],[126.982,37.652],[126.995,37.675],[127.01,37.682],[127.018,37.698],[127.052,37.685],[127.084,37.694],[127.097,37.686],[127.094,37.647],[127.11,37.642],[127.12,37.602],[127.104,37.581],[127.103,37.557],[127.176,37.577],[127.184,37.558],[127.181,37.544],[127.165,37.542],[127.142,37.506],[127.163,37.497],[127.149,37.474],[127.12,37.459],[127.1,37.456],[127.068,37.426],[127.054,37.426],[127.038,37.438],[127.039,37.454],[127.013,37.453],[127.006,37.464],[126.965,37.438],[126.942,37.433],[126.928,37.446],[126.905,37.431],[126.87,37.491],[126.842,37.473],[126.824,37.473],[126.816,37.49],[126.831,37.524],[126.824,37.538],[126.773,37.546],[126.77,37.551]]]}];
+const SLIDES = SPEC.charts.map(c => ({ id: c.id, eyebrow: c.eyebrow, title: c.title, sub: c.sub, draw: host => Viz.render(host, c), table: () => [c.table.head, c.table.rows] }));   // 스펙 한 개가 슬라이드를 만든다
+document.getElementById('deckname').textContent=`${SPEC.meta.deck||'차트 덱'} (${SPEC.charts.length}종)`;
+const deck=document.getElementById('deck');
+SLIDES.forEach((s,i)=>{
+  const w=document.createElement('div');w.className='wrap';w.id=s.id;
+  const sl=document.createElement('section');sl.className='slide viz-root';
+  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span class="src"></span><span><span class="exp"><button type="button" data-x="png">PNG</button><button type="button" data-x="svg">SVG</button><button type="button" data-x="csv">CSV</button></span><button type="button" class="tbl" aria-pressed="false">표로 보기</button></span></footer>`;
+  sl.querySelector('.src').textContent=SPEC.meta.source||'';sl.querySelector('.eyebrow span').textContent=s.eyebrow;sl.querySelector('h2').textContent=s.title;sl.querySelector('.sub').textContent=s.sub;
+  w.appendChild(sl);deck.appendChild(w);
+  const host=sl.querySelector('.chart'),btn=sl.querySelector('button.tbl');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
+  sl.querySelectorAll('.exp button').forEach(b=>b.onclick=()=>exportChart(b.dataset.x,s,c0(s)));
+  btn.onclick=()=>{s.showTable=!s.showTable;btn.setAttribute('aria-pressed',s.showTable);btn.textContent=s.showTable?'차트로 보기':'표로 보기';paint(s)};
+});
+const c0=s=>SPEC.charts.find(c=>c.id===s.id);
+// ===== 내보내기: PNG(2x)·SVG·CSV — 제안서에 바로 붙이기 =====
+function svgString(host){const svg=host.querySelector('svg');if(!svg)return null;const k=svg.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill',getComputedStyle(host).getPropertyValue('--surface')||'#fff');k.insertBefore(bg,k.firstChild);return new XMLSerializer().serializeToString(k);}
+function csvOf(c){const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';return '\ufeff'+[c.table.head,...c.table.rows].map(r=>r.map(esc).join(',')).join('\r\n');}
+async function buildExport(kind,s,c){
+  if(kind==='csv')return new Blob([csvOf(c)],{type:'text/csv;charset=utf-8'});
+  const str=svgString(s.host);if(!str)throw new Error('차트 SVG가 없습니다(표 보기 상태에서는 내보낼 수 없음)');
+  if(kind==='svg')return new Blob([str],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(new Blob([str],{type:'image/svg+xml'}));const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url;});
+  const svg=s.host.querySelector('svg'),w=svg.viewBox.baseVal.width,h=svg.viewBox.baseVal.height,cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.scale(2,2);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+  return await new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+async function exportChart(kind,s,c){try{const b=await buildExport(kind,s,c),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${c.id}.${kind}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}catch(e){alert(e.message);}}
+function paint(s){ if(s.showTable){const [h,r]=s.table();Viz.table(s.host,h,r);} else s.draw(s.host); }
+function fit(){SLIDES.forEach(s=>{s.sl.style.transform=`scale(${s.wrap.clientWidth/1280})`;});}
+let first=true;
+function paintAll(){SLIDES.forEach(paint);}
+addEventListener('resize',fit);fit();
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{applyTheme('cloud');});
+// ===== Pantone 영감 테마 =====
+const STEPS=[100,150,200,250,300,350,400,450,500,550,600,650,700];
+const VARN=['surface','ink','ink2','grid','axis','mute','s1','s2','s3','s4','s5','decor1','decor2',...STEPS.map(n=>'q'+n)];
+let curTheme='cloud';
+const isDark=()=>document.documentElement.dataset.theme==='dark';          // 기본 라이트. 다크는 사용자가 선택할 때만 (OS 설정을 따르지 않음)
+function applyTheme(id){
+  curTheme=id;const th0=THEMES.find(t=>t.id===id),dark=isDark(),use=!!th0;
+  const th=th0&&(dark?Object.assign({},th0,th0.dark,{seq:th0.seq}):th0);
+  document.querySelectorAll('.viz-root').forEach(el=>{
+    VARN.forEach(v=>el.style.removeProperty('--'+v));
+    if(!use)return;
+    ['surface','ink','ink2','grid','axis','mute'].forEach(k=>el.style.setProperty('--'+k,th[k]));
+    th.s.forEach((c,i)=>el.style.setProperty('--s'+(i+1),c));
+    el.style.setProperty('--up',dark?'#53c556':'#006c10');
+    th.seq.forEach((c,i)=>el.style.setProperty('--q'+STEPS[i],c));
+    el.style.setProperty('--decor1',th.decor[0]);el.style.setProperty('--decor2',th.decor[1]);
+  });
+  document.documentElement.style.setProperty('--page',use?th.page:'');
+  document.getElementById('info').textContent=use?`${th0.pantone} ≈ ${th0.approx} · ${dark?'다크':'라이트'} 검증 통과 데이터색 ${dark?th0.dark.validated_slots:th0.validated_slots}개까지 사용 · ${th0.note}`:'dataviz 기본 팔레트 (8색 검증, 라이트·다크).';
+  document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+  paintAll();
+}
+const tbar=document.getElementById('themes');
+[{id:'classic',name:'기본',s:['#257de0','#f47230']},...THEMES].forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.setAttribute('aria-pressed','false');
+  const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=t.s[0];i2.style.background=t.s[1];b.append(i1,i2,document.createTextNode(' '+t.name));b.onclick=()=>applyTheme(t.id);tbar.appendChild(b);});
+document.getElementById('pat').onclick=e=>{const v=e.target.dataset.p;if(!v)return;Viz.cfg.pattern=v==='on';document.querySelectorAll('#pat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===v));paintAll();};
+document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.body.classList.toggle('soft',v==='soft');document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
+
+// 테마 토글
+const th=document.getElementById('theme');
+th.onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.documentElement.setAttribute('data-theme',t);th.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setTimeout(()=>applyTheme(curTheme),30)};
+</script>
+</body>
+</html>

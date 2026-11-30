@@ -52,6 +52,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 .slide .sub{position:absolute;left:64px;top:146px;font-size:16px;color:var(--ink2)}
 .chart{position:absolute;left:64px;top:188px;width:1152px;height:446px}
 .slide footer{position:absolute;left:64px;right:64px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);border-top:1px solid var(--grid);padding-top:12px}
+.slide footer .exp{display:inline-flex;gap:6px;margin-right:10px}
 .slide footer button{font:inherit;color:var(--ink2);background:transparent;border:1px solid var(--axis);border-radius:999px;padding:4px 14px;cursor:pointer}
 .slide footer button:hover{color:var(--ink);border-color:var(--ink2)}
 .viz-tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(28,26,24,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#efefef;border-radius:14px;padding:11px 15px;font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);min-width:120px}
@@ -70,7 +71,7 @@ body.soft .eyebrow i{width:8px;height:8px;border-radius:50%}
 </style>
 </head>
 <body>
-<div class="bar"><span id="deckname"></span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
+<div class="bar"><span id="deckname"></span><span class="seg" id="pat"><button data-p="off" aria-pressed="true">패턴 끔</button><button data-p="on" aria-pressed="false">접근성 패턴</button></span><span class="seg" id="style"><button data-s="crisp" aria-pressed="true">크리스프</button><button data-s="soft" aria-pressed="false">소프트</button></span><span class="seg" id="theme"><button data-t="light" aria-pressed="true">라이트</button><button data-t="dark" aria-pressed="false">다크</button></span></div>
 <div class="bar"><span class="themes" id="themes"></span></div>
 <div class="info" id="info"></div>
 <main id="deck"></main>
@@ -84,12 +85,26 @@ const deck=document.getElementById('deck');
 SLIDES.forEach((s,i)=>{
   const w=document.createElement('div');w.className='wrap';w.id=s.id;
   const sl=document.createElement('section');sl.className='slide viz-root';
-  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span class="src"></span><button type="button" aria-pressed="false">표로 보기</button></footer>`;
+  sl.innerHTML=`<div class="eyebrow"><i></i><span></span></div><h2></h2><div class="sub"></div><div class="chart"></div><footer><span class="src"></span><span><span class="exp"><button type="button" data-x="png">PNG</button><button type="button" data-x="svg">SVG</button><button type="button" data-x="csv">CSV</button></span><button type="button" class="tbl" aria-pressed="false">표로 보기</button></span></footer>`;
   sl.querySelector('.src').textContent=SPEC.meta.source||'';sl.querySelector('.eyebrow span').textContent=s.eyebrow;sl.querySelector('h2').textContent=s.title;sl.querySelector('.sub').textContent=s.sub;
   w.appendChild(sl);deck.appendChild(w);
-  const host=sl.querySelector('.chart'),btn=sl.querySelector('button');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
+  const host=sl.querySelector('.chart'),btn=sl.querySelector('button.tbl');s.host=host;s.wrap=w;s.sl=sl;s.showTable=false;
+  sl.querySelectorAll('.exp button').forEach(b=>b.onclick=()=>exportChart(b.dataset.x,s,c0(s)));
   btn.onclick=()=>{s.showTable=!s.showTable;btn.setAttribute('aria-pressed',s.showTable);btn.textContent=s.showTable?'차트로 보기':'표로 보기';paint(s)};
 });
+const c0=s=>SPEC.charts.find(c=>c.id===s.id);
+// ===== 내보내기: PNG(2x)·SVG·CSV — 제안서에 바로 붙이기 =====
+function svgString(host){const svg=host.querySelector('svg');if(!svg)return null;const k=svg.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill',getComputedStyle(host).getPropertyValue('--surface')||'#fff');k.insertBefore(bg,k.firstChild);return new XMLSerializer().serializeToString(k);}
+function csvOf(c){const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';return '\ufeff'+[c.table.head,...c.table.rows].map(r=>r.map(esc).join(',')).join('\r\n');}
+async function buildExport(kind,s,c){
+  if(kind==='csv')return new Blob([csvOf(c)],{type:'text/csv;charset=utf-8'});
+  const str=svgString(s.host);if(!str)throw new Error('차트 SVG가 없습니다(표 보기 상태에서는 내보낼 수 없음)');
+  if(kind==='svg')return new Blob([str],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(new Blob([str],{type:'image/svg+xml'}));const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url;});
+  const svg=s.host.querySelector('svg'),w=svg.viewBox.baseVal.width,h=svg.viewBox.baseVal.height,cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.scale(2,2);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+  return await new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+async function exportChart(kind,s,c){try{const b=await buildExport(kind,s,c),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${c.id}.${kind}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}catch(e){alert(e.message);}}
 function paint(s){ if(s.showTable){const [h,r]=s.table();Viz.table(s.host,h,r);} else s.draw(s.host); }
 function fit(){SLIDES.forEach(s=>{s.sl.style.transform=`scale(${s.wrap.clientWidth/1280})`;});}
 let first=true;
@@ -121,6 +136,7 @@ function applyTheme(id){
 const tbar=document.getElementById('themes');
 [{id:'classic',name:'기본',s:['#257de0','#f47230']},...THEMES].forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.setAttribute('aria-pressed','false');
   const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=t.s[0];i2.style.background=t.s[1];b.append(i1,i2,document.createTextNode(' '+t.name));b.onclick=()=>applyTheme(t.id);tbar.appendChild(b);});
+document.getElementById('pat').onclick=e=>{const v=e.target.dataset.p;if(!v)return;Viz.cfg.pattern=v==='on';document.querySelectorAll('#pat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===v));paintAll();};
 document.getElementById('style').onclick=e=>{const v=e.target.dataset.s;if(!v)return;Viz.cfg.soft=v==='soft';document.body.classList.toggle('soft',v==='soft');document.querySelectorAll('#style button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));paintAll();};
 
 // 테마 토글

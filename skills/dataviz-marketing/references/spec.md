@@ -30,7 +30,7 @@ spec/charts.json  ──resolve.py──▶  data/charts.resolved.json  ──�
 | 필드 | 필수 | 설명 |
 |---|---|---|
 | `id` | ✅ | 고유 id (개체·시트 이름에 쓰임) |
-| `type` | ✅ | `line` `heatmap` `bubbles` `bars` `funnel` `donut` `treemap` `tree` `map` |
+| `type` | ✅ | `line` `heatmap` `bubbles` `bars` `funnel` `donut` `treemap` `tree` `map` `waterfall` `wing` `quadrant` `bullet` `bump` |
 | `title` | ✅ | **액션 타이틀**(한 문장 결론). `{{…}}` 사용 가능. 폭 46단위 초과 시 경고 |
 | `sub` | | 지표·단위·기간. `{{…}}` 사용 가능 |
 | `eyebrow` | | 장표 상단 라벨 (`"03b  퍼널 전환"`). 엑셀 시트 이름의 기준 |
@@ -51,6 +51,19 @@ spec/charts.json  ──resolve.py──▶  data/charts.resolved.json  ──�
 | `treemap` | `groups:[{name, children:[[이름,값],…]}]` | `unit` |
 | `tree` | `tree:{name, value, hl?, children?}` (`hl:true` = 강조 경로) | — |
 | `map` | `values:{지역: 값}` | `unit`, `metric`, `labelShift:{지역:[dx,dy]}` |
+| `waterfall` | `steps:[[이름,값,'total'?],…]` — 첫·끝은 `'total'`이고 **시작 + 증감 합 = 끝**이어야 함(아니면 오류) | `unit` |
+| `wing` | `rows:[]`, `left:{name,values[]}`, `right:{name,values[]}` | `unit`, `digits`, `row_label` |
+| `quadrant` | `points:[{name,x,y,size?},…]` | `x_label`, `y_label`, `size_label`, `x_unit`, `y_unit`, `x_ref`/`y_ref`(`"mean"`·`"median"`·숫자), `quadrants:{tl,tr,bl,br}`(사분면 이름) |
+| `bullet` | `items:[{name,actual,target,unit?,lower_is_better?},…]` | — (달성률 = 실적÷목표, 낮을수록 좋은 지표는 목표÷실적) |
+| `bump` | `x:[]`, `series:[{name,ranks[]}]` — 각 시점의 순위는 1..N의 순열이어야 함 | `highlight`(강조 항목 이름) |
+
+### 공통 옵션 (line)
+
+| 옵션 | 설명 | HTML | PPT | 엑셀 |
+|---|---|---|---|---|
+| `trend:{series, window, label}` | 후행 이동평균 추세선 | ✅ | ✅ 네이티브 trendline | ✅ 네이티브 |
+| `refs:[{kind:"hline", value, label}]` | 기준선(목표선 등). 현재 hline만 | ✅ | ✅ 도형 | ✅ 보조 시리즈 |
+| X축 라벨 | 겹치면 자동 솎기(마지막 라벨은 유지) | ✅ | 네이티브 자동 | 네이티브 자동 |
 
 ### 자리표시자 문법
 
@@ -68,6 +81,12 @@ spec/charts.json  ──resolve.py──▶  data/charts.resolved.json  ──�
   - treemap: `total`, `top1_name`, `top1_share`, `top3_share`
   - tree: `root_name`, `root_value`, `hl_path`
   - map: `top3_join`, `bottom3_join`, `top1_name`, `max_val`, `min_val`
+  - line(추가): `s0_first`, `growth_total`, (refs가 있으면) `ref_value`, `cross_label`(기준선을 처음 넘은 시점)
+  - waterfall: `start`, `end`, `start_name`, `end_name`, `change`, `change_pct`, `up_name`, `up_value`, `down_name`, `down_value`, `n_up`, `n_down`
+  - wing: `left_name`, `right_name`, `max_gap_row`, `max_gap`, `max_gap_side`, `max_gap_index`
+  - quadrant: `x_ref`, `y_ref`, `tl_join`·`tr_join`·`bl_join`·`br_join`, `n_tl`…
+  - bullet: `n`, `met`, `worst_name`, `worst_ach`, `best_name`, `best_ach`
+  - bump: `rise_name`, `rise_from`, `rise_to`, `rise_steps`, `first_label`, `last_label`, `last_top_name`
 - 없는 키를 쓰면 **사용 가능한 키 목록과 함께** 오류가 난다.
 
 ### 주장 검증 `checks`
@@ -79,8 +98,28 @@ spec/charts.json  ──resolve.py──▶  data/charts.resolved.json  ──�
 | `top_is` | `names:[…]` | 상위 N개가 그 이름들인가 (bars/donut/treemap/map) |
 | `worst_is` | `name` | 최저 전환 단계가 그 단계인가 (funnel) |
 | `ratio_increases` | `a`, `b`, `from` | 두 시리즈의 비율이 기준 시점보다 마지막에 커졌는가 ("격차를 벌렸다") |
+| `stays_above_ref` | — | 첫 시리즈가 기준선(refs[0])을 처음 넘은 뒤 계속 위에 있는가 ("넘어섰다") |
+| `biggest_up_is` / `biggest_down_is` | `name` | 워터폴에서 가장 크게 늘린/줄인 항목 |
+| `max_gap_is` | `row` | 윙에서 격차가 가장 큰 행 |
+| `quadrant_is` | `quadrant`(tl/tr/bl/br), `name` | 항목이 그 사분면에 있는가 |
+| `rank_up_is` | `name` | 범프에서 가장 크게 오른 항목 |
+| `worst_ach_is` | `name` | 불렛에서 달성률이 가장 낮은 항목 |
 
 실패하면 `스펙 오류: [xt] 제목의 주장이 데이터와 어긋납니다 — 최고 셀이 20대 × SNS (7.9)인데 20대 × 검색(이)라고 주장함` 식으로 멈춘다. 임시로 경고만 받으려면 `--lenient`.
+
+## 타깃별 지원 현황
+
+| type | HTML | PPT | 엑셀 |
+|---|---|---|---|
+| line · bars · donut · funnel · heatmap · treemap · tree · map | ✅ | ✅ (네이티브 또는 도형) | ✅ (네이티브 또는 대체) |
+| waterfall | ✅ | ✅ 네이티브 누적 막대 + 값 라벨 도형 | ✅ 네이티브 + 수식 |
+| wing | ✅ | ✅ 네이티브 | ✅ 네이티브 |
+| quadrant | ✅ | ✅ 네이티브 버블 + 기준선 도형 | ⚠️ 산점도로 대체 (버블 크기는 엑셀 미지원, 표에 크기 열) |
+| bullet | ✅ | ✅ 도형 | ⚠️ 표 + 열 차트 + 100% 선으로 대체 |
+| bump | ✅ | ✅ 네이티브 | ✅ 네이티브 |
+| bubbles | ✅ | ✗ 건너뜀 | ✗ 건너뜀 |
+
+**HTML 전용 기능**: 내보내기(PNG 2x·SVG·CSV 버튼), 접근성 패턴(45°/135° 빗금 토글), 호버·키보드 툴팁, 소프트 스타일의 곡선·글로우.
 
 ## 새 차트 유형 추가 (사용자가 키우는 방법)
 

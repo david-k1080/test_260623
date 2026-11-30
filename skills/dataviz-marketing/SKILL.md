@@ -24,6 +24,11 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
    | 시간에 따른 변화, 전년 대비 | 라인 (강조형: 올해 = 강조색, 비교 = 회색) + 캠페인 구간 음영 | `Viz.line` / `s_line` / `01_시계열` |
    | 두 범주 변수의 관계 (연령 × 채널) | 교차 히트맵 (셀에 수치, 합계 행·열) 또는 **버블 매트릭스** (원 면적 = 값, 부드러운 버전) | `Viz.heatmap` / `Viz.bubbles` / `s_heat` / `02_교차분석` |
    | 효율 순위 비교 | 랭킹 가로 막대 + 평균 기준선, 상위만 강조 | `Viz.bars` / `s_bar` / `03_효율비교` |
+| 증감의 합산 구조 (A→B 변화 요인) | **워터폴**: 시작 합계 → 증감 → 끝 합계, 합계 불일치는 스펙 오류 | `Viz.waterfall` / `s_waterfall` / `x_waterfall` |
+| 두 집단의 항목별 비교 | **나비(윙) 막대**: 가운데 라벨, 양쪽 같은 스케일, 최대 격차 행 강조 | `Viz.wing` / `s_wing` / `x_wing` |
+| 포트폴리오 우선순위 (효율 × 규모) | **사분면 버블**: 평균 기준선, 이야기 사분면만 강조색, 라벨 겹침 회피 | `Viz.quadrant` / `s_quadrant` / `x_quadrant`(대체) |
+| KPI 달성도 | **불렛**: 목표=100% 정규화 + 달성/미달 칩(색+글자) | `Viz.bullet` / `s_bullet` / `x_bullet`(대체) |
+| 시점별 순위 변화 | **범프**: 강조 1개만 색, 점 안에 순위 | `Viz.bump` / `s_bump` / `x_bump` |
 | 단계별 전환·이탈 | **퍼널**: 중앙 정렬 막대(너비 ∝ 값) + 단계 리본 + 전 단계 전환 칩 + 최저 전환(병목) 강조 + 서수 칩 | `Viz.funnel` / `s_funnel` / `03b_퍼널` |
    | 전체 대비 구성 (≤ 5조각, 한눈에) | 도넛 + 값 리스트. 6개 이상·근접값 비교는 랭킹 막대 | `Viz.donut` / `s_donut` / `04_구성비` |
    | 계층 구성 (매체군 › 매체) | 트리맵 (맞을 때만 라벨) | `Viz.treemap` / `s_treemap` / `05_트리맵(대체)` |
@@ -39,6 +44,13 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
    - HTML: `node code/html/shoot.js <html> <outDir> light|dark [테마id] [슬라이드id]` (Playwright, 슬라이드별 PNG + 콘솔 에러)
    - PPTX / XLSX: `soffice --headless --convert-to pdf <file>` → `pdftoppm -png`
    - 라벨 겹침, 잘림, 제목 2줄 충돌, 자동 생성 차트 제목, 커넥터 그림자를 특히 본다.
+
+## 빠른 시작 — 새 덱 만들기
+
+1. `code/spec/example_campaign_review.json`을 복사해 데이터·제목 템플릿을 바꾼다 (제목 숫자는 `{{…}}`, 주장은 `checks`).
+2. `python3 code/build_all.py --spec 내스펙.json` — 틀리면 한국어로 이유를 알려 주고 멈춘다. 한 장만 보려면 `spec/resolve.py` → `build_html.py --spec … --out …`.
+3. HTML(`showcase/showcase.html`)에서 테마·스타일(크리스프/소프트)·라이트/다크·접근성 패턴을 고르고 PNG/SVG/CSV로 내보낸다. PPT·엑셀은 `showcase/pptx|xlsx/<테마>.*`.
+4. 결과를 눈으로 확인한다(`shoot.js`, soffice → pdf). 적용 예시: `showcase/demo/campaign_review.*` (6장짜리 캠페인 성과 리뷰).
 
 ## 이 스킬에서 어긴 적 없는 규칙 (요약)
 
@@ -56,7 +68,9 @@ description: 마케팅 제안서·리포트용 차트를 HTML 장표, PPT(네이
 | `showcase/pptx/<테마>[-dark][-soft].pptx` 7장 | ✅ cloud(라이트/다크) 등 일부 LibreOffice 렌더 확인, 나머지는 같은 코드로 생성만 | PowerPoint 렌더는 미확인 | 실제 PowerPoint 렌더는 미확인. 도넛 구멍 크기(`holeSize` 74%)는 LibreOffice가 무시해 PPT에서만 반영될 것으로 예상 |
 | `showcase/xlsx/<테마>.xlsx` 7시트 (라이트만) | ✅ cloud 렌더 확인 | 수식 캐시값을 넣어 미리보기에서도 정상. 실제 Excel 렌더는 미확인 |
 | `references/external-libs.md` 스니펫 | ⚠️ 미실행 | 버전 고정 후 실행 검증 필요 |
-| 스펙 해석기 `code/spec/resolve.py` | ✅ 정상 스펙 9종 빌드, 부정 테스트 3종(주장 불일치·없는 키·퍼널 단조 위반) 통과, 사용자 예시 스펙 2종으로 3타깃 빌드 | `checks`는 6종뿐, 제목 폭 점검은 어림값 |
+| 새 차트 5종 (워터폴·윙·사분면·불렛·범프) | ✅ HTML·PPT(LibreOffice)·XLSX(LibreOffice) 렌더 확인, 데모 덱으로 3타깃 빌드 | PowerPoint·Excel 실제 화면은 미확인. 엑셀 사분면·불렛은 대체 형태 |
+| 공통 기능 (내보내기·패턴·추세선·기준선·라벨 솎기) | ✅ 브라우저에서 CSV/SVG/PNG Blob 생성과 패턴 토글 확인, 추세선·기준선은 3타깃 렌더 확인 | 패턴·내보내기·라벨 솎기는 HTML 전용 |
+| 스펙 해석기 `code/spec/resolve.py` | ✅ 정상 스펙 14종 빌드, 부정 테스트 3종(주장 불일치·없는 키·퍼널 단조 위반) 통과, 사용자 예시 스펙 2종으로 3타깃 빌드 | `checks`는 6종뿐, 제목 폭 점검은 어림값 |
 | `Viz.register` / `Viz.render` | ✅ 등록·렌더·미등록 type 오류를 브라우저에서 확인 (`html/spec_test.js`) | |
 | `references/inspiration-log.md` (Pinterest 25핀, BIX5) | ✅ 관찰·원리화 | Pinterest는 54핀 중 25핀만 확인, Dribbble은 봇 확인으로 미분석 |
 
