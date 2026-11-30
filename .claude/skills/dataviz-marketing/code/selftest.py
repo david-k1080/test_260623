@@ -1,0 +1,93 @@
+"""스킬 자체 점검 — 수정·업데이트 후 이것 하나만 돌리면 깨진 곳을 알려 준다.
+
+  python3 code/selftest.py            # 전체 (약 1~2분)
+  python3 code/selftest.py --quick    # 브라우저 테스트 생략 (약 20초)
+
+점검 항목
+  1. 스펙 해석: 기본 스펙·예시 스펙이 --strict(경고도 실패)로 통과하는가
+  2. 부정 테스트: 틀린 스펙(주장 불일치·없는 키·퍼널 단조 위반·워터폴 합계 불일치·범프 순위 오류)이 빌드를 멈추는가
+  3. 결측(null) 스펙이 해석되고 세 타깃으로 빌드되는가
+  4. 세 타깃 빌드: HTML·PPTX·XLSX가 생성되고 다시 열리는가 (슬라이드·시트 수)
+  5. 테마: 모든 테마가 라이트·다크에서 데이터색 4슬롯 이상 검증을 통과하는가
+  6. 브라우저(선택): 슬라이드 생성, Viz.register, 내보내기(CSV/SVG/PNG), 접근성 패턴, 범례 강조·드래그 확대·동기화·다운샘플링·결측, 페이지 오류 없음
+"""
+import json, pathlib, shutil, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent
+PY = sys.executable
+QUICK = "--quick" in sys.argv
+results = []
+
+
+def run(*args, ok_codes=(0,)):
+    r = subprocess.run([PY, *map(str, args)], capture_output=True, text=True)
+    return r.returncode in ok_codes, (r.stdout + r.stderr).strip()
+
+
+def check(name, ok, detail=""):
+    results.append((name, ok, detail)); print(("  ✅ " if ok else "  ❌ ") + name + (f"  — {detail}" if detail and not ok else ""))
+
+
+def load(p): return json.loads(pathlib.Path(p).read_text(encoding="utf8"))
+
+
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="dvm_selftest_"))
+try:
+    print("1. 스펙 해석 (--strict)")
+    for name in ("charts.json", "example_campaign_review.json", "example_minimal.json"):
+        ok, out = run(ROOT / "spec" / "resolve.py", ROOT / "spec" / name, tmp / f"{name}.resolved.json", "--strict"); check(f"{name} 해석", ok, out[-160:])
+
+    print("2. 부정 테스트 (실패해야 통과)")
+    base = load(ROOT / "spec" / "charts.json")
+    def mutate(fn, label):
+        c = json.loads(json.dumps(base)); fn({x["id"]: x for x in c["charts"]}); p = tmp / "bad.json"; p.write_text(json.dumps(c, ensure_ascii=False), encoding="utf8")
+        ok, out = run(ROOT / "spec" / "resolve.py", p, tmp / "bad.out.json", ok_codes=(2,)); check(f"{label} → 빌드 중단", ok, out[-120:])
+    mutate(lambda m: m["xt"]["checks"][0].update(col="검색"), "주장이 데이터와 어긋남")
+    mutate(lambda m: m["donut"].update(title="예산의 {{top3_share:pct0}}가 쏠림"), "없는 자리표시자 키")
+    mutate(lambda m: m["funnel"]["data"]["stages"][2].__setitem__(1, 9999999), "퍼널 값이 앞 단계보다 큼")
+    mutate(lambda m: m["wf"]["data"]["steps"][-1].__setitem__(1, 999), "워터폴 합계 불일치")
+    mutate(lambda m: m["bump"]["data"]["series"][0]["ranks"].__setitem__(0, 5), "범프 순위가 순열이 아님")
+
+    print("3. 결측(null) 스펙")
+    ex = load(ROOT / "spec" / "example_campaign_review.json"); w = [x for x in ex["charts"] if x["id"] == "weekly"][0]
+    w["data"]["series"][0]["values"][4] = None; w["checks"] = []; w["title"] = "결측이 있어도 {{growth_total:spct0}} 성장"
+    (tmp / "null.json").write_text(json.dumps({"version": 1, "meta": ex["meta"], "charts": [w]}, ensure_ascii=False), encoding="utf8")
+    ok, out = run(ROOT / "spec" / "resolve.py", tmp / "null.json", tmp / "null.resolved.json", "--strict"); check("결측 스펙 해석", ok, out[-160:])
+
+    print("4. 세 타깃 빌드")
+    spec = tmp / "demo.resolved.json"; run(ROOT / "spec" / "resolve.py", ROOT / "spec" / "example_campaign_review.json", spec)
+    for label, sp in (("예시 덱", spec), ("결측 덱", tmp / "null.resolved.json")):
+        ok, out = run(ROOT / "html" / "build_html.py", "--spec", sp, "--out", tmp / f"{label}.html"); check(f"{label} HTML", ok, out[-160:])
+        ok, out = run(ROOT / "pptx" / "build_pptx.py", "cloud", "--spec", sp, "--out", tmp / f"{label}.pptx"); check(f"{label} PPTX", ok, out[-160:])
+        ok, out = run(ROOT / "xlsx" / "build_xlsx.py", "cloud", "--spec", sp, "--out", tmp / f"{label}.xlsx"); check(f"{label} XLSX", ok, out[-160:])
+    try:
+        from pptx import Presentation; import openpyxl
+        n_sl = len(Presentation(str(tmp / "예시 덱.pptx")).slides); n_sh = len(openpyxl.load_workbook(tmp / "예시 덱.xlsx").sheetnames)
+        check("PPTX 재열기·슬라이드 수", n_sl == 6, f"{n_sl}장"); check("XLSX 재열기·시트 수", n_sh == 6, f"{n_sh}개")
+    except Exception as e: check("PPTX/XLSX 재열기", False, str(e))
+    ok, out = run(ROOT / "pptx" / "build_pptx.py", "viva", "dark", "soft", "--spec", spec, "--out", tmp / "ds.pptx"); check("PPTX 다크+소프트 변형", ok, out[-120:])
+
+    print("5. 테마 검증")
+    sys.path.insert(0, str(ROOT / "design")); import oklch
+    if oklch.find_validator():
+        ok, out = run(ROOT / "design" / "make_themes.py"); check("make_themes 실행(검증기 사용)", ok, out[-160:])
+    else: print("  ⚠️  팔레트 검증기를 찾지 못해 테마 재생성은 건너뜀 (저장된 themes.json만 점검)")
+    for t in load(ROOT / "data" / "themes.json"):
+        check(f"테마 {t['id']} 라이트 ≥4슬롯", t["validated_slots"] >= 4, str(t["validated_slots"])); check(f"테마 {t['id']} 다크 ≥4슬롯", t["dark"]["validated_slots"] >= 4, str(t["dark"]["validated_slots"]))
+
+    if QUICK or not shutil.which("node"):
+        print("6. 브라우저 테스트 생략" + (" (--quick)" if QUICK else " (node 없음)"))
+    else:
+        print("6. 브라우저 테스트")
+        r = subprocess.run(["node", str(ROOT / "html" / "spec_test.js"), str(tmp / "예시 덱.html")], capture_output=True, text=True, cwd=ROOT / "html"); out = r.stdout + r.stderr
+        check("슬라이드 생성·Viz.register·미등록 type 오류", r.returncode == 0 and "slides: 6" in out and "KPI:42" in out and "pageerrors: []" in out, out[-200:])
+        r = subprocess.run(["node", str(ROOT / "html" / "feature_test.js"), str(tmp / "예시 덱.html"), str(tmp / "feat")], capture_output=True, text=True, cwd=ROOT / "html"); out = r.stdout + r.stderr
+        check("내보내기(CSV/SVG/PNG)·패턴·페이지 오류 없음", r.returncode == 0 and '"png":{"size"' in out and "pageerrors: []" in out, out[-200:])
+        r = subprocess.run(["node", str(ROOT / "html" / "interaction_test.js"), str(tmp / "예시 덱.html")], capture_output=True, text=True, cwd=ROOT / "html"); out = r.stdout + r.stderr
+        check("범례 강조·드래그 확대·십자선 동기화·다운샘플링·결측 끊김", r.returncode == 0 and "INTERACTION OK" in out, out[-240:])
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+bad = [r for r in results if not r[1]]
+print(f"\n{'✅ 모두 통과' if not bad else '❌ 실패 ' + str(len(bad)) + '건'}  ({len(results) - len(bad)}/{len(results)})")
+sys.exit(1 if bad else 0)
