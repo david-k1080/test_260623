@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """metrics.json → 자체 완결형 HTML 리포트(외부 라이브러리·네트워크 없음, 라이트/다크 지원).
 
-사용법: python3 -I build_report.py <metrics.json> <출력.html>
+사용법: python3 -I build_report.py <metrics.json> <출력>
+  출력이 *.html 이면 파일 하나짜리(CSS·JS 인라인), 그 외(폴더)면 배포용 사이트를 만든다:
+    index.html, assets/report.css, assets/report.js, favicon.svg, robots.txt (+ ../deploy 템플릿 복사)
 """
+import hashlib
 import html
 import json
 import math
+import shutil
 import sys
+import urllib.parse
 from pathlib import Path
 
 M = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -244,8 +249,22 @@ tt.style.left=Math.min(e.clientX+14,innerWidth-r.width-8)+'px';tt.style.top=Math
 document.addEventListener('pointerleave',()=>tt.style.display='none');
 """
 
+SITE = OUT.suffix.lower() != ".html"
+FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1757ac"/>'
+           '<rect x="6" y="17" width="4.5" height="9" rx="1.5" fill="#fff"/><rect x="13.75" y="11" width="4.5" height="15" rx="1.5" fill="#fff"/>'
+           '<rect x="21.5" y="6" width="4.5" height="20" rx="1.5" fill="#fff"/></svg>')
+META = ('<meta name="robots" content="noindex,nofollow,noarchive"><meta name="color-scheme" content="light dark">'
+        '<meta name="description" content="개인 영수증 데이터 분석 리포트(비공개)">')
+if SITE:
+    vc, vj = (hashlib.sha1(x.encode()).hexdigest()[:8] for x in (CSS, JS))
+    ASSET_HEAD = f'<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/report.css?v={vc}">'
+    ASSET_TAIL = f'<script src="assets/report.js?v={vj}" defer></script>'
+else:
+    ASSET_HEAD = f'<link rel="icon" href="data:image/svg+xml,{urllib.parse.quote(FAVICON)}"><style>{CSS}</style>'
+    ASSET_TAIL = f'<script>{JS}</script>'
+
 doc = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>이마트 6년 영수증 분석</title><style>{CSS}</style></head><body><div class="wrap">
+<title>이마트 6년 영수증 분석</title>{META}{ASSET_HEAD}</head><body><div class="wrap">
 <span class="tag">개인 구매 데이터 · 비공개 분석</span>
 <h1>이마트 6년 영수증 분석</h1>
 <p class="sub">검증을 통과한 영수증 {M['n_receipts']}장 · {M['period'][0]} ~ {M['period'][1]} · 한 사람의 사례이므로 "가설을 세우는 용도"로 읽어주세요.</p>
@@ -356,8 +375,21 @@ doc = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name=
 <li>키워드 기반 상품 분류는 미분류가 {pct(M['cat_unclassified_share'], 0)}여서 이 리포트에서 뺐어요. <b>신선/가공 구분(면세 표시)</b>만 사용했어요.</li>
 <li>셀프/유인 구분은 POS 기계번호 대역으로 추정했어요.</li>
 <li>다음 단계 제안: ① 검증 실패 20장 보정 ② 바코드 기반 상품 사전과 카테고리 분류 ③ 월별 방문 공백 원인 확인 ④ 같은 분석을 다른 고객 샘플에 적용.</li></ul></div>
-</div><div id="tt"></div><script>{JS}</script></body></html>"""
+</div><div id="tt"></div>{ASSET_TAIL}</body></html>"""
 
-OUT.parent.mkdir(parents=True, exist_ok=True)
-OUT.write_text(doc, encoding="utf-8")
-print("saved", OUT, f"{len(doc) / 1024:.0f}KB")
+if SITE:
+    (OUT / "assets").mkdir(parents=True, exist_ok=True)
+    (OUT / "index.html").write_text(doc, encoding="utf-8")
+    (OUT / "assets" / "report.css").write_text(CSS, encoding="utf-8")
+    (OUT / "assets" / "report.js").write_text(JS, encoding="utf-8")
+    (OUT / "favicon.svg").write_text(FAVICON, encoding="utf-8")
+    (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+    tmpl = Path(__file__).resolve().parent.parent / "deploy"          # 배포 템플릿(데이터 없음)
+    for name in ("nginx.conf", "Dockerfile", "docker-compose.yml", "README.md", ".gitignore"):
+        if (tmpl / name).exists():
+            shutil.copy(tmpl / name, OUT / name)
+    print("saved site", OUT, sorted(p.name for p in OUT.iterdir()))
+else:
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(doc, encoding="utf-8")
+    print("saved", OUT, f"{len(doc) / 1024:.0f}KB")

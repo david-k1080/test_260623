@@ -1,0 +1,7 @@
+# 개인 구매 데이터와 비밀번호 파일은 저장소에 올리지 않습니다
+.htpasswd
+index.html
+assets/
+favicon.svg
+robots.txt
+*.zip

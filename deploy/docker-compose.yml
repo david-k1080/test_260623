@@ -1,0 +1,16 @@
+services:
+  report:
+    build: .
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 로만 열어둡니다. 외부 공개는 HTTPS 리버스 프록시(Caddy, nginx, Traefik 등)를 통해서 하세요.
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./.htpasswd:/etc/nginx/.htpasswd:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
