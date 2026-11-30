@@ -75,10 +75,18 @@ canvas{width:100%;max-width:420px;display:block;margin:10px auto;border-radius:1
 .avoid{border-left:4px solid var(--warn)}
 .fav.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 footer{margin-top:28px;font-size:12px;color:var(--mute)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.sw i{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);display:inline-block;vertical-align:-3px;margin-right:6px}
+.tag.sw{display:inline-flex;align-items:center;font-size:13px;padding:5px 10px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:14px;width:min(94vw,480px)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
 [hidden]{display:none!important}
 @media (max-width:420px){ .result{grid-template-columns:84px 1fr} .grid3{gap:8px} }
 button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#c4573a">
 </head>
 <body>
 <div class="wrap">
@@ -119,6 +127,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <h3>모질</h3><div class="chips" id="texChips"></div>
     <h3>모량</h3><div class="chips" id="thickChips"></div>
     <h3>어떤 계열의 스타일을 볼까요?</h3><div class="chips" id="genderChips"></div>
+    <h3>피부톤 (헤어컬러 추천용, 선택)</h3><div class="chips" id="toneChips"></div>
   </section>
 
   <!-- STEP 2: 취향 -->
@@ -139,7 +148,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     </div>
     <div id="results"></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="moreBtn">더 보기</button></div>
-    <div class="card avoid" id="avoid" style="margin-top:18px"></div>
+    <div class="card" id="colors" style="margin-top:18px"></div>
+    <div class="card avoid" id="avoid" style="margin-top:14px"></div>
     <div class="card" style="margin-top:14px">
       <b>미용실에 보여줄 상담 카드</b>
       <p class="hint" style="margin:4px 0 10px">♡로 저장한 스타일이 있으면 그걸로, 없으면 상위 3개로 만들어요.</p>
@@ -155,6 +165,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   <button class="btn primary" id="next" disabled>다음</button>
 </div></div>
 
+<dialog id="tryon" aria-label="내 사진에 입혀보기">
+  <b id="tryName"></b>
+  <canvas id="tcv"></canvas>
+  <div class="chips" id="tryColors"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn small" id="tryPrev">이전 스타일</button>
+    <button class="btn small" id="tryNext">다음 스타일</button>
+    <button class="btn small" id="tryClose">닫기</button>
+  </div>
+  <p class="hint" style="margin:10px 0 0">내가 찍은 8개 점을 기준으로 맞춘 대략적인 미리보기예요. 실제 결과와 다를 수 있어요.</p>
+</dialog>
 <script>
 /* ---------- 기본 데이터 ---------- */
 const FACE = {
@@ -186,7 +207,45 @@ const CARE = ['', '간편', '보통', '손이 가요'];
 const LEN  = {short:'짧은 머리', medium:'중간 길이', long:'긴 머리'};
 const T=['thin','normal','thick'], A=['straight','wavy','curly'];
 
+const COLORS = [
+ {name:'내추럴 블랙',hex:'#1f1a17',tone:'any'},{name:'다크 브라운',hex:'#3b2a22',tone:'any'},
+ {name:'초코 브라운',hex:'#5a3825',tone:'warm'},{name:'골드 브라운',hex:'#7a5530',tone:'warm'},{name:'카퍼 브라운',hex:'#8a4b2a',tone:'warm'},
+ {name:'애쉬 브라운',hex:'#4a4440',tone:'cool'},{name:'애쉬 그레이',hex:'#6b6e72',tone:'cool'},{name:'블루 블랙',hex:'#1b2230',tone:'cool'},{name:'와인 레드',hex:'#5a1f33',tone:'cool'}
+];
+const TONE_NOTE={warm:'노란기가 도는 따뜻한 브라운 계열이 피부를 맑게 보이게 해요.',cool:'붉은기를 눌러주는 애쉬·블루블랙 계열이 잘 어울려요.',unknown:'피부톤을 고르면 더 정확히 골라드려요. 우선 전체 컬러를 보여드려요.'};
 const STYLES = [
+ {id:'f10',name:'히피펌 롱',g:'f',len:'long',bangs:'side',faces:{b:['oval','oblong','heart'],o:['diamond','square']},bad:['round'],tex:{b:['wavy','curly'],o:['straight']},thick:['thin','normal'],care:3,vibes:['cute','trendy'],
+  effect:'풍성한 잔웨이브가 시선을 옆으로 분산해 긴 얼굴을 안정적으로 보이게 해요',
+  order:'가슴 길이에 잔웨이브 히피펌을 넣어주세요. 정수리 볼륨은 줄이고 중간~끝에 컬을 몰아주세요.',
+  tip:'컬 에센스를 바르고 손으로 쥐어 말리면 컬이 살아요.',caution:'펌 횟수가 많았다면 손상 상태를 먼저 확인받으세요.'},
+ {id:'f11',name:'미디엄 보브',g:'f',len:'medium',bangs:'none',faces:{b:['oval','heart','square'],o:['diamond','oblong','round']},bad:[],tex:{b:['straight'],o:['wavy']},thick:T,care:1,vibes:['clean','mature'],
+  effect:'쇄골 위에서 정리되는 깔끔한 라인이 단정하고 세련된 인상을 줘요',
+  order:'쇄골에 닿을 듯 말 듯한 길이의 미디엄 보브로, 끝에 가벼운 레이어만 넣어주세요.',
+  tip:'가르마를 옆으로 타면 더 부드러워 보여요.',caution:'둥근형은 끝을 안말이로 하면 볼이 더 도드라질 수 있어요.'},
+ {id:'f12',name:'풀뱅 단발',g:'f',len:'short',bangs:'full',faces:{b:['oval','diamond','oblong'],o:['heart','square']},bad:['round'],tex:{b:['straight'],o:['wavy']},thick:['normal','thick'],care:2,vibes:['cute','trendy'],
+  effect:'가로 앞머리가 이마를 가려 이목구비가 모이고 어려 보여요',
+  order:'눈썹 위 풀뱅에 턱선 단발로, 뱅과 옆머리가 자연스럽게 이어지게 해주세요.',
+  tip:'앞머리는 아침마다 롤 브러시로 모양을 잡아주세요.',caution:'이마가 좁다면 뱅 두께를 얇게 해달라고 하세요.'},
+ {id:'f13',name:'커튼뱅 롱',g:'f',len:'long',bangs:'side',faces:{b:['round','square','heart','diamond'],o:['oval','oblong']},bad:[],tex:{b:['straight','wavy'],o:['curly']},thick:T,care:2,vibes:['cute','natural','mature'],
+  effect:'양옆으로 갈라지는 앞머리가 광대·턱선을 자연스럽게 가려줘요',
+  order:'가운데서 양옆으로 갈라지는 커튼뱅에 긴 레이어드로, 앞머리 끝은 광대 위치에 오게 해주세요.',
+  tip:'앞머리를 양옆으로 말려 드라이하면 갈라짐이 자연스러워요.',caution:'이마가 둥글고 좁으면 갈라짐이 크게 보일 수 있어요.'},
+ {id:'m8',name:'아이비리그 컷',g:'m',len:'short',bangs:'side',faces:{b:['oval','square','oblong'],o:['heart','diamond','round']},bad:[],tex:{b:['straight'],o:['wavy']},thick:['normal','thick'],care:1,vibes:['clean','mature'],
+  effect:'옆과 뒤는 짧고 윗머리는 길이를 남겨 깔끔하고 단정한 인상을 줘요',
+  order:'옆과 뒤는 짧게, 윗머리는 5~6cm 남겨서 옆으로 넘길 수 있게 아이비리그 컷으로 해주세요.',
+  tip:'드라이 후 가벼운 왁스로 옆 가르마를 고정하세요.',caution:'머리가 뻗치는 모류라면 길이를 조금 더 남기세요.'},
+ {id:'m9',name:'리젠트 컷',g:'m',len:'short',bangs:'none',faces:{b:['oval','square','diamond'],o:['round','heart','oblong']},bad:[],tex:{b:['straight','wavy'],o:['curly']},thick:['normal','thick'],care:2,vibes:['mature','chic','clean'],
+  effect:'앞머리를 위로 띄워 올려 이마와 이목구비를 시원하게 드러내요',
+  order:'윗머리는 8cm 정도 남겨 앞머리를 위로 올릴 수 있게, 옆은 짧게 페이드로 해주세요.',
+  tip:'드라이로 앞머리를 세운 뒤 하드 왁스로 고정하세요.',caution:'이마가 넓다면 앞머리를 내려 입체감을 조절하세요.'},
+ {id:'m10',name:'스왈로(소프트 웨이브) 컷',g:'m',len:'medium',bangs:'side',faces:{b:['oblong','diamond','oval','heart'],o:['square']},bad:['round'],tex:{b:['wavy','curly'],o:['straight']},thick:['thin','normal'],care:2,vibes:['cute','trendy','natural'],
+  effect:'이마를 따라 흐르는 부드러운 웨이브가 인상을 순하게 만들어요',
+  order:'앞머리는 눈썹 아래로 내려오게, 전체에 소프트 웨이브 펌을 넣고 옆은 귀를 살짝 덮게 해주세요.',
+  tip:'샴푸 후 에센스를 바르고 자연건조하면 웨이브가 유지돼요.',caution:'모량이 많으면 옆이 퍼지므로 속숱 정리를 하세요.'},
+ {id:'u4',name:'숏 레이어드 컷',g:'u',len:'short',bangs:'side',faces:{b:['oval','heart','diamond','square'],o:['oblong']},bad:[],tex:{b:['straight','wavy'],o:['curly']},thick:T,care:2,vibes:['trendy','natural','clean'],
+  effect:'가볍게 층을 낸 숏 레이어드가 목선을 시원하게 드러내고 활동적인 인상을 줘요',
+  order:'귀를 덮는 길이의 숏 레이어드로, 윗머리에 층을 내 볼륨을 주고 옆머리는 얼굴선을 따라 가볍게 쳐주세요.',
+  tip:'드라이로 윗머리 뿌리를 세워주면 볼륨이 살아요.',caution:'모량이 적다면 층을 너무 많이 내지 말고 끝선 무게를 남기세요.'},
  {id:'f1',name:'레이어드 미디엄 컷',g:'f',len:'medium',bangs:'side',faces:{b:['round','square','oval'],o:['heart','diamond']},bad:[],tex:{b:['straight','wavy'],o:['curly']},thick:T,care:1,vibes:['natural','chic'],
   effect:'얼굴 옆선을 따라 층을 내서 볼과 턱선을 자연스럽게 감싸 줘요',
   order:'어깨에 닿는 길이로, 얼굴선을 따라 레이어를 넣어주세요. 옆머리는 광대 아래에서 시작하게 해주세요.',
@@ -263,7 +322,7 @@ const STYLES = [
 
 /* ---------- 상태 ---------- */
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const DEFAULT={face:null,tex:null,thick:null,gender:null,len:'any',bangs:'any',care:2,vibes:[]};
+const DEFAULT={face:null,tex:null,thick:null,gender:null,tone:'unknown',len:'any',bangs:'any',care:2,vibes:[]};
 let S=Object.assign({},DEFAULT,store.get('hair.profile',{}));
 let FAV=store.get('hair.fav',[]);
 let step=0, shown=3, lastRanked=[];
@@ -271,7 +330,7 @@ const $=s=>document.querySelector(s);
 const save=()=>store.set('hair.profile',S);
 
 /* ---------- 스타일 일러스트 ---------- */
-function hairSvg(st){
+function hairParts(st){
   const back = st.len==='long' ? '<path d="M19 58C14 14 86 14 81 58L87 118H13Z"/>'
             : st.len==='medium'? '<path d="M21 58C17 16 83 16 79 58L83 92C70 98 30 98 17 92Z"/>' : '';
   const top = {
@@ -280,6 +339,10 @@ function hairSvg(st){
     full:'<path d="M24 56C21 18 79 18 76 56C72 52 70 46 68 44C56 49 44 49 32 44C30 46 28 52 24 56Z"/>',
     see: '<path d="M25 56C22 19 78 19 75 56C70 44 62 36 50 35C38 36 30 44 25 56Z"/><path opacity=".5" d="M30 38C42 46 58 46 70 38L68 49C58 53 42 53 32 49Z"/>'
   }[st.bangs];
+  return {back,top};
+}
+function hairSvg(st){
+  const {back,top}=hairParts(st);
   return `<svg viewBox="0 0 100 120" role="img" aria-label="${st.name} 일러스트" xmlns="http://www.w3.org/2000/svg">
     <g fill="var(--hair)">${back}</g>
     <rect x="43" y="84" width="14" height="16" fill="var(--skin)"/>
@@ -312,6 +375,7 @@ function buildInputs(){
   chips('#texChips',Object.entries(TEX),'tex');
   chips('#thickChips',Object.entries(THICK),'thick');
   chips('#genderChips',[['f','여성스러운 스타일'],['m','남성스러운 스타일'],['any','상관없어요']],'gender');
+  chips('#toneChips',[['warm','웜톤 (노르스름·황금빛)'],['cool','쿨톤 (분홍빛·푸른빛)'],['unknown','모르겠어요']],'tone');
   chips('#lenChips',[['short','짧게'],['medium','중간'],['long','길게'],['any','상관없어요']],'len');
   chips('#bangsChips',[['yes','앞머리 좋아요'],['no','앞머리는 싫어요'],['any','상관없어요']],'bangs');
   chips('#careChips',[[1,'최대한 간편하게'],[2,'적당히'],[3,'공들일 수 있어요']],'care');
@@ -412,8 +476,12 @@ function renderResults(){
   $('#results').innerHTML=lastRanked.slice(0,shown).map((r,i)=>card(r,i)).join('');
   $('#moreBtn').hidden=shown>=lastRanked.length;
   $('#avoid').innerHTML=`<b>${FACE[S.face].name}이 피하면 좋은 스타일</b><p style="margin:6px 0 0;font-size:14px">${FACE[S.face].avoid}</p>`;
+  $('#colors').innerHTML=`<b>어울리는 헤어컬러</b><p class="hint" style="margin:4px 0 10px">${TONE_NOTE[S.tone]||TONE_NOTE.unknown}</p><div class="chips">`+
+    colorList().map(c=>`<span class="tag sw"><i style="background:${c.hex}"></i>${c.name}</span>`).join('')+`</div>`;
   renderCard();
 }
+const colorList=()=>COLORS.filter(c=>S.tone==='unknown'||c.tone==='any'||c.tone===S.tone);
+const photoReady=()=>!!img&&pts.length===8;
 function card(r,i){
   const st=r.st, fav=FAV.includes(st.id);
   return `<article class="card result" aria-label="${st.name}">
@@ -428,6 +496,8 @@ function card(r,i){
    <div class="acts">
      <button class="btn small fav ${fav?'on':''}" data-fav="${st.id}" aria-pressed="${fav}">${fav?'♥ 저장됨':'♡ 저장'}</button>
      <button class="btn small" data-copy="${st.id}">주문 문구 복사</button>
+     ${photoReady()?`<button class="btn small" data-try="${st.id}">내 사진에 입혀보기</button>`:''}
+     <a class="btn small" target="_blank" rel="noopener noreferrer" href="https://map.naver.com/p/search/${encodeURIComponent(st.name+' 미용실')}">근처 미용실 찾기</a>
    </div></article>`;
 }
 function renderCard(){
@@ -441,7 +511,8 @@ async function copyText(t,btn){
   const o=btn.textContent; btn.textContent='복사됐어요 ✓'; setTimeout(()=>btn.textContent=o,1400);
 }
 $('#results').onclick=e=>{
-  const f=e.target.closest('[data-fav]'), c=e.target.closest('[data-copy]');
+  const f=e.target.closest('[data-fav]'), c=e.target.closest('[data-copy]'), t=e.target.closest('[data-try]');
+  if(t) openTry(t.dataset.try);
   if(f){const id=f.dataset.fav,i=FAV.indexOf(id); if(i>=0) FAV.splice(i,1); else FAV.push(id); store.set('hair.fav',FAV); renderResults();}
   if(c){copyText(STYLES.find(s=>s.id===c.dataset.copy).order,c);}
 };
@@ -468,6 +539,39 @@ function go(n){
 $('#next').onclick=()=>{if(valid()) go(step+1);};
 $('#prev').onclick=()=>go(step-1);
 
+/* ---------- 내 사진에 입혀보기 ---------- */
+let tryIdx=0, tryColor='#3b2a22';
+const tcv=$('#tcv');
+function svgImg(inner,color){
+  return new Promise(res=>{
+    const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="500" height="600"><g fill="${color}">${inner}</g></svg>`;
+    const im=new Image(); im.onload=()=>res(im); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+  });
+}
+async function drawTry(){
+  const st=lastRanked[tryIdx].st; $('#tryName').textContent=`${st.name} (${tryIdx+1}/${lastRanked.length})`;
+  tcv.width=cv.width; tcv.height=cv.height; const g=tcv.getContext('2d');
+  const C=d(pts[2],pts[3]), L=d(pts[6],pts[7]);
+  const cx=(pts[2].x+pts[3].x)/2, cy=(pts[6].y+pts[7].y)/2, sx=C/48, sy=L/58;
+  const {back,top}=hairParts(st);
+  const [bi,ti]=await Promise.all([svgImg(back,tryColor),svgImg(top,tryColor)]);
+  g.drawImage(img,0,0,tcv.width,tcv.height);
+  const place=im=>{g.save();g.translate(cx,cy);g.scale(sx,sy);g.translate(-50,-58);g.drawImage(im,0,0,100,120);g.restore();};
+  if(back){place(bi);g.save();g.beginPath();g.ellipse(cx,cy,C/2,L/2,0,0,7);g.clip();g.drawImage(img,0,0,tcv.width,tcv.height);g.restore();}
+  g.globalAlpha=.92; place(ti); g.globalAlpha=1;
+}
+function openTry(id){
+  tryIdx=Math.max(0,lastRanked.findIndex(r=>r.st.id===id));
+  tryColor=colorList()[1]?.hex||tryColor;
+  $('#tryColors').innerHTML=COLORS.map(c=>`<button type="button" class="chip" data-hex="${c.hex}"><span class="sw"><i style="background:${c.hex}"></i></span>${c.name}</button>`).join('');
+  $('#tryon').showModal(); drawTry();
+}
+$('#tryColors').onclick=e=>{const b=e.target.closest('[data-hex]'); if(b){tryColor=b.dataset.hex;drawTry();}};
+$('#tryPrev').onclick=()=>{tryIdx=(tryIdx-1+lastRanked.length)%lastRanked.length;drawTry();};
+$('#tryNext').onclick=()=>{tryIdx=(tryIdx+1)%lastRanked.length;drawTry();};
+$('#tryClose').onclick=()=>$('#tryon').close();
+
+try{ if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js'); }catch{}
 buildInputs(); go(0);
 </script>
 <noscript>이 앱은 JavaScript가 필요해요.</noscript>
