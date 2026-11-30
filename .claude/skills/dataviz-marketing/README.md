@@ -1,4 +1,4 @@
-# dataviz-marketing (v1.0)
+# dataviz-marketing
 
 마케팅 제안서·리포트용 차트 스킬. **스펙(JSON) 하나로 HTML 장표 · PPT · 엑셀을 동시에 만든다.**
 스킬 이름: `dataviz-marketing` — 호출 `/dataviz-marketing` 또는 "차트/그래프/장표/ROAS/퍼널/워터폴…" 요청에 자동 적용.
@@ -10,6 +10,20 @@
 **Claude Code 없이**: 아래 명령줄만 쓰면 됩니다.
 
 필요한 것: Python 3.10+ 와 `pip install python-pptx xlsxwriter openpyxl lxml pillow`. 테마를 **다시 만들 때만** dataviz 스킬의 `validate_palette.js`(Node)가 필요하며, 평소 빌드는 저장된 `code/data/themes.json`을 씁니다. 검증기 위치는 `DATAVIZ_VALIDATOR` 환경변수로 지정할 수 있습니다.
+
+## 버전 확인과 업데이트
+
+```bash
+cat VERSION                 # 설치된 버전 (예: 1.0.2)
+./update.sh --check         # 최신 버전과 비교만 (macOS/Linux/Git Bash)
+./update.sh                 # 최신으로 교체 — 기존 폴더는 ~/.claude/skill-backups/ 로 백업
+```
+```powershell
+.\update.ps1 -Check         # Windows PowerShell (실행 정책 오류 시: powershell -ExecutionPolicy Bypass -File .\update.ps1)
+.\update.ps1
+```
+업데이트 후에는 **Claude Code 창을 새로 시작**하세요(스킬은 세션 시작 때 읽힙니다). 내 스펙(JSON)·결과물은 **스킬 폴더 밖**에 두세요 — 폴더가 통째로 교체됩니다.
+저장소를 clone해서 쓰는 경우에는 `git pull origin main`만으로 충분합니다. 다른 위치의 스킬을 갱신하려면 `--target 경로`를 줍니다.
 
 ## 3분 사용법
 
