@@ -178,6 +178,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   <div id="realBox" hidden style="margin-top:12px">
     <label class="hint" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="realOk" style="margin-top:3px">
       <span>실사 합성을 위해 사진이 Google 이미지 생성 서비스로 전송되는 것에 동의해요.</span></label>
+    <div style="margin-top:10px">
+      <b style="font-size:14px">참고 사진 (선택)</b>
+      <p class="hint" style="margin:2px 0 6px">닮고 싶은 머리 사진을 올리면 그 헤어스타일을 내 사진에 적용해요. 얼굴·배경은 가져오지 않아요. 참고 사진도 Google로 전송되니, 개인적으로 쓰는 용도로만 사용해 주세요.</p>
+      <input type="file" accept="image/*" id="refFile" aria-label="참고 헤어스타일 사진 선택">
+      <div id="refRow" class="row" hidden style="justify-content:flex-start;align-items:center;margin-top:6px">
+        <img id="refThumb" alt="선택한 참고 사진" style="width:56px;height:72px;object-fit:cover;border-radius:8px">
+        <button type="button" class="btn small" id="refClear">참고 사진 빼기</button>
+      </div>
+    </div>
     <button class="btn small" id="realBtn" disabled style="margin-top:8px">실사로 만들기 (AI)</button>
     <div id="realMsg" class="hint" role="status" style="margin:8px 0 0"></div>
     <img id="realImg" alt="AI로 합성한 결과" hidden style="width:100%;max-width:420px;display:block;margin:8px auto;border-radius:12px">
@@ -587,20 +596,31 @@ $('#tryClose').onclick=()=>$('#tryon').close();
 let PHOTOS={};
 fetch('photos/index.json').then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}; if(Object.keys(PHOTOS).length){ $('footer').insertAdjacentHTML('afterbegin','예시 사진은 AI로 생성한 이미지예요. 실제 시술 결과와 다를 수 있어요.<br>'); if(step===3) renderResults(); }}).catch(()=>{});
 /* 실사 합성(서버 프록시 경유) */
-let realOn=false;
+let realOn=false, refImg=null;
+function shrink(im){ // 긴 변 1024px JPEG(base64)로 축소
+  const sc=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+  c.width=Math.round(im.naturalWidth*sc); c.height=Math.round(im.naturalHeight*sc); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.9).split(',')[1];
+}
+$('#refFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const url=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{refImg=im; $('#refThumb').src=url; $('#refRow').hidden=false;};
+  im.onerror=()=>{URL.revokeObjectURL(url); $('#realMsg').textContent='참고 사진을 열 수 없어요. 다른 파일을 선택해 주세요.';};
+  im.src=url;
+};
+$('#refClear').onclick=()=>{refImg=null;$('#refFile').value='';$('#refRow').hidden=true;};
 fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{realOn=!!j?.tryon;}).catch(()=>{});
 const realReset=()=>{$('#realImg').hidden=true;$('#realMsg').textContent='';};
 function showReal(){ $('#realBox').hidden=!realOn; realReset(); }
 $('#realOk').onchange=e=>{$('#realBtn').disabled=!e.target.checked;};
 $('#realBtn').onclick=async()=>{
   const st=lastRanked[tryIdx].st, btn=$('#realBtn'), msg=$('#realMsg');
-  const sc=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
-  c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   const colorName=(COLORS.find(x=>x.hex===tryColor)||{}).name||'natural dark brown';
   btn.disabled=true; realReset(); msg.textContent='만드는 중… (10~30초)';
   try{
     const r=await fetch('/api/tryon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      image:c.toDataURL('image/jpeg',.9).split(',')[1],mime:'image/jpeg',style:st.name,order:st.order,color:colorName,
+      image:shrink(img),mime:'image/jpeg',...(refImg?{ref:shrink(refImg),refMime:'image/jpeg'}:{}),style:st.name,order:st.order,color:colorName,
       length:{short:'short',medium:'medium',long:'long'}[st.len],bangs:{none:'no bangs',side:'side-swept bangs',full:'full bangs',see:'see-through bangs'}[st.bangs]})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.image) throw new Error(j.error||'합성에 실패했어요.');
