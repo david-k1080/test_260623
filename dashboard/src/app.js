@@ -66,7 +66,7 @@
     ui: { spendUnit: 'm', spendMetric: 'net', itemQ: '', itemTf: 'all', itemSort: 'spend', itemDir: -1, itemLimit: 40, itemRank: 'spend', discUnit: 'q', heatMetric: 'n', rcQ: '', rcFilter: 'all', rcSort: 'date', rcDir: -1, rcLimit: 60 } };
   try { const s = JSON.parse(localStorage.getItem('shop-dash') || 'null'); if (s) { S.theme = s.theme || 'auto'; S.preset = s.preset || 'all'; S.chan = s.chan || 'all'; S.big = s.big !== false; S.ui = Object.assign(S.ui, s.ui || {}); } } catch (e) { /* 저장소를 못 쓰는 환경 */ }
   const save = () => { try { localStorage.setItem('shop-dash', JSON.stringify({ theme: S.theme, preset: S.preset, chan: S.chan, big: S.big, ui: S.ui })); } catch (e) { /* 무시 */ } };
-  { const h = location.hash.slice(1); if (VIEWS.some(v => v[0] === h)) S.view = h; }
+  try { const h = location.hash.slice(1); if (VIEWS.some(v => v[0] === h)) S.view = h; } catch (e) { /* 무시 */ }
 
   /* ───────── 필터 ───────── */
   function range() {
@@ -404,16 +404,17 @@
     $('#view').innerHTML = VIEWFN[S.view](curF);
     const nf = R.filter(r => r.flag).length;
     $('#foot').textContent = `영수증 ${R.length}장 · ${START} ~ ${END} · 선택한 조건 ${curF.R.length}장${S.big ? ` · 30만원 이상 영수증 ${R.filter(r => r.net >= BIG).length}장 제외 중` : ''} · 합계가 맞는 영수증만 사용(자동 보정 ${nf}장 포함) · 계산대 구분은 POS 번호 대역으로 추정`;
-    $('#sideFoot').innerHTML = `<div class="theme" role="group" aria-label="화면 테마">${[['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(t => `<button data-theme="${t[0]}" aria-pressed="${S.theme === t[0]}">${t[1]}</button>`).join('')}</div><div>데이터 ${D.built} 생성<br>개인 구매 기록 · 비공개</div>`;
+    $('#sideFoot').innerHTML = (HOST ? '' : `<div class="theme" role="group" aria-label="화면 테마">${[['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(t => `<button data-theme="${t[0]}" aria-pressed="${S.theme === t[0]}">${t[1]}</button>`).join('')}</div>`) + `<div>데이터 ${D.built} 생성<br>개인 구매 기록 · 비공개</div>`;
     if (!keepScroll) window.scrollTo({ top: 0 });
   }
-  const applyTheme = () => { if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', S.theme); };
+  const HOST = !!window.HOST_THEME;   // 아티팩트처럼 호스트가 테마를 정하는 환경
+  const applyTheme = () => { if (HOST) return; if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', S.theme); };
 
   /* ───────── 이벤트 ───────── */
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-nav],[data-toggle],[data-preset],[data-seg],[data-open-product],[data-open-receipt],[data-sort],[data-more],[data-theme],[data-close],[data-back],#scrim');
     if (!t) return;
-    if (t.dataset.nav) { S.view = t.dataset.nav; location.hash = S.view; render(); }
+    if (t.dataset.nav) { S.view = t.dataset.nav; try { location.hash = S.view; } catch (e) { /* 일부 환경에서는 주소 변경이 막혀 있음 */ } render(); }
     else if (t.dataset.toggle === 'big') { S.big = !S.big; save(); render(true); }
     else if (t.dataset.toggle === 'custom') { S.custom = !(S.custom || S.preset === 'custom'); if (!S.custom && S.preset === 'custom') { S.preset = 'all'; S.from = S.to = ''; } render(true); }
     else if (t.dataset.preset) { S.preset = t.dataset.preset; S.from = S.to = ''; S.custom = false; save(); render(true); }
@@ -446,7 +447,7 @@
     tt.style.left = Math.min(e.clientX + 14, innerWidth - r.width - 8) + 'px'; tt.style.top = Math.max(8, e.clientY - r.height - 12) + 'px';
   });
   document.addEventListener('pointerleave', () => tt.style.display = 'none');
-  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.some(v => v[0] === h) && h !== S.view) { S.view = h; render(); } });
+  window.addEventListener('hashchange', () => { let h = ''; try { h = location.hash.slice(1); } catch (e) { return; } if (VIEWS.some(v => v[0] === h) && h !== S.view) { S.view = h; render(); } });
 
   applyTheme(); render();
 })();

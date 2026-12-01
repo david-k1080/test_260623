@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """파싱된 영수증(receipts.csv, items.csv) → 탐색형 대시보드 사이트.
 
-사용법: python3 -I build_dashboard.py <receipts.csv 가 있는 폴더> <출력 폴더>
+사용법: python3 -I build_dashboard.py <receipts.csv 가 있는 폴더> <출력 폴더 또는 *.html>
+        출력이 *.html 이면 아티팩트용 단일 파일(<html>/<head>/<body> 태그 없이 CSS·JS·데이터를 인라인)을 만든다.
 출력:   index.html, assets/app.css, assets/charts.js, assets/app.js, assets/data.js,
         favicon.svg, robots.txt (+ ../deploy 의 nginx.conf, Dockerfile, docker-compose.yml, README.md)
 검증을 통과한(valid=OK) 영수증만 사용한다. 카드번호·차량번호·담당자 정보는 원래 CSV 에도 없다.
@@ -125,6 +126,18 @@ for r in R:
 data = {"built": date.today().isoformat(), "types": TYPES, "labels": labels, "products": products,
         "rids": [r["receipt_id"] for r in R], "receipts": receipts, "items": items}
 payload = "window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+if OUT.suffix.lower() == ".html":
+    css = (HERE / "src" / "app.css").read_text(encoding="utf-8")
+    body = re.search(r"<body>(.*?)<script src=", (HERE / "src" / "index.html").read_text(encoding="utf-8"), re.S).group(1)
+    js = lambda t: t.replace("</script", "<\\/script")
+    page = ("<title>장보기 대시보드</title>\n<meta name=\"claude:viewport-fit-sides\" content=\"cover\">\n<style>\n" + css + "\n</style>\n" + body.strip() + "\n"
+            "<script>window.HOST_THEME=true;</script>\n<script>" + js(payload) + "</script>\n<script>" + js((HERE / "src" / "charts.js").read_text(encoding="utf-8")) + "</script>\n"
+            "<script>" + js((HERE / "src" / "app.js").read_text(encoding="utf-8")) + "</script>\n")
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(page, encoding="utf-8")
+    print(f"saved {OUT} | 단일 파일 {len(page) / 1024:.0f}KB | 영수증 {len(receipts)}")
+    sys.exit(0)
 
 (OUT / "assets").mkdir(parents=True, exist_ok=True)
 (OUT / "assets" / "data.js").write_text(payload, encoding="utf-8")
