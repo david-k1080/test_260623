@@ -2,148 +2,132 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>미용실 번역기</title>
 <meta name="description" content="내가 원하는 머리를 미용사의 말로, 미용사의 말을 내 말로 정확하게 옮겨 드려요.">
+<meta name="theme-color" content="#0e4a47">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
+/* 색은 '누가 말하는가'를 뜻해요: 살구 = 손님의 목소리, 가위 스틸 청록 = 미용사의 목소리 */
 :root{
-  --bg:#f5f6f3; --card:#ffffff; --ink:#1d2321; --mute:#65726d; --line:#dfe5e1;
-  --accent:#0f766e; --accent-ink:#ffffff; --soft:#e4f1ee; --warn:#9a5b12; --warn-bg:#fbf1e0; --bad:#b4372b;
+  --paper:#eef0ee; --card:#ffffff; --ink:#15201f; --mute:#566562; --line:#d6dcda;
+  --guest:#fde6d0; --guest-ink:#4a2a10; --guest-line:#f0c9a3; --guest-deep:#8a4f1c;
+  --pro:#0e4a47; --pro-ink:#ffffff; --pro-soft:#dcebe8;
+  --no:#a8321f; --no-bg:#fbe7e2; --warn:#7d5200; --warn-bg:#fdf1d6;
+  --sans:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --spec:"IBM Plex Sans KR","Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#101513; --card:#18201d; --ink:#eaf1ee; --mute:#9db0a9; --line:#2b3732;
-    --accent:#4fc4b6; --accent-ink:#06201c; --soft:#1c2c28; --warn:#e3b36a; --warn-bg:#2d2415; --bad:#ff8f80;
+    --paper:#111715; --card:#1a2220; --ink:#eef3f1; --mute:#9fb0ad; --line:#2d3936;
+    --guest:#4b3523; --guest-ink:#fde6d0; --guest-line:#6d4d31; --guest-deep:#f0b887;
+    --pro:#1b6b65; --pro-ink:#ffffff; --pro-soft:#1b2e2c;
+    --no:#ff9a88; --no-bg:#3a1f1a; --warn:#f0c46a; --warn-bg:#33290f;
   }
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:18px 16px 80px}
-h1{font-size:21px;margin:0;letter-spacing:-.02em}
-h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
-h2{font-size:18px;margin:18px 0 4px;letter-spacing:-.02em}
-h3{font-size:15px;margin:0 0 6px}
-p.sub{margin:0 0 12px;color:var(--mute);font-size:14px}
-.hint{font-size:13px;color:var(--mute);margin:4px 0 8px}
-.tabs{display:flex;background:var(--soft);border-radius:12px;padding:4px;margin:14px 0}
-.tabs button{flex:1;font:inherit;font-size:14px;border:0;background:none;color:var(--mute);padding:10px 6px;border-radius:9px;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
-textarea,input[type=text],input[type=search]{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px}
-.chips{display:flex;flex-wrap:wrap;gap:7px}
-.chip{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;min-height:36px;text-align:left}
-.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.chip.ex{background:var(--soft);border-color:transparent}
-.btn{font:inherit;font-weight:600;font-size:14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer;min-height:40px}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:17px/1.55 var(--sans);-webkit-text-size-adjust:100%}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 16px}
+.back{font:inherit;font-size:15px;color:var(--mute);background:none;border:0;min-height:44px;padding:0 8px 0 0;cursor:pointer}
+.pill{font:600 13px var(--sans);border:0;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer}
+.pill.guest{background:var(--guest);color:var(--guest-ink)} .pill.pro{background:var(--pro);color:var(--pro-ink)}
+.dots{display:flex;gap:5px;flex:1;justify-content:center}.dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}.dots i.on{background:var(--ink)}
+.main{flex:1;padding:6px 20px 140px;display:flex;flex-direction:column;gap:14px}
+.hero{font-size:30px;line-height:1.25;letter-spacing:-.03em;margin:18px 4px 0}
+.lead{font-size:16px;color:var(--mute);margin:-4px 4px 6px}
+h2{font-size:25px;line-height:1.3;margin:4px 4px 0;letter-spacing:-.025em}
+.note{font-size:15px;color:var(--mute);line-height:1.55;margin:0 4px}
+.who{font-size:12.5px;font-weight:700;margin:0 0 4px 4px;color:var(--guest-deep)}
+.bubble{align-self:flex-start;background:var(--guest);color:var(--guest-ink);border:1px solid var(--guest-line);border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:18px;font-weight:500;max-width:92%;overflow-wrap:anywhere}
+.bubble mark{background:transparent;color:inherit;font-weight:700;border-bottom:3px solid var(--guest-deep)}
+.bubble.pro{align-self:flex-start;background:var(--pro);color:var(--pro-ink);border-color:var(--pro);border-radius:20px 20px 20px 6px}
+.bubble.pro mark{border-bottom-color:#fff}
+.who.pro{color:var(--pro)}
+textarea,input[type=text],input[type=search]{width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;min-height:56px}
+textarea{resize:vertical}
+.opt,.big{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;min-height:72px;cursor:pointer}
+.opt b,.big b{display:block;font-size:17.5px}
+.opt span,.big span{display:block;font-size:14.5px;color:var(--mute);margin-top:2px}
+.opt.sel{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt.sel b::after{content:" ✓"}
+.big{padding:18px}
+.big b{font-size:20px;margin:6px 0 2px}
+.tagc{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px}
+.tagc.guest{background:var(--guest);color:var(--guest-ink)} .tagc.pro{background:var(--pro);color:var(--pro-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:15.5px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:9px 16px;min-height:48px;cursor:pointer}
+.chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.chip.ex{background:transparent;border-style:dashed;font-size:14.5px;min-height:44px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cols .opt{min-height:84px;padding:12px;text-align:center}
+.cols .opt span{font-size:13px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--paper) 28%);padding:18px 0 max(14px,env(safe-area-inset-bottom))}
+.foot .in{max-width:480px;margin:0 auto;padding:0 20px;display:flex;gap:10px}
+.btn{flex:1;min-height:56px;border-radius:14px;border:0;font:700 17px var(--sans);cursor:pointer;background:var(--ink);color:var(--paper)}
+.btn.ghost{flex:0 0 auto;padding:0 18px;background:transparent;color:var(--mute);border:2px solid var(--line);font-weight:600}
+.btn.pro{background:var(--pro);color:var(--pro-ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{flex:0 0 auto;min-height:44px;padding:0 16px;font-size:15px}
+.link{font:600 15px var(--sans);color:var(--mute);background:none;border:0;text-decoration:underline;min-height:44px;cursor:pointer;padding:0 6px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.tag{display:inline-block;font-size:12px;background:var(--soft);border-radius:999px;padding:2px 9px;margin-right:4px}
-.tag.warn{background:var(--warn-bg);color:var(--warn)}
-mark{background:var(--soft);color:inherit;border-radius:4px;padding:0 2px;border-bottom:2px solid var(--accent)}
-details{border-top:1px solid var(--line);padding:8px 0}
-details:first-of-type{border-top:0}
-summary{cursor:pointer;font-weight:600;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:8px}
-summary::-webkit-details-marker{display:none}
-summary span{font-weight:400;font-size:13px;color:var(--accent)}
-.amb{border-left:4px solid var(--accent)}
-.out h3{color:var(--accent)}
-.ord{display:grid;grid-template-columns:84px 1fr;gap:6px 10px;font-size:14.5px;margin:0}
-.ord dt{color:var(--mute);font-size:13px;padding-top:2px}
-.ord dd{margin:0}
-.ord .dont{color:var(--bad)}
-.box{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.box{border-radius:14px;padding:12px 14px;font-size:15px;background:var(--pro-soft)}
 .box.warn{background:var(--warn-bg);color:var(--ink)}
-ul.plain{margin:4px 0 0;padding-left:18px;font-size:14px}
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(94vw,520px)}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-.big{font-size:20px;line-height:1.5}
-.big dt{font-size:13px;color:var(--mute);margin-top:12px}
-.big dd{margin:2px 0 0;font-weight:600}
-.term{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.term b{font-size:16px}
-.term p{margin:4px 0;font-size:14px}
-footer{margin-top:26px;font-size:12px;color:var(--mute)}
+.box.warn b{color:var(--warn)}
+/* 상담 카드 (미용사가 읽는 부분) */
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.phead{background:var(--pro);color:var(--pro-ink);padding:12px 16px 16px}
+.phead small{display:flex;flex-direction:column;gap:1px;font-size:12.5px;opacity:.88}
+.phead .sum{font:700 23px/1.35 var(--spec);margin-top:6px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.sec{padding:12px 16px;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}
+.sec h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;color:var(--mute);font-weight:700}
+.spec{display:grid;grid-template-columns:64px 1fr;gap:2px 10px;margin:0}
+.spec dt{color:var(--mute);font-size:13.5px;padding:6px 0 0}
+.spec dd{margin:0;padding:5px 0;font:600 16px var(--spec);font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+.spec dt{border-top:1px solid var(--line)}
+.spec dt:first-of-type,.spec dd:first-of-type{border-top:0}
+.tchip{display:inline-block;font:600 14.5px var(--sans);border-radius:999px;padding:6px 12px;margin:0 6px 6px 0}
+.tchip.no{background:var(--no-bg);color:var(--no)} .tchip.warn{background:var(--warn-bg);color:var(--warn)} .tchip.mute{background:var(--paper);color:var(--mute)}
+.q{font-size:15.5px;padding:7px 0;border-top:1px solid var(--line)} .q:first-of-type{border-top:0}
+details.more{margin-top:8px} details.more summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:44px;display:flex;align-items:center}
+details.more p{margin:4px 0;font-size:14.5px}
+.mine{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.mine h4{margin:0 0 6px;font-size:13px;color:var(--guest-deep)}
+.mine ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+/* 설명 카드 */
+.tc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.tc h3{margin:0 0 2px;font-size:20px;letter-spacing:-.02em}
+.tc.bigt h3{font-size:26px} .tc.bigt p{font-size:19px}
+.tc p{margin:6px 0 0;font-size:16px}
+.tc .k{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:1px}
+.tc .caution{color:var(--warn)}
+.tc .ask{margin-top:10px;background:var(--guest);color:var(--guest-ink);border-radius:12px;padding:10px 12px;font-size:15.5px}
+.tc .ask .k{color:var(--guest-deep)}
+.irr{display:inline-block;font-size:12px;font-weight:700;background:var(--warn-bg);color:var(--warn);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px}
+.ackrow{display:flex;gap:8px;margin-top:10px}
+.ackrow .chip{flex:1;text-align:center}
+.ackrow .chip.on{background:var(--pro);color:var(--pro-ink);border-color:var(--pro)}
+dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:18px 18px 22px;width:min(96vw,520px);max-height:94dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.show .phead{margin:0 0 12px;border-radius:16px;padding:18px 18px 20px}
+.show .phead .sum{font-size:29px}
+.show .spec dd{font-size:22px;padding:9px 0} .show .spec dt{font-size:15px;padding-top:12px}
+.show .tchip{font-size:19px;padding:8px 14px}
+.show .q{font-size:20px}
+footer.legal{margin:10px 4px 0;font-size:12.5px;color:var(--mute)}
 [hidden]{display:none!important}
-button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media (max-width:420px){.ord{grid-template-columns:70px 1fr}}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.main.anim>*{animation:rise .22s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>미용실 번역기<small>내 말은 미용사의 말로, 미용사의 말은 내 말로</small></h1>
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tabA" aria-selected="true" aria-controls="panelA">내 말 → 미용사 말</button>
-    <button role="tab" id="tabB" aria-selected="false" aria-controls="panelB">미용사 말 → 내 말</button>
-  </div>
-
-  <!-- A: 소비자 → 미용사 -->
-  <section id="panelA" role="tabpanel" aria-labelledby="tabA">
-    <h2>원하는 머리를 편하게 말해 보세요</h2>
-    <p class="sub">애매한 말은 제가 되물어서 미용사가 바로 알아듣는 주문서로 바꿔 드려요.</p>
-    <textarea id="aText" rows="3" maxlength="600" aria-label="원하는 머리 설명" placeholder="예) 깔끔하고 관리 편하게 해주세요. 숱 좀 쳐주세요. 이마가 넓어서 자연스럽게 덮고 싶어요."></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" id="aMic" type="button" hidden>🎤 말로 입력</button><span class="hint" id="aMicMsg" style="margin:0"></span></div>
-    <div class="chips" id="aEx" style="margin-top:8px"></div>
-
-    <div class="card">
-      <h3>기본 정보</h3>
-      <div class="hint">머리 길이 계열</div><div class="chips" id="lineChips"></div>
-      <div class="hint" style="margin-top:10px">최근 6개월 안에 한 시술 (손상 확인용, 여러 개 선택)</div><div class="chips" id="histChips"></div>
-    </div>
-
-    <div id="ambBox"></div>
-
-    <div class="card">
-      <h3>하나씩 정하기</h3>
-      <div class="hint">위에서 고른 것은 자동으로 채워져요. 바꾸려면 다시 누르세요.</div>
-      <div id="slotBox"></div>
-    </div>
-
-    <div class="card" id="dontCard">
-      <h3>이것만은 하지 말아주세요 <span class="tag warn">꼭 정하세요</span></h3>
-      <div class="hint">미용사가 가장 많이 놓치는 부분이에요. 싫은 것을 먼저 말하면 결과가 훨씬 정확해져요.</div>
-      <div class="chips" id="dontChips"></div>
-      <input type="text" id="dontText" maxlength="120" placeholder="직접 적기 (예: 귀가 완전히 보이는 건 싫어요)" aria-label="하지 말아줬으면 하는 것" style="margin-top:8px">
-    </div>
-
-    <div class="card out" id="aOut"></div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="aReset" type="button">처음부터 다시</button></div>
-    <div id="aAi"></div>
-  </section>
-
-  <!-- B: 미용사 → 소비자 -->
-  <section id="panelB" role="tabpanel" aria-labelledby="tabB" hidden>
-    <h2>미용사가 한 말을 알려주세요</h2>
-    <p class="sub">모르는 용어가 나오면 그대로 입력하세요. 쉬운 말과 "이렇게 나와요", 꼭 되물을 말까지 알려 드려요.</p>
-    <textarea id="bText" rows="3" maxlength="600" aria-label="미용사가 한 말" placeholder="예) 속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요. 뒷머리는 네이프 라인만 정리할게요."></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" id="bMic" type="button" hidden>🎤 말로 입력</button><span class="hint" id="bMicMsg" style="margin:0"></span></div>
-    <div class="chips" id="bEx" style="margin-top:8px"></div>
-    <div id="bOut"></div>
-    <div id="bAi"></div>
-    <div class="card">
-      <h3>시술 전에 꼭 한 번 더</h3>
-      <ul class="plain">
-        <li>길이는 지금보다 몇 cm 줄어드나요?</li>
-        <li>뒷머리와 옆은 어떻게 하나요? 중간에 거울로 확인해도 될까요?</li>
-        <li>제 모질·모량으로도 이 정도가 가능한가요?</li>
-        <li>시술 전에 지금 머리와 원하는 머리 사진을 같이 봐도 될까요?</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>용어 사전</h3>
-      <input type="search" id="dSearch" placeholder="용어 검색 (예: 페이드, 다운펌)" aria-label="용어 검색">
-      <div class="chips" id="dCats" style="margin-top:8px"></div>
-      <div id="dList"></div>
-    </div>
-  </section>
-  <footer>규칙 기반으로 옮긴 참고용이에요. 두상·모류·모질·손상 상태에 따라 결과는 달라질 수 있으니 최종 결정은 직접 보는 미용사와 상의하세요. 용어는 미용실마다 조금씩 다르게 쓰여요.</footer>
-</div>
-
-<button class="btn primary" id="jump" type="button" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.3)">주문서 보기 ↓</button>
-<dialog id="showDlg" aria-label="미용사에게 보여주기">
-  <div class="row" style="justify-content:space-between"><b>미용사님께 보여주세요</b><button class="btn" id="showClose" type="button">닫기</button></div>
-  <dl class="big" id="showBody"></dl>
-</dialog>
+<div class="app"><div id="top"></div><main class="main" id="main"></main></div>
+<div class="foot" id="foot" hidden><div class="in" id="footIn"></div></div>
+<dialog id="showDlg" aria-label="미용사님께 보여주기">
+  <div class="row" style="justify-content:space-between;margin:0 0 10px"><b style="font-size:14px;color:var(--mute)">미용사님께 보여주세요</b><button class="btn small ghost" id="showClose" type="button">닫기</button></div>
+  <div class="show" id="showBody"></div></dialog>
 
 <script>
 /* ============ 공통 ============ */
@@ -352,54 +336,79 @@ const NUMS=[
  {re:/(\d+)\s*레벨/g,fn:m=>({t:m[0],plain:`${m[1]}레벨은 머리 밝기 숫자예요(1 어두움 ~ 10 밝음).`,result:m[1]<=5?'어두운 갈색~흑갈색이에요.':m[1]<=8?'밝은 갈색이에요.':'매우 밝은 색이에요. 탈색이 필요할 수 있어요.',say:'지금 내 머리는 몇 레벨인지 물어보세요.'})}
 ];
 
+
+const B_EX=['속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요','뒷머리는 네이프 라인만 정리할게요','쉐도우펌에 7레벨 애쉬로 톤다운 할게요','앞머리는 시스루뱅으로 7:3 가르마 탈게요','다운펌 하고 질감 처리 들어갈게요'];
+
 /* ============ 상태 ============ */
-const DEF={line:null,hist:[],slots:{},dont:[],dontText:'',aText:'',res:{}};
-let S=Object.assign({},DEF,store.get('sal.state',{}));
-const save=()=>store.set('sal.state',S);
+const DEF={role:null,line:null,hist:[],slots:{},dont:[],dontText:'',text:'',res:{},skip:[]};
+let S=Object.assign({},DEF,store.get('sal2.state',{}));
+const save=()=>store.set('sal2.state',S);
+let V={name:S.role?'home':'role',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''};
+let aiOn=false;
 const slotsFor=()=>SLOTS.filter(s=>!s.for||S.line&&s.for.includes(S.line));
-const optsFor=s=>s.opts.filter(o=>!o.for||(S.line&&o.for.includes(S.line)));
 const getOpt=(sid,k)=>{const s=SLOTS.find(x=>x.id===sid);return s&&s.opts.find(o=>o.k===k)};
+const optsFor=s=>s.opts.filter(o=>!o.for||(S.line&&o.for.includes(S.line)));
 
-/* ============ 공용 UI ============ */
-function chips(el,list,isOn,onPick,cls=''){
-  el.innerHTML=list.map(([v,l])=>`<button type="button" class="chip ${cls} ${isOn(v)?'on':''}" data-v="${esc(v)}" aria-pressed="${isOn(v)}">${esc(l)}</button>`).join('');
-  el.onclick=e=>{const b=e.target.closest('.chip'); if(b) onPick(b.dataset.v);};
+/* 협업의 어조: 지시("해 주세요")를 부탁("해 주시면 좋겠어요")으로 */
+const soft=t=>String(t).replace(/주세요\./g,'주시면 좋겠어요.').replace(/주세요$/,'주시면 좋겠어요');
+const SHORT={
+ length:{keep:'끝만 정리',cut3:'2~3cm 줄임',cut5:'5cm 이상 줄임',chin:'턱선 길이',collar:'쇄골 길이',shoulder:'어깨 닿는 길이',chest:'가슴 길이'},
+ top:{t35:'윗머리 3~5cm',t68:'윗머리 6~8cm',t912:'윗머리 9~12cm'},
+ sides:{fade3:'옆 3mm 페이드',fade6:'옆 6mm 페이드',block9:'투블럭 옆 9mm',scissor:'옆 가위컷'},
+ back:{nick:'뒤 목덜미 라인만',taper:'뒤 점점 짧게',keepb:'뒤 그대로'},
+ bangs:{none:'앞머리 없음',see:'시스루뱅',full:'풀뱅',short:'짧은 앞머리',side:'사이드뱅',curtain:'커튼뱅',part:'7:3 가르마'},
+ layer:{none:'층 없음',face:'얼굴선 약한 층',all:'전체 층'},
+ density:{none:'숱 유지',tip:'끝 질감',inner:'속숱 정리',surf:'겉 질감'},
+ volume:{root:'뿌리 볼륨',top:'윗머리 볼륨',back:'뒤통수 볼륨',reduce:'옆 볼륨 눌러줌'},
+ treat:{none:'시술 없음',c:'C컬 펌',s:'S컬 펌',soft:'잔웨이브 펌',root:'뿌리 볼륨펌',down:'다운펌',magic:'볼륨매직'},
+ color:{none:'염색 없음',dark:'블랙~다크브라운',brown:'따뜻한 브라운',ash:'애쉬 브라운'},
+ care:{c3:'손질 3분 이내',c10:'손질 5~10분',cmax:'손질 시간 충분'}
+};
+const short=(sid,k)=>((SHORT[sid]||{})[k])||((getOpt(sid,k)||{}).l)||'';
+const chosenIds=()=>slotsFor().map(s=>s.id).filter(id=>S.slots[id]);
+function summaryLine(){
+  const pri=['sides','top','length','bangs','layer','density','treat','color','volume','back'];
+  const have=chosenIds(), t=pri.filter(id=>have.includes(id)).slice(0,4).map(id=>short(id,S.slots[id]));
+  return t.length?t.join(' · '):'함께 상담하면서 정하고 싶어요';
 }
-function setupMic(btn,msg,ta,after){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
-  btn.hidden=false; let rec=null;
-  btn.onclick=()=>{
-    try{
-      if(rec){rec.stop();return;}
-      rec=new SR(); rec.lang='ko-KR'; rec.interimResults=false; rec.continuous=false;
-      rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join(' '); ta.value=(ta.value?ta.value+' ':'')+t; after();};
-      rec.onerror=()=>{msg.textContent='음성 인식에 실패했어요. 글로 입력해 주세요.';};
-      rec.onend=()=>{btn.textContent='🎤 말로 입력'; rec=null;};
-      btn.textContent='■ 듣는 중… (누르면 멈춤)'; msg.textContent=''; rec.start();
-    }catch{msg.textContent='이 브라우저에서는 음성 입력을 쓸 수 없어요.';}
-  };
+function orderData(){
+  const rows=[], outs=[], checks=[]; let irr=false;
+  const CL={length:'길이',top:'윗머리',sides:'옆·귀',back:'뒷머리',bangs:'앞머리',layer:'층',density:'숱',volume:'볼륨',treat:'시술',color:'컬러',care:'손질'};
+  slotsFor().forEach(s=>{const k=S.slots[s.id], o=k&&getOpt(s.id,k); if(o){rows.push({id:s.id,label:CL[s.id]||s.label,val:short(s.id,k),long:soft(o.d)}); outs.push(o.c); if(o.irr) irr=true;}});
+  const donts=DONTS.filter(d=>S.dont.includes(d[0])).map(d=>d[1]); const extra=S.dontText.trim();
+  const dontLong=DONTS.filter(d=>S.dont.includes(d[0])).map(d=>soft(d[2])); if(extra) dontLong.push(extra);
+  if(S.slots.length) checks.push('2~3cm처럼 말씀드린 길이가 줄이는 길이인지 남는 길이인지 같이 확인하고 싶어요.');
+  checks.push('뒷머리와 옆은 중간에 거울로 확인해 봐도 될까요?');
+  checks.push('제 모질과 모량으로도 이 정도 표현이 가능한지 알려 주시면 좋겠어요.');
+  if(S.slots.sides||S.slots.back==='taper') checks.push('바리깡을 쓰신다면 몇 mm로 어디까지인지 시작 전에 알려 주세요.');
+  if(S.slots.bangs) checks.push('앞머리는 자르기 전에 눈썹 기준 길이를 한 번 같이 확인하고 싶어요.');
+  if(S.slots.density&&S.slots.density!=='none') checks.push('숱은 한 번에 많이 치지 않고 조금씩 확인하며 쳐 주시면 좋겠어요.');
+  const t=S.slots.treat; if(t&&t!=='none') checks.push('시술 후 유지 기간과 집에서 손질하는 법도 알려 주세요.');
+  const risky=S.hist.filter(h=>['bleach','magic','perm'].includes(h));
+  if(risky.length&&((t&&t!=='none')||(S.slots.color&&!['none','dark'].includes(S.slots.color)))) checks.push('최근 시술 이력이 있어서 손상 상태를 먼저 보시고 시술이 가능한지 알려 주세요.');
+  const unsure=slotsFor().filter(s=>!S.slots[s.id]).map(s=>s.label);
+  const skipped=S.skip.map(id=>(AMBIG.find(a=>a.id===id)||{}).word).filter(Boolean);
+  const hist=S.hist.filter(h=>h!=='none').map(h=>(HIST.find(x=>x[0]===h)||[])[1]);
+  return {rows,outs,donts,dontLong,extra,checks:checks.map(soft),irr,unsure,skipped,hist};
 }
-async function copyText(t,btn){
-  try{await navigator.clipboard.writeText(t);}catch{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove();}
-  const o=btn.textContent; btn.textContent='복사됐어요 ✓'; setTimeout(()=>btn.textContent=o,1400);
+function orderText(){
+  const o=orderData(), L=['[미용사님께 드리는 상담 카드]', '요약: '+summaryLine()];
+  if(S.line) L.push('머리 계열: '+(LINES.find(x=>x[0]===S.line)||[])[1]);
+  if(o.hist.length) L.push('최근 시술: '+o.hist.join(', '));
+  L.push('원하는 모습 (가능한지 확인 부탁드려요):'); o.rows.forEach(r=>L.push(`- ${r.label}: ${r.long}`));
+  if(o.dontLong.length){L.push('걱정돼요 / 피하고 싶어요:'); o.dontLong.forEach(d=>L.push(`  · ${d}`));}
+  if(o.skipped.length) L.push('추천을 듣고 싶은 것: '+o.skipped.join(', '));
+  L.push('시작 전에 같이 확인하고 싶어요:'); o.checks.forEach(c=>L.push(`  · ${c}`));
+  L.push('※ 두상·모류·모질을 보시고 맞게 조정해 주시면 좋겠어요.');
+  return L.join('\n');
 }
 
-/* ============ 탭 ============ */
-function tab(which){
-  const a=which==='A'; setTimeout(()=>{try{syncJump()}catch{}},0);
-  $('#tabA').setAttribute('aria-selected',a); $('#tabB').setAttribute('aria-selected',!a);
-  $('#panelA').hidden=!a; $('#panelB').hidden=a;
-}
-$('#tabA').onclick=()=>tab('A'); $('#tabB').onclick=()=>tab('B');
-
-/* ============ A: 내 말 → 미용사 말 ============ */
-const A_EX=['깔끔하고 관리 편하게 해주세요','숱 좀 쳐주세요','자연스럽게 층만 조금 내주세요','이마가 넓어서 자연스럽게 덮고 싶어요','조금만 다듬어주세요','볼륨 있게, 촌스럽지 않게'];
-function detect(text){ return AMBIG.filter(a=>a.re.test(text)); }
+/* ============ 되묻기 로직 ============ */
+const detect=text=>AMBIG.map(a=>({a,pos:text.search(a.re)})).filter(x=>x.pos>=0).sort((x,y)=>x.pos-y.pos).map(x=>x.a);
 function applyOpt(a,i){
   const o=a.opts[i]; if(!o) return;
   Object.entries(o.eff||{}).forEach(([sid,k])=>{
-    const s=SLOTS.find(x=>x.id===sid), op=s&&s.opts.find(x=>x.k===k);
-    if(!op) return;
+    const s=SLOTS.find(x=>x.id===sid), op=s&&s.opts.find(x=>x.k===k); if(!op) return;
     if(s.for&&!(S.line&&s.for.includes(S.line))) return;
     if(op.for&&!(S.line&&op.for.includes(S.line))) return;
     S.slots[sid]=k;
@@ -408,184 +417,242 @@ function applyOpt(a,i){
 }
 function pickAmb(id,i){
   const a=AMBIG.find(x=>x.id===id); if(!a) return;
+  S.skip=S.skip.filter(x=>x!==id);
   if(a.multi){
-    const cur=S.res[id]||[]; const at=cur.indexOf(i);
+    const cur=S.res[id]||[], at=cur.indexOf(i);
     if(at>=0){cur.splice(at,1); (a.opts[i].add||[]).forEach(d=>{S.dont=S.dont.filter(x=>x!==d);});} else {cur.push(i); applyOpt(a,i);}
     S.res[id]=cur;
   } else { S.res[id]=(S.res[id]===i)?null:i; if(S.res[id]!=null) applyOpt(a,i); }
-  save(); renderA();
+  save();
 }
-function renderAmb(){
-  const found=detect($('#aText').value);
-  const box=$('#ambBox');
-  if(!found.length){ box.innerHTML=$('#aText').value.trim()?'<div class="card"><div class="hint" style="margin:0">애매한 말은 찾지 못했어요. 아래에서 하나씩 정해 주세요.</div></div>':''; return; }
-  box.innerHTML=found.map(a=>{
-    const sel=a.multi?(S.res[a.id]||[]):[S.res[a.id]];
-    return `<div class="card amb"><h3><mark>${esc(a.word)}</mark> 이 말은 사람마다 뜻이 달라요</h3>
-      ${a.q?`<div style="font-size:14.5px;margin-bottom:8px">${esc(a.q)}</div>`:''}
-      <div class="chips" data-amb="${a.id}">${a.opts.map((o,i)=>`<button type="button" class="chip ${sel.includes(i)?'on':''}" data-i="${i}" aria-pressed="${sel.includes(i)}">${esc(o.l)}</button>`).join('')}</div>
-      ${a.note?`<div class="box warn">${esc(a.note)}</div>`:''}</div>`;
-  }).join('');
-  $$('#ambBox [data-amb]').forEach(el=>el.onclick=e=>{const b=e.target.closest('.chip'); if(b) pickAmb(el.dataset.amb,+b.dataset.i);});
+function buildQueue(){
+  const amb=detect(S.text).slice(0,5).map(a=>({t:'amb',id:a.id}));
+  V.q=[...amb,{t:'hist'},{t:'dont'}]; V.i=0;
 }
-function renderSlots(){
-  const box=$('#slotBox');
-  if(!S.line){ box.innerHTML='<div class="hint" style="margin:0">먼저 위에서 머리 길이 계열을 골라 주세요.</div>'; return; }
-  box.innerHTML=slotsFor().map(s=>{
-    const cur=S.slots[s.id], op=cur&&getOpt(s.id,cur);
-    return `<details ${cur?'':'open'} data-slot="${s.id}"><summary>${esc(s.label)}<span>${op?esc(op.l):'정하기'}</span></summary>
-      <div class="chips" style="margin-top:8px">${optsFor(s).map(o=>`<button type="button" class="chip ${cur===o.k?'on':''}" data-k="${o.k}" aria-pressed="${cur===o.k}">${esc(o.l)}</button>`).join('')}</div></details>`;
-  }).join('');
-  $$('#slotBox details').forEach(d=>d.onclick=e=>{
-    const b=e.target.closest('.chip'); if(!b) return; e.preventDefault();
-    const sid=d.dataset.slot; S.slots[sid]=(S.slots[sid]===b.dataset.k)?undefined:b.dataset.k; if(!S.slots[sid]) delete S.slots[sid];
-    save(); renderA();
-  });
-}
-function orderData(){
-  const items=[], outs=[], checks=[]; let irr=false;
-  slotsFor().forEach(s=>{const k=S.slots[s.id], o=k&&getOpt(s.id,k); if(o){items.push([s.label,o.d]); outs.push(o.c); if(o.irr) irr=true;}});
-  const donts=DONTS.filter(d=>S.dont.includes(d[0])).map(d=>d[2]); if(S.dontText.trim()) donts.push(S.dontText.trim());
-  if(S.slots.length) checks.push('길이는 지금보다 정확히 몇 cm 줄어드나요? (줄이는 길이인지 남기는 길이인지 같이 확인)');
-  checks.push('뒷머리와 옆은 어떻게 하나요? 시술 중간에 거울로 확인해도 될까요?');
-  checks.push('제 모질·모량으로도 이 정도 표현이 가능한가요?');
-  if(S.slots.sides||S.slots.back==='taper') checks.push('바리깡을 쓴다면 몇 mm로 어디까지인지 시작 전에 알려 주세요.');
-  if(S.slots.bangs) checks.push('앞머리는 자르기 전에 눈썹 기준 길이를 한 번 확인해 주세요.');
-  if(S.slots.density&&S.slots.density!=='none') checks.push('숱은 한 번에 치지 말고 조금씩 확인하며 쳐 주세요.');
-  const t=S.slots.treat; if(t&&t!=='none') checks.push('시술 후 유지 기간과 집에서 손질하는 법을 알려 주세요.');
-  const risky=S.hist.filter(h=>['bleach','magic','perm'].includes(h));
-  if(risky.length&&((t&&t!=='none')||S.slots.color&&!['none','dark'].includes(S.slots.color))) checks.push(`최근 ${risky.map(h=>({bleach:'탈색',magic:'매직',perm:'펌'}[h])).join('·')} 이력이 있어요. 손상 상태를 먼저 보고 시술이 가능한지 알려 주세요.`);
-  return {items,outs,donts,checks,irr,missing:slotsFor().filter(s=>!S.slots[s.id]).map(s=>s.label)};
-}
-function orderText(){
-  const o=orderData(); const L=['[미용사님께 드리는 주문서]'];
-  if(S.line) L.push('머리 계열: '+(LINES.find(x=>x[0]===S.line)||[])[1]);
-  if(S.hist.length&&!S.hist.includes('none')) L.push('최근 시술: '+S.hist.map(h=>(HIST.find(x=>x[0]===h)||[])[1]).join(', '));
-  o.items.forEach(([l,d])=>L.push(`- ${l}: ${d}`));
-  if(o.donts.length){L.push('하지 말아 주세요:'); o.donts.forEach(d=>L.push(`  · ${d}`));}
-  if(o.checks.length){L.push('시작 전에 확인하고 싶어요:'); o.checks.forEach(c=>L.push(`  · ${c}`));}
-  L.push('※ 두상·모류·모질을 보시고 맞게 조정해 주세요.');
-  return L.join('\n');
-}
-function renderOut(){
-  const o=orderData(), out=$('#aOut');
-  if(!o.items.length&&!o.donts.length){ out.innerHTML='<h3>미용사에게 전할 주문서</h3><div class="hint" style="margin:0">위에서 고르면 여기에 주문서가 만들어져요.</div>'; return; }
-  out.innerHTML=`<h3>미용사에게 전할 주문서</h3>
-   <dl class="ord">${o.items.map(([l,d])=>`<dt>${esc(l)}</dt><dd>${esc(d)}</dd>`).join('')}
-   ${o.donts.length?`<dt class="dont">하지 말 것</dt><dd class="dont">${o.donts.map(esc).join('<br>')}</dd>`:''}</dl>
-   ${o.missing.length?`<div class="box warn">아직 정하지 않은 항목: ${o.missing.map(esc).join(', ')}. 정하지 않으면 미용사가 알아서 정해요.</div>`:''}
-   ${!o.donts.length?'<div class="box warn">"하지 말 것"이 비어 있어요. 가장 많이 놓치는 부분이라 하나라도 정하는 걸 권해요.</div>':''}
-   <div class="box"><b>이렇게 나올 거예요</b><ul class="plain">${o.outs.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>
-   <div class="box"><b>시작 전에 이렇게 확인해 보세요</b><ul class="plain">${o.checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>
-   ${o.irr?'<div class="box warn">되돌리기 어려운 시술·커트가 포함돼 있어요. 시작 전에 길이와 mm를 꼭 확인하세요.</div>':''}
-   <div class="row" style="margin-top:12px"><button class="btn primary" id="aShow" type="button">미용사님께 보여주기</button><button class="btn" id="aCopy" type="button">주문서 복사</button></div>`;
-  $('#aShow').onclick=()=>{
-    $('#showBody').innerHTML=o.items.map(([l,d])=>`<dt>${esc(l)}</dt><dd>${esc(d)}</dd>`).join('')+
-      (o.donts.length?`<dt style="color:var(--bad)">하지 말아 주세요</dt><dd style="color:var(--bad)">${o.donts.map(esc).join('<br>')}</dd>`:'')+
-      `<dt>시작 전에 확인할게요</dt><dd style="font-weight:400;font-size:16px">${o.checks.map(esc).join('<br>')}</dd>`;
-    $('#showDlg').showModal();
-  };
-  $('#aCopy').onclick=e=>copyText(orderText(),e.currentTarget);
-}
-function renderBasics(){
-  chips($('#lineChips'),LINES,v=>S.line===v,v=>{S.line=(S.line===v)?null:v; save(); renderA();});
-  chips($('#histChips'),HIST,v=>S.hist.includes(v),v=>{
-    if(v==='none') S.hist=S.hist.includes('none')?[]:['none']; else {S.hist=S.hist.filter(x=>x!=='none'); const i=S.hist.indexOf(v); if(i>=0) S.hist.splice(i,1); else S.hist.push(v);}
-    save(); renderA();});
-  chips($('#dontChips'),DONTS.map(d=>[d[0],d[1]]),v=>S.dont.includes(v),v=>{const i=S.dont.indexOf(v); if(i>=0) S.dont.splice(i,1); else S.dont.push(v); save(); renderA();});
-}
-let outVisible=false;
-function syncJump(){ const o=orderData(); $('#jump').hidden=!(o.items.length||o.donts.length)||outVisible||$('#panelA').hidden; }
-function renderA(){ renderBasics(); renderAmb(); renderSlots(); renderOut(); syncJump(); }
-$('#jump').onclick=()=>$('#aOut').scrollIntoView({behavior:'smooth',block:'start'});
-try{ new IntersectionObserver(es=>{outVisible=es[0].isIntersecting; syncJump();}).observe($('#aOut')); }catch{}
-let aTimer=null;
-$('#aText').addEventListener('input',()=>{S.aText=$('#aText').value; save(); clearTimeout(aTimer); aTimer=setTimeout(()=>{renderAmb(); renderAiBtns();},250);});
-$('#dontText').addEventListener('input',()=>{S.dontText=$('#dontText').value; save(); renderOut();});
-chips($('#aEx'),A_EX.map(x=>[x,x]),()=>false,v=>{const ta=$('#aText'); ta.value=(ta.value?ta.value.replace(/\s+$/,'')+'. ':'')+v; S.aText=ta.value; save(); renderAmb(); renderAiBtns();},'ex');
-$('#aReset').onclick=()=>{S=Object.assign({},DEF,{hist:[],slots:{},dont:[],res:{}}); save(); $('#aText').value=''; $('#dontText').value=''; $('#aAi').innerHTML=''; renderA();};
-$('#showClose').onclick=()=>$('#showDlg').close();
-setupMic($('#aMic'),$('#aMicMsg'),$('#aText'),()=>{S.aText=$('#aText').value; save(); renderAmb();});
+const answered=item=>{
+  if(item.t!=='amb') return true;
+  const a=AMBIG.find(x=>x.id===item.id); if(!a.opts.length) return true;
+  return a.multi?(S.res[a.id]||[]).length>0:S.res[a.id]!=null;
+};
 
-/* ============ B: 미용사 말 → 내 말 ============ */
-const B_EX=['속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요','뒷머리는 네이프 라인만 정리할게요','쉐도우펌에 7레벨 애쉬로 톤다운 할게요','앞머리는 시스루뱅으로 7:3 가르마 탈게요','다운펌 하고 질감 처리 들어갈게요'];
+/* ============ 설명(미용사 말 → 쉬운 말) ============ */
 function explain(text){
   const found=[], seen=new Set(); let hadLevel=false;
-  NUMS.forEach(n=>{ n.re.lastIndex=0; let m; while((m=n.re.exec(text))){ const d=n.fn(m); const k='n:'+d.t; if(!seen.has(k)){seen.add(k); if(/레벨/.test(d.t)) hadLevel=true; found.push({kind:'num',pos:m.index,...d,names:d.t});} } });
-  TERMS.forEach(t=>{ const pos=text.search(t.re); if(pos>=0 && !seen.has(t.id) && !(hadLevel&&t.id==='level')){ seen.add(t.id); found.push({kind:'term',pos,...t}); } });
+  NUMS.forEach(n=>{ n.re.lastIndex=0; let m; while((m=n.re.exec(text))){ const d=n.fn(m); const k='n:'+d.t; if(!seen.has(k)){seen.add(k); if(/레벨/.test(d.t)) hadLevel=true; found.push({key:k,pos:m.index,...d,names:d.t});} } });
+  TERMS.forEach(t=>{ const pos=text.search(t.re); if(pos>=0&&!seen.has(t.id)&&!(hadLevel&&t.id==='level')){ seen.add(t.id); found.push({key:t.id,pos,...t}); } });
   return found.sort((a,b)=>a.pos-b.pos);
 }
-function termCard(t){
-  return `<div class="term"><b>${esc(t.names)}</b> ${t.cat?`<span class="tag">${esc(t.cat)}</span>`:''}${t.irr?'<span class="tag warn">되돌리기 어려워요</span>':''}
+function termCard(t,big,ack){
+  const a=V.ack[t.key];
+  return `<article class="tc ${big?'bigt':''}"><h3>${esc(t.names)}${t.irr?'<span class="irr">되돌리기 어려워요</span>':''}</h3>
     <p>${esc(t.plain)}</p>
-    ${t.result?`<p><b style="font-size:13px;color:var(--mute)">이렇게 나와요</b><br>${esc(t.result)}</p>`:''}
-    ${t.risk?`<p style="color:var(--warn)"><b style="font-size:13px">주의</b><br>${esc(t.risk)}</p>`:''}
-    ${t.say?`<div class="box">되물어 보세요: “${esc(t.say)}”</div>`:''}</div>`;
+    ${t.result?`<p><span class="k">이렇게 나와요</span>${esc(t.result)}</p>`:''}
+    ${t.risk?`<p class="caution"><span class="k">주의</span>${esc(t.risk)}</p>`:''}
+    ${t.say?`<div class="ask"><span class="k">${big?'미용사님께 이렇게 물어볼 수 있어요':'이렇게 되물어 보세요'}</span>“${esc(t.say)}”</div>`:''}
+    ${ack?`<div class="ackrow"><button class="chip ${a===1?'on':''}" data-act="ack" data-k="${esc(t.key)}" data-v="1">이해했어요</button><button class="chip ${a===0?'on':''}" data-act="ack" data-k="${esc(t.key)}" data-v="0">다시 설명해 주세요</button></div>`:''}</article>`;
 }
-function renderB(){
-  const text=$('#bText').value, out=$('#bOut');
-  if(!text.trim()){ out.innerHTML=''; return; }
-  const found=explain(text);
-  let hl=esc(text);
-  found.forEach(f=>{ const src=(f.kind==='num'?f.t:(text.match(f.re)||[])[0]); if(src){ const e=esc(src).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); hl=hl.replace(new RegExp(e),m=>`<mark>${m}</mark>`);} });
-  out.innerHTML=`<div class="card"><h3>미용사가 한 말</h3><div style="font-size:15px">${hl}</div></div>`+
-    (found.length?`<div style="margin-top:6px">${found.map(f=>termCard(f)).join('')}</div>`:
-    '<div class="card"><div class="hint" style="margin:0">사전에 없는 말이에요. 그대로 미용사에게 "쉽게 풀어서 설명해 주세요. 결과가 어떻게 나오는지도요."라고 물어보세요.</div></div>')+
-    (found.some(f=>f.irr)?'<div class="box warn">되돌리기 어려운 작업이 있어요. 시작 전에 길이·mm·범위를 꼭 확인하세요.</div>':'');
+function hlText(text,re){
+  const t=String(text).slice(0,160); const m=t.match(re); let h=esc(t);
+  if(m){ const e=esc(m[0]).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); h=h.replace(new RegExp(e),x=>`<mark>${x}</mark>`); }
+  return h;
 }
-let bTimer=null;
-$('#bText').addEventListener('input',()=>{clearTimeout(bTimer); bTimer=setTimeout(()=>{renderB(); renderAiBtns();},250);});
-chips($('#bEx'),B_EX.map(x=>[x,x]),()=>false,v=>{$('#bText').value=v; renderB(); renderAiBtns();},'ex');
-setupMic($('#bMic'),$('#bMicMsg'),$('#bText'),renderB);
-let dCat=null;
-function renderDict(){
-  chips($('#dCats'),TERM_CATS.map(c=>[c,c]),v=>dCat===v,v=>{dCat=(dCat===v)?null:v; renderDict();});
-  const q=$('#dSearch').value.trim();
-  const list=TERMS.filter(t=>(!dCat||t.cat===dCat)&&(!q||(t.names+t.plain).includes(q)));
-  $('#dList').innerHTML=list.map(termCard).join('')||'<div class="hint">찾는 용어가 없어요.</div>';
+
+/* ============ 화면 ============ */
+const LINE_SHORT={short:['짧은 머리','귀·목이 보여요'],mid:['중간 길이','턱~어깨'],long:['긴 머리','어깨 아래']};
+const foot=(left,right)=>({foot:(left?left:'')+(right?right:'')});
+const views={
+ role(){return {main:`<h1 class="hero">미용실 번역기</h1><p class="lead">머리를 말할 때 생기는 오해를 줄여 드려요.</p>
+   <button class="big" data-act="role" data-r="guest"><span class="tagc guest">손님</span><b>머리하러 가요</b><span>원하는 머리를 미용사님이 바로 알아듣게 정리해요</span></button>
+   <button class="big" data-act="role" data-r="pro"><span class="tagc pro">미용사</span><b>손님과 상담 중이에요</b><span>어려운 용어를 손님이 이해하도록 크게 보여줘요</span></button>
+   <footer class="legal">입력한 내용은 이 기기에만 저장돼요. 용어는 미용실마다 조금씩 다르게 쓰여요.</footer>`};},
+ home(){
+  if(S.role==='pro') return {main:`<h1 class="hero">손님께 설명하기</h1><p class="lead">미용사님이 쓰는 말을 입력하면, 손님이 이해할 쉬운 말과 결과로 크게 보여 드려요.</p>
+    <button class="big" data-act="go" data-n="explain"><span class="tagc pro">미용사</span><b>용어·시술 설명하기</b><span>예: 속숱 쳐서 6미리 페이드 갈게요</span></button>`};
+  const has=Object.keys(S.slots).length||S.text;
+  return {main:`<h1 class="hero">어떤 머리를<br>하고 싶으세요?</h1><p class="lead">용어를 몰라도 괜찮아요. 편하게 말하면 제가 미용사님 말로 옮겨 드려요.</p>
+    <button class="big" data-act="startSay"><span class="tagc guest">상담 준비</span><b>내 말을 미용사님 말로</b><span>애매한 말은 고르기만 하면 돼요</span></button>
+    <button class="big" data-act="go" data-n="decode"><span class="tagc pro">미용사 말</span><b>미용사님이 한 말이 어려워요</b><span>용어와 숫자를 쉬운 말로 풀어 드려요</span></button>
+    ${has?`<button class="link" data-act="go" data-n="card" style="align-self:flex-start">지난 상담 카드 이어서 보기</button>`:''}`};},
+ say(){
+  const lines=LINES.map(([k])=>`<button class="opt ${S.line===k?'sel':''}" data-act="line" data-v="${k}"><b>${LINE_SHORT[k][0]}</b><span>${LINE_SHORT[k][1]}</span></button>`).join('');
+  return {main:`<h2>원하는 머리를 말해 보세요</h2><p class="note">말하듯 편하게 적어도 돼요. 마음에 드는 점, 싫은 점, 고민을 아무거나요.</p>
+    <textarea id="say" rows="4" maxlength="600" aria-label="원하는 머리 설명" placeholder="예) 깔끔하고 관리 편하게요. 숱 좀 쳐주세요. 이마가 넓어서 자연스럽게 덮고 싶어요.">${esc(S.text)}</textarea>
+    <div class="row"><button class="chip" id="mic" type="button" hidden>🎤 말로 입력</button><span class="note" id="micMsg"></span></div>
+    <div class="chips">${['깔끔하고 관리 편하게','숱 좀 쳐주세요','자연스럽게 층만 조금','조금만 다듬어주세요','촌스럽지 않게'].map(x=>`<button class="chip ex" data-act="ex" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <h2 style="font-size:19px;margin-top:8px">지금 머리 길이는요?</h2><div class="cols">${lines}</div>`,
+   ...foot('',`<button class="btn" id="sayNext" data-act="startAsk" ${S.line?'':'disabled'}>다음</button>`)};},
+ ask(){
+  const it=V.q[V.i]; if(!it) return views.card();
+  const last=V.i===V.q.length-1;
+  let main='', f='';
+  if(it.t==='amb'){
+    const a=AMBIG.find(x=>x.id===it.id), sel=a.multi?(S.res[a.id]||[]):[S.res[a.id]];
+    main=`<div><div class="who">내가 한 말</div><div class="bubble">${hlText(S.text,a.re)}</div></div>
+      <p class="note">같은 말도 미용사마다 다르게 알아들어요. 고르기만 하세요.</p>
+      ${a.q?`<h2>${esc(a.q)}</h2>`:`<h2>알아서 맡기기 전에</h2>`}
+      ${a.opts.map((o,i)=>`<button class="opt ${sel.includes(i)?'sel':''}" data-act="opt" data-i="${i}"><b>${esc(o.l)}</b></button>`).join('')}
+      ${a.note?`<div class="box warn">${esc(a.note)}</div>`:''}`;
+    const ok=answered(it);
+    f=(a.opts.length?`<button class="btn ghost" data-act="skipQ">잘 모르겠어요</button>`:'')+`<button class="btn" data-act="nextQ" ${ok?'':'disabled'}>${last?'상담 카드 만들기':'다음'}</button>`;
+  } else if(it.t==='hist'){
+    main=`<h2>최근 6개월 안에 한 시술이 있나요?</h2><p class="note">손상이 있으면 시술이 어려울 수 있어서, 미용사님이 먼저 확인해요.</p>
+      ${HIST.map(([k,l])=>`<button class="opt ${S.hist.includes(k)?'sel':''}" data-act="hist" data-v="${k}" style="min-height:60px"><b>${l}</b></button>`).join('')}`;
+    f=`<button class="btn" data-act="nextQ">${last?'상담 카드 만들기':'다음'}</button>`;
+  } else {
+    main=`<h2>이것만은 피하고 싶어요</h2><p class="note">싫은 것을 먼저 말하면 결과가 훨씬 정확해져요. 미용사님도 이 부분을 가장 먼저 보세요.</p>
+      <div class="chips">${DONTS.map(d=>`<button class="chip ${S.dont.includes(d[0])?'on':''}" data-act="dont" data-v="${d[0]}">${esc(d[1])}</button>`).join('')}</div>
+      <input type="text" id="dontText" maxlength="120" value="${esc(S.dontText)}" placeholder="직접 적기 (예: 귀가 완전히 보이는 건 싫어요)" aria-label="피하고 싶은 것">`;
+    f=`<button class="btn pro" data-act="nextQ">상담 카드 만들기</button>`;
+  }
+  return {main,foot:f};},
+ card(){
+  const o=orderData(), now=new Date(), stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const lineTxt=S.line?LINE_SHORT[S.line][0]:'';
+  return {main:`<div class="pcard">
+     <div class="phead"><small><span>손님 상담 카드 · ${stamp}${lineTxt?' · '+lineTxt:''}</span><span>가능 여부 확인 부탁드려요</span></small><div class="sum">${esc(summaryLine())}</div></div>
+     ${o.rows.length?`<div class="sec"><h4>원하는 모습</h4><dl class="spec">${o.rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.val)}</dd>`).join('')}</dl>
+        <details class="more"><summary>자세한 문장 보기</summary>${o.rows.map(r=>`<p><b>${esc(r.label)}</b> ${esc(r.long)}</p>`).join('')}</details></div>`:''}
+     <div class="sec"><h4>걱정돼요 · 이건 피하고 싶어요</h4>${(o.donts.length||o.extra)?o.donts.map(d=>`<span class="tchip no">${esc(d)} ✕</span>`).join('')+(o.extra?`<span class="tchip no">${esc(o.extra)}</span>`:''):'<span class="tchip mute">따로 정하지 않았어요</span>'}</div>
+     ${o.hist.length?`<div class="sec"><h4>머리 이력 · 최근 6개월</h4>${o.hist.map(h=>`<span class="tchip warn">${esc(h)}</span>`).join('')}</div>`:''}
+     ${(o.unsure.length||o.skipped.length)?`<div class="sec"><h4>함께 정하고 싶어요</h4>${o.skipped.map(w=>`<div class="q">‘${esc(w)}’은(는) 미용사님 추천을 듣고 싶어요.</div>`).join('')}<div style="margin-top:4px">${o.unsure.map(u=>`<span class="tchip mute">${esc(u)}</span>`).join('')}</div></div>`:''}
+     <div class="sec"><h4>시작 전에 같이 확인하고 싶어요</h4>${o.checks.map(c=>`<div class="q">${esc(c)}</div>`).join('')}</div></div>
+    ${o.outs.length?`<div class="mine"><h4>나를 위한 메모 · 이렇게 나올 거예요</h4><ul>${o.outs.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
+    ${o.irr?`<div class="box warn"><b>되돌리기 어려운 작업이 있어요.</b> 시작 전에 길이와 mm를 꼭 한 번 더 확인하세요.</div>`:''}
+    <div class="row"><button class="link" data-act="editAnswers">답 바꾸기</button><button class="link" data-act="restart">처음부터</button><button class="link" data-act="copy" id="copyBtn">카드 복사</button></div>
+    <div id="aiOut">${V.aiHtml||''}</div>${aiOn?`<div class="row"><button class="btn small ghost" data-act="ai" data-m="toDesigner">AI로 더 풀어보기</button></div>`:''}
+    <footer class="legal">규칙 기반으로 옮긴 참고용이에요. 두상·모류·모질에 따라 결과는 달라질 수 있으니 최종 결정은 직접 보는 미용사님과 상의하세요.</footer>`,
+   ...foot('',`<button class="btn pro" data-act="show">미용사님께 보여주기</button>`)};},
+ decode(){return decodeView(false);},
+ explain(){return decodeView(true);}
+};
+function decodeView(pro){
+  const text=V.dtext, found=text.trim()?explain(text):[];
+  const res=!text.trim()?'':(found.length?found.map(t=>termCard(t,pro,pro)).join('')+(found.some(f=>f.irr)?'<div class="box warn"><b>되돌리기 어려운 작업이 있어요.</b> 시작 전에 길이·mm·범위를 꼭 확인하세요.</div>':''):'<div class="box">사전에 없는 말이에요. 미용사님께 “쉽게 풀어서 설명해 주세요. 결과가 어떻게 나오는지도요.”라고 물어보세요.</div>');
+  const ackN=found.filter(f=>V.ack[f.key]===1).length;
+  return {main:`<h2>${pro?'손님께 설명할 말을 입력하세요':'미용사님이 뭐라고 하셨나요?'}</h2><p class="note">${pro?'입력하면 손님이 이해할 쉬운 말과 결과가 크게 나와요. 손님이 직접 눌러 확인할 수 있어요.':'들은 말 그대로 적어 보세요. 용어와 숫자를 풀어 드려요.'}</p>
+    <textarea id="dec" rows="3" maxlength="600" aria-label="미용사의 말" placeholder="예) 속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요.">${esc(text)}</textarea>
+    <div class="row"><button class="chip" id="mic" type="button" hidden>🎤 말로 입력</button><span class="note" id="micMsg"></span></div>
+    <div class="chips">${B_EX.map(x=>`<button class="chip ex" data-act="dex" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <div id="decOut" style="display:flex;flex-direction:column;gap:12px">${res}</div>
+    ${pro&&found.length?`<div class="note" id="ackN">손님 확인 ${ackN}/${found.length}</div>`:''}
+    <div id="aiOut">${V.aiHtml||''}</div>${aiOn&&text.trim()?`<div class="row"><button class="btn small ghost" data-act="ai" data-m="toConsumer">AI로 더 풀어보기</button></div>`:''}
+    ${pro?'':`<details class="more"><summary>용어 사전 보기</summary><input type="search" id="dSearch" placeholder="용어 검색 (예: 페이드)" aria-label="용어 검색"><div id="dList" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${TERMS.map(t=>termCard({...t,key:t.id},false,false)).join('')}</div></details>`}
+    <div class="box"><b>시술 전에 꼭 한 번 더</b><ul style="margin:6px 0 0;padding-left:18px;font-size:15px"><li>길이는 지금보다 몇 cm 줄어드나요?</li><li>뒷머리와 옆은 중간에 거울로 확인해도 될까요?</li><li>제 모질·모량으로도 가능한가요?</li></ul></div>`};
 }
-$('#dSearch').addEventListener('input',renderDict);
+
+/* ============ 렌더 & 이벤트 ============ */
+function topbar(){
+  const dots=V.name==='ask'?`<div class="dots" aria-label="진행 ${V.i+1}/${V.q.length}">${V.q.map((_,i)=>`<i class="${i<=V.i?'on':''}"></i>`).join('')}</div>`:'<div style="flex:1"></div>';
+  const role=S.role?`<button class="pill ${S.role}" data-act="switchRole" aria-label="역할 바꾸기">${S.role==='guest'?'손님':'미용사'} ⇄</button>`:'';
+  return `<header class="top"><button class="back" data-act="back" ${(V.stack.length||(V.name==='ask'&&V.i>0))?'':'style="visibility:hidden"'}>‹ 이전</button>${dots}${role}</header>`;
+}
+function render(){
+  const v=views[V.name]()||{};
+  $('#top').innerHTML=topbar(); $('#main').classList.add('anim'); $('#main').innerHTML=v.main||'';
+  const f=v.foot; $('#foot').hidden=!f; $('#footIn').innerHTML=f||'';
+  const need=!f; $('#main').style.paddingBottom=need?'40px':'140px';
+  if($('#mic')) setupMic($('#mic'),$('#micMsg'));
+  window.scrollTo(0,0);
+}
+function nav(n){V.stack.push({name:V.name,i:V.i}); V.name=n; V.aiHtml=''; render();}
+function setupMic(btn,msg){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
+  btn.hidden=false; let rec=null; const ta=$('#say')||$('#dec');
+  btn.onclick=()=>{
+    try{
+      if(rec){rec.stop();return;}
+      rec=new SR(); rec.lang='ko-KR'; rec.interimResults=false; rec.continuous=false;
+      rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join(' '); ta.value=(ta.value?ta.value+' ':'')+t; ta.dispatchEvent(new Event('input',{bubbles:true}));};
+      rec.onerror=()=>{msg.textContent='음성 인식에 실패했어요. 글로 입력해 주세요.';};
+      rec.onend=()=>{btn.textContent='🎤 말로 입력'; rec=null;};
+      btn.textContent='■ 듣는 중 (누르면 멈춤)'; msg.textContent=''; rec.start();
+    }catch{msg.textContent='이 브라우저에서는 음성 입력을 쓸 수 없어요.';}
+  };
+}
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t);}catch{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove();}
+  const o=btn.textContent; btn.textContent='복사됐어요 ✓'; setTimeout(()=>btn.textContent=o,1400);
+}
+function showCard(){
+  const o=orderData();
+  $('#showBody').innerHTML=`<div class="phead"><small><span>손님 상담 카드</span><span>가능 여부 확인 부탁드려요</span></small><div class="sum">${esc(summaryLine())}</div></div>
+   ${o.rows.length?`<div class="sec" style="padding:0 0 10px"><dl class="spec">${o.rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.val)}</dd>`).join('')}</dl></div>`:''}
+   <div class="sec" style="padding:10px 0"><h4>걱정돼요 · 이건 피하고 싶어요</h4>${(o.donts.length||o.extra)?o.donts.map(d=>`<span class="tchip no">${esc(d)} ✕</span>`).join('')+(o.extra?`<span class="tchip no">${esc(o.extra)}</span>`:''):'<span class="tchip mute">따로 정하지 않았어요</span>'}</div>
+   ${o.hist.length?`<div class="sec" style="padding:10px 0"><h4>머리 이력</h4>${o.hist.map(h=>`<span class="tchip warn">${esc(h)}</span>`).join('')}</div>`:''}
+   <div class="sec" style="padding:10px 0 0"><h4>시작 전에 확인하고 싶어요</h4>${o.checks.slice(0,3).map(c=>`<div class="q">${esc(c)}</div>`).join('')}</div>`;
+  const dlg=$('#showDlg'); dlg.showModal(); dlg.scrollTop=0;
+}
+const A={
+ role(d){S.role=d.r; save(); V.stack=[]; V.name='home'; render();},
+ switchRole(){S.role=null; save(); V.stack=[]; V.name='role'; render();},
+ go(d){nav(d.n);},
+ back(){ if(V.name==='ask'&&V.i>0){V.i--; return render();} const p=V.stack.pop(); if(p){V.name=p.name; V.i=p.i;} else V.name='home'; V.aiHtml=''; render(); },
+ startSay(){nav('say');},
+ ex(d){const ta=$('#say'); ta.value=(ta.value?ta.value.replace(/\s+$/,'')+'. ':'')+d.v; S.text=ta.value; save(); },
+ line(d){S.line=(S.line===d.v)?null:d.v; save(); render();},
+ startAsk(){ if(!S.line) return; buildQueue(); nav('ask'); },
+ opt(d){const it=V.q[V.i]; pickAmb(it.id,+d.i); render();},
+ hist(d){const v=d.v; if(v==='none') S.hist=S.hist.includes('none')?[]:['none']; else {S.hist=S.hist.filter(x=>x!=='none'); const i=S.hist.indexOf(v); if(i>=0) S.hist.splice(i,1); else S.hist.push(v);} save(); render();},
+ dont(d){const i=S.dont.indexOf(d.v); if(i>=0) S.dont.splice(i,1); else S.dont.push(d.v); save(); render();},
+ skipQ(){const it=V.q[V.i]; if(it.t==='amb'&&!S.skip.includes(it.id)) S.skip.push(it.id); save(); A.nextQ();},
+ nextQ(){ if(V.i>=V.q.length-1){ V.name='card'; V.aiHtml=''; render(); } else { V.i++; render(); } },
+ editAnswers(){ buildQueue(); V.name='ask'; render(); },
+ restart(){ const role=S.role; S=Object.assign({},DEF,{role,hist:[],slots:{},dont:[],res:{},skip:[]}); save(); V={name:'home',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''}; render(); },
+ show(){showCard();},
+ copy(d,el){copyText(orderText(),el);},
+ dex(d){const ta=$('#dec'); ta.value=d.v; V.dtext=d.v; renderDecode();},
+ ack(d){V.ack[d.k]=+d.v; renderDecode(true);},
+ ai(d,el){runAi(d.m,el);}
+};
+function renderDecode(refocus){
+  const ta0=$('#dec'), pos=ta0?ta0.selectionStart:0, had=document.activeElement===ta0;
+  const v=decodeView(V.name==='explain'); $('#main').classList.remove('anim'); $('#main').innerHTML=v.main;
+  const ta=$('#dec'); ta.value=V.dtext;
+  if(refocus&&had){ ta.focus(); try{ta.setSelectionRange(pos,pos)}catch{} }
+  if($('#mic')) setupMic($('#mic'),$('#micMsg'));
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const fn=A[b.dataset.act]; if(fn) fn(b.dataset,b,e);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='say'){ S.text=t.value; save(); }
+  else if(t.id==='dontText'){ S.dontText=t.value; save(); }
+  else if(t.id==='dec'){ V.dtext=t.value; clearTimeout(window._dr); window._dr=setTimeout(()=>renderDecode(true),350); }
+  else if(t.id==='dSearch'){ const q=t.value.trim(); $('#dList').innerHTML=TERMS.filter(x=>!q||(x.names+x.plain).includes(q)).map(x=>termCard({...x,key:x.id},false,false)).join('')||'<div class="note">찾는 용어가 없어요.</div>'; }
+});
+$('#showClose').onclick=()=>$('#showDlg').close();
 
 /* ============ AI (서버가 있을 때만) ============ */
-let aiOn=false;
-if(location.protocol.startsWith('http')) fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{aiOn=!!j?.translate; renderAiBtns();}).catch(()=>{});
-function renderAiBtns(){
-  const a=$('#aAi'), b=$('#bAi');
-  if(!aiOn){ if(!a.innerHTML) a.innerHTML=''; return; }
-  if(!a.querySelector('#aAiBtn')) a.innerHTML='<div class="row" style="margin-top:10px"><button class="btn" id="aAiBtn" type="button">AI로 더 풀어보기</button></div><div id="aAiOut"></div>';
-  if(!b.querySelector('#bAiBtn')) b.innerHTML='<div class="row" style="margin-top:10px"><button class="btn" id="bAiBtn" type="button">AI로 더 풀어보기</button></div><div id="bAiOut"></div>';
-  $('#aAiBtn').disabled=!$('#aText').value.trim(); $('#bAiBtn').disabled=!$('#bText').value.trim();
-  $('#aAiBtn').onclick=()=>runAi('toDesigner',$('#aText').value,$('#aAiOut'),$('#aAiBtn'));
-  $('#bAiBtn').onclick=()=>runAi('toConsumer',$('#bText').value,$('#bAiOut'),$('#bAiBtn'));
-}
-async function runAi(mode,text,out,btn){
-  btn.disabled=true; out.innerHTML='<div class="hint">AI가 풀어 쓰는 중이에요… (10~30초)</div>';
+if(location.protocol.startsWith('http')) fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{aiOn=!!j?.translate; if(aiOn&&(V.name==='card'||V.name==='decode')) render();}).catch(()=>{});
+async function runAi(mode,btn){
+  const text=mode==='toDesigner'?S.text:V.dtext; const out=$('#aiOut');
+  if(!text.trim()){ out.innerHTML='<div class="box">먼저 말을 입력해 주세요.</div>'; return; }
+  btn.disabled=true; out.innerHTML='<div class="note">AI가 풀어 쓰는 중이에요… (10~30초)</div>';
   try{
     const ctx=mode==='toDesigner'?{line:S.line,history:S.hist,chosen:Object.fromEntries(Object.entries(S.slots).map(([k,v])=>[k,(getOpt(k,v)||{}).l]))}:{};
     const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,text,context:ctx})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.result) throw new Error(j.error||'번역에 실패했어요.');
-    out.innerHTML=renderAi(mode,j.result);
-  }catch(e){ out.innerHTML=`<div class="hint">${esc(e.message||'번역에 실패했어요.')}</div>`; }
+    V.aiHtml=renderAi(mode,j.result); out.innerHTML=V.aiHtml;
+  }catch(e){ out.innerHTML=`<div class="box">${esc(e.message||'번역에 실패했어요.')}</div>`; }
   finally{ btn.disabled=false; }
 }
 function renderAi(mode,r){
-  const L=a=>`<ul class="plain">${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
-  if(mode==='toDesigner') return `<div class="card"><h3>AI 정리</h3><p style="margin:0 0 8px">${esc(r.summary)}</p>
-    <dl class="ord">${r.order.map(o=>`<dt>${esc(o.item)}</dt><dd>${esc(o.text)}</dd>`).join('')}</dl>
-    ${r.dont.length?`<div class="box warn"><b>하지 말 것</b>${L(r.dont)}</div>`:''}
-    ${r.clarifying_questions.length?`<div class="box"><b>제가 더 묻고 싶은 것</b>${L(r.clarifying_questions)}</div>`:''}
-    ${r.designer_checks.length?`<div class="box"><b>미용사에게 확인할 것</b>${L(r.designer_checks)}</div>`:''}
-    <div class="box"><b>이렇게 나올 거예요</b><p style="margin:4px 0 0">${esc(r.expectation)}</p></div><div class="hint">AI가 만든 참고용 정리예요.</div></div>`;
-  return `<div class="card"><h3>AI 풀이</h3><p style="margin:0 0 8px">${esc(r.summary)}</p>
-    ${r.terms.map(t=>`<div class="term"><b>${esc(t.term)}</b><p>${esc(t.plain)}</p><p><b style="font-size:13px;color:var(--mute)">이렇게 나와요</b><br>${esc(t.result)}</p>${t.caution?`<p style="color:var(--warn)">${esc(t.caution)}</p>`:''}${t.ask_back?`<div class="box">되물어 보세요: “${esc(t.ask_back)}”</div>`:''}</div>`).join('')}
-    <div class="box"><b>전체적으로는</b><p style="margin:4px 0 0">${esc(r.overall_expectation)}</p></div>
-    ${r.questions_to_ask.length?`<div class="box"><b>이것도 물어보세요</b>${L(r.questions_to_ask)}</div>`:''}<div class="hint">AI가 만든 참고용 풀이예요.</div></div>`;
+  const L=a=>`<ul style="margin:4px 0 0;padding-left:18px;font-size:15px">${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(mode==='toDesigner') return `<div class="mine" style="margin-top:6px"><h4>AI 정리</h4><p style="margin:0 0 6px;font-size:15.5px">${esc(r.summary)}</p>
+    ${r.order.map(o=>`<p style="margin:3px 0;font-size:15px"><b>${esc(o.item)}</b> ${esc(o.text)}</p>`).join('')}
+    ${r.dont.length?`<p style="margin:8px 0 0"><b>하지 말 것</b></p>${L(r.dont)}`:''}
+    ${r.clarifying_questions.length?`<p style="margin:8px 0 0"><b>제가 더 묻고 싶은 것</b></p>${L(r.clarifying_questions)}`:''}
+    ${r.designer_checks.length?`<p style="margin:8px 0 0"><b>미용사에게 확인할 것</b></p>${L(r.designer_checks)}`:''}
+    <p style="margin:8px 0 0;font-size:15px"><b>이렇게 나올 거예요</b> ${esc(r.expectation)}</p><div class="note" style="margin:6px 0 0">AI가 만든 참고용 정리예요.</div></div>`;
+  return `<div class="mine" style="margin-top:6px"><h4>AI 풀이</h4><p style="margin:0 0 6px;font-size:15.5px">${esc(r.summary)}</p>
+    ${r.terms.map(t=>`<p style="margin:6px 0;font-size:15px"><b>${esc(t.term)}</b> ${esc(t.plain)}<br><span class="note" style="margin:0">이렇게 나와요: ${esc(t.result)}</span>${t.caution?`<br><span style="color:var(--warn)">${esc(t.caution)}</span>`:''}${t.ask_back?`<br>되물어 보세요: “${esc(t.ask_back)}”`:''}</p>`).join('')}
+    <p style="font-size:15px;margin:6px 0 0"><b>전체적으로는</b> ${esc(r.overall_expectation)}</p>${r.questions_to_ask.length?`<p style="margin:8px 0 0"><b>이것도 물어보세요</b></p>${L(r.questions_to_ask)}`:''}<div class="note" style="margin:6px 0 0">AI가 만든 참고용 풀이예요.</div></div>`;
 }
 
-/* ============ 시작 ============ */
-$('#aText').value=S.aText||''; $('#dontText').value=S.dontText||'';
-renderA(); renderDict();
+render();
 </script>
 <noscript>이 앱은 JavaScript가 필요해요.</noscript>
 </body>
