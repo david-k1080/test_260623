@@ -8,6 +8,7 @@
   2. 부정 테스트: 틀린 스펙(주장 불일치·없는 키·퍼널 단조 위반·워터폴 합계 불일치·범프 순위 오류)이 빌드를 멈추는가
   3. 결측(null) 스펙이 해석되고 세 타깃으로 빌드되는가
   4. 세 타깃 빌드: HTML·PPTX·XLSX가 생성되고 다시 열리는가 (슬라이드·시트 수)
+  4b. 불확실성 표현(v1.1): 통계 checks 5종이 맞으면 통과·틀리면 멈추는가, 구간 수염(네이티브 오차 막대)·속 빈 표식·숫자 기준선이 PPT·엑셀에 들어가는가
   5. 테마: 모든 테마가 라이트·다크에서 데이터색 4슬롯 이상 검증을 통과하는가
   6. 브라우저(선택): 슬라이드 생성, Viz.register, 내보내기(CSV/SVG/PNG), 접근성 패턴, 범례 강조·드래그 확대·동기화·다운샘플링·결측, 페이지 오류 없음
 """
@@ -62,7 +63,7 @@ try:
     else: print("  ⚠️  update.sh 동작 테스트는 건너뜀 (git 저장소·커밋·bash 필요)")
 
     print("1. 스펙 해석 (--strict)")
-    for name in ("charts.json", "example_campaign_review.json", "example_minimal.json"):
+    for name in ("charts.json", "example_campaign_review.json", "example_minimal.json", "example_uncertainty.json"):
         ok, out = run(ROOT / "spec" / "resolve.py", ROOT / "spec" / name, tmp / f"{name}.resolved.json", "--strict"); check(f"{name} 해석", ok, out[-160:])
 
     print("2. 부정 테스트 (실패해야 통과)")
@@ -104,6 +105,51 @@ try:
         check("XLSX 불렛: 재계산 달성률·소수 서식", not bad, ", ".join(bad))
     except Exception as e: check("PPTX/XLSX 재열기", False, str(e))
     ok, out = run(ROOT / "pptx" / "build_pptx.py", "viva", "dark", "soft", "--spec", spec, "--out", tmp / "ds.pptx"); check("PPTX 다크+소프트 변형", ok, out[-120:])
+
+    print("4b. 불확실성 표현 (v1.1: 통계 checks·구간 수염·속 빈 표식·숫자 기준선)")
+    unc = load(ROOT / "spec" / "example_uncertainty.json")
+    def umut(fn, label, expect_fail=True):
+        c = json.loads(json.dumps(unc)); fn({x["id"]: x for x in c["charts"]}); p = tmp / "unc_mut.json"; p.write_text(json.dumps(c, ensure_ascii=False), encoding="utf8")
+        ok, out = run(ROOT / "spec" / "resolve.py", p, tmp / "unc_mut.out.json", ok_codes=(2,) if expect_fail else (0,)); check(f"{label} → {'빌드 중단' if expect_fail else '통과'}", ok, out[-140:])
+    def rank_flip(m): s_ = m["rank"]["data"]["series"]; s_[0]["ranks"] = [1, 2, 1]; s_[2]["ranks"] = [3, 1, 3]
+    def defs(confirmed):
+        def f(m):
+            for mm in m["ctr"]["data"]["meta"].values(): mm["def"] = "클릭 ÷ 노출"
+            if not confirmed: m["ctr"]["data"]["meta"]["동영상"]["def"] = {"key": "클릭 ÷ 노출", "confirmed": False}
+            m["ctr"]["checks"].append({"kind": "same_definition"})
+        return f
+    umut(lambda m: m["cpa"]["checks"].append({"kind": "prob_at_least", "name": "SNS 피드", "min": .8}), "prob_at_least: 최저 확률 0.37 < 0.8")
+    umut(lambda m: m["cpa"]["checks"].append({"kind": "ci_excludes_ref", "name": "디스플레이"}), "ci_excludes_ref: 구간이 목표를 걸침")
+    umut(lambda m: m["cpa"]["checks"].append({"kind": "min_volume", "names": ["동영상"], "min": 30}), "min_volume: 전환 6건 < 30")
+    umut(lambda m: m["ctr"]["checks"].append({"kind": "robust_top_is", "name": "검색 광고"}), "robust_top_is(막대): 구간이 안 겹치는 1위", expect_fail=False)
+    umut(lambda m: (m["ctr"]["data"]["meta"]["SNS 스토리"].update(hi=3.5), m["ctr"]["checks"].append({"kind": "robust_top_is", "name": "검색 광고"})), "robust_top_is(막대): 2위 구간과 겹침")
+    umut(rank_flip, "robust_top_is(범프): 한 기준에서 2위")
+    umut(defs(True), "same_definition: 정의가 같고 확인됨", expect_fail=False)
+    umut(defs(False), "same_definition: 미확인 정의 포함")
+    umut(lambda m: m["map"]["checks"].append({"kind": "quadrant_is", "quadrant": "br", "name": "A·봄 컷"}), "quadrant_is: '·'가 든 이름도 대조")
+    umut(lambda m: m["map"]["data"]["points"][0].update(y_lo=170), "구간 하한 > 상한")
+    umut(lambda m: m["map"]["data"]["points"][0].update(status="maybe"), "알 수 없는 status")
+    us = tmp / "unc.resolved.json"; run(ROOT / "spec" / "resolve.py", ROOT / "spec" / "example_uncertainty.json", us)
+    for tgt, script, extra in (("html", "html/build_html.py", []), ("pptx", "pptx/build_pptx.py", ["cloud"]), ("xlsx", "xlsx/build_xlsx.py", ["cloud"])):
+        ok, out = run(ROOT / script, *extra, "--spec", us, "--out", tmp / f"unc.{tgt}"); check(f"불확실성 덱 {tgt.upper()}", ok, out[-160:])
+    try:
+        import zipfile, re as re_, openpyxl
+        def charts_of(path, pre): z = zipfile.ZipFile(path); return [z.read(n).decode("utf8") for n in sorted(z.namelist()) if n.startswith(pre) and n.endswith(".xml") and "/_rels/" not in n]
+        eb = lambda x: len(re_.findall(r"<c:errBars[ >]", x))
+        pc = charts_of(tmp / "unc.pptx", "ppt/charts/chart"); bar = [x for x in pc if "<c:barChart>" in x][0]; bub = [x for x in pc if "<c:bubbleChart>" in x][0]
+        check("PPTX: 막대·사분면에 네이티브 오차 막대", eb(bar) == 1 and eb(bub) == 1, f"막대 {eb(bar)}, 사분면 {eb(bub)}")
+        check("PPTX: 막대 값 라벨이 모든 점에 (점 하나만 바꾸면 나머지가 사라지던 문제)", len(re_.findall(r"<c:dLbl>", bar)) == len(unc["charts"][0]["data"]["items"]), str(len(re_.findall(r"<c:dLbl>", bar))))
+        check("PPTX: 속 빈 표식(채움 없음)", "<a:noFill/>" in bar and bub.count("<a:noFill/>") >= 4, "")
+        xc = charts_of(tmp / "unc.xlsx", "xl/charts/chart"); xbar = [x for x in xc if "<c:barDir val=\"bar\"/>" in x][0]; xsc = [x for x in xc if "<c:scatterChart>" in x][0]
+        check("XLSX: 막대·사분면 오차 막대 (표의 수염 열 참조)", eb(xbar) == 1 and eb(xsc) >= 1 and "<c:plus><c:numRef>" in xbar and "<c:plus><c:numRef>" in xsc, f"막대 {eb(xbar)}, 사분면 {eb(xsc)}")
+        wbx = openpyxl.load_workbook(tmp / "unc.xlsx"); ref_v = [c for c in load(us)["charts"] if c["id"] == "ctr"][0]["options"]["ref"]["value"]
+        wsb = [w for w in wbx.worksheets if w.cell(5, 2).value == "항목" and "기준 대비" in [c.value for c in w[5]]][0]; n_ = len(unc["charts"][0]["data"]["items"])
+        check("XLSX 막대: 숫자 기준선 행(평균 아님)", str(wsb.cell(6 + n_, 2).value).startswith("기준선 ·") and wsb.cell(6 + n_, 3).value == ref_v, f"{wsb.cell(6 + n_, 2).value} = {wsb.cell(6 + n_, 3).value}")
+        wsq = [w for w in wbx.worksheets if "사분면" in [c.value for c in w[5]]][0]; k_ = len(unc["charts"][2]["data"]["points"])
+        check("XLSX 사분면: 기준선 = 중앙값(MEDIAN)·숫자(100)", str(wsq.cell(6 + k_, 3).value).startswith("=MEDIAN(") and wsq.cell(6 + k_, 4).value == 100, f"{wsq.cell(6 + k_, 3).value}, {wsq.cell(6 + k_, 4).value}")
+        from pptx import Presentation
+        check("불확실성 덱 슬라이드·시트 수", len(Presentation(str(tmp / "unc.pptx")).slides) == 4 and len(wbx.sheetnames) == 4, "")
+    except Exception as e: check("불확실성 덱 PPTX/XLSX 점검", False, repr(e))
 
     print("5. 테마 검증")
     sys.path.insert(0, str(ROOT / "design")); import oklch

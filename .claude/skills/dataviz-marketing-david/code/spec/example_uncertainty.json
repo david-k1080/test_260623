@@ -1,0 +1,325 @@
+{
+ "version": 1,
+ "meta": {
+  "deck": "불확실성 표현 예시",
+  "source": "출처: 합성 예시 데이터(실제 캠페인 아님) · 구간 = 90%"
+ },
+ "charts": [
+  {
+   "id": "ctr",
+   "type": "bars",
+   "eyebrow": "01  매체별 CTR",
+   "title": "{{top1_name}} CTR {{top1:n1}}% · 합산 CTR보다 높은 매체 {{n_above_ref}}곳",
+   "sub": "CTR(%) · 수염 = 90% 구간 · 기준선 = 합산 CTR(클릭 합 ÷ 노출 합) · 속 빈 막대 = 클릭 30건 미만",
+   "data": {
+    "items": [
+     [
+      "검색 광고",
+      3.2
+     ],
+     [
+      "SNS 피드",
+      1.2
+     ],
+     [
+      "동영상",
+      0.7
+     ],
+     [
+      "디스플레이",
+      0.5
+     ],
+     [
+      "SNS 스토리",
+      1.83
+     ]
+    ],
+    "meta": {
+     "검색 광고": {
+      "lo": 3.07,
+      "hi": 3.33,
+      "n": 1600
+     },
+     "SNS 피드": {
+      "lo": 1.17,
+      "hi": 1.23,
+      "n": 4800
+     },
+     "동영상": {
+      "lo": 0.68,
+      "hi": 0.73,
+      "n": 2100
+     },
+     "디스플레이": {
+      "lo": 0.49,
+      "hi": 0.51,
+      "n": 4500
+     },
+     "SNS 스토리": {
+      "lo": 1.28,
+      "hi": 2.56,
+      "n": 22,
+      "status": "lack"
+     }
+    }
+   },
+   "options": {
+    "unit": "%",
+    "digits": 2,
+    "metric": "CTR",
+    "ref": {
+     "value": 0.79,
+     "label": "합산 CTR {{ref_value}}%"
+    }
+   },
+   "checks": [
+    {
+     "kind": "top_is",
+     "names": [
+      "검색 광고"
+     ]
+    },
+    {
+     "kind": "ci_excludes_ref",
+     "name": "검색 광고"
+    },
+    {
+     "kind": "min_volume",
+     "names": [
+      "검색 광고"
+     ],
+     "min": 30
+    }
+   ]
+  },
+  {
+   "id": "cpa",
+   "type": "bullet",
+   "eyebrow": "02  전환 CPA 목표",
+   "title": "SNS 피드·검색 광고 CPA 목표 달성 · 구간 전체가 목표 안",
+   "sub": "CPA(원) · 목표 22,000원 · 수염 = 90% 구간 · 1위는 확률 문턱(0.8) 미만이라 쓰지 않음",
+   "data": {
+    "items": [
+     {
+      "name": "검색 광고",
+      "actual": 18500,
+      "target": 22000,
+      "unit": "원",
+      "lower_is_better": true,
+      "lo": 15959,
+      "hi": 21547,
+      "p": 0.62,
+      "n": 120
+     },
+     {
+      "name": "SNS 피드",
+      "actual": 17900,
+      "target": 22000,
+      "unit": "원",
+      "lower_is_better": true,
+      "lo": 15026,
+      "hi": 21466,
+      "p": 0.37,
+      "n": 85
+     },
+     {
+      "name": "디스플레이",
+      "actual": 26800,
+      "target": 22000,
+      "unit": "원",
+      "lower_is_better": true,
+      "lo": 20814,
+      "hi": 34998,
+      "p": 0.01,
+      "n": 40
+     },
+     {
+      "name": "동영상",
+      "actual": 31000,
+      "target": 22000,
+      "unit": "원",
+      "lower_is_better": true,
+      "lo": 16635,
+      "hi": 63138,
+      "p": 0.0,
+      "n": 6,
+      "status": "lack"
+     }
+    ]
+   },
+   "checks": [
+    {
+     "kind": "ci_excludes_ref",
+     "name": "SNS 피드"
+    },
+    {
+     "kind": "ci_excludes_ref",
+     "name": "검색 광고"
+    },
+    {
+     "kind": "min_volume",
+     "names": [
+      "SNS 피드",
+      "검색 광고"
+     ],
+     "min": 30
+    }
+   ]
+  },
+  {
+   "id": "map",
+   "type": "quadrant",
+   "eyebrow": "03  소재 지도",
+   "title": "확대 확정은 A·봄 컷 1개 · 보류 {{n_hold}}개 · 데이터 부족 {{n_lack}}개",
+   "sub": "x = 지출 비중(%) · y = 효율 지수(같은 라인 나머지 소재 = 100) · 수염 = 90% 구간 · 속 빈 원 = 판정 보류, 점선 원 = 데이터 부족",
+   "data": {
+    "points": [
+     {
+      "name": "A·봄 컷",
+      "x": 9.0,
+      "y": 141,
+      "y_lo": 118,
+      "y_hi": 166,
+      "p": 0.99,
+      "n": 64,
+      "size": 90
+     },
+     {
+      "name": "A·제품 컷",
+      "x": 18.5,
+      "y": 96,
+      "y_lo": 80,
+      "y_hi": 113,
+      "n": 51,
+      "size": 185,
+      "status": "hold"
+     },
+     {
+      "name": "B·후기",
+      "x": 22.0,
+      "y": 128,
+      "y_lo": 101,
+      "y_hi": 158,
+      "p": 0.96,
+      "n": 33,
+      "size": 220,
+      "status": "hold"
+     },
+     {
+      "name": "B·리뷰 숏폼",
+      "x": 30.5,
+      "y": 72,
+      "y_lo": 61,
+      "y_hi": 84,
+      "n": 88,
+      "size": 305
+     },
+     {
+      "name": "C·브랜드 컷",
+      "x": 6.0,
+      "y": 110,
+      "y_lo": 62,
+      "y_hi": 171,
+      "n": 4,
+      "size": 60,
+      "status": "lack"
+     },
+     {
+      "name": "C·할인",
+      "x": 14.0,
+      "y": 104,
+      "y_lo": 88,
+      "y_hi": 121,
+      "n": 40,
+      "size": 140,
+      "status": "hold"
+     }
+    ]
+   },
+   "options": {
+    "x_label": "지출 비중",
+    "y_label": "효율 지수",
+    "size_label": "소진",
+    "x_unit": "%",
+    "x_ref": "median",
+    "y_ref": 100,
+    "quadrants": {
+     "tl": "이관 받을 곳",
+     "tr": "키우기",
+     "br": "OFF·이관 후보",
+     "bl": "지켜보기"
+    }
+   },
+   "checks": [
+    {
+     "kind": "quadrant_is",
+     "quadrant": "tl",
+     "name": "A·봄 컷"
+    },
+    {
+     "kind": "ci_excludes_ref",
+     "name": "A·봄 컷"
+    },
+    {
+     "kind": "prob_at_least",
+     "name": "A·봄 컷",
+     "min": 0.975
+    },
+    {
+     "kind": "min_volume",
+     "name": "A·봄 컷",
+     "min": 30
+    }
+   ]
+  },
+  {
+   "id": "rank",
+   "type": "bump",
+   "eyebrow": "04  인지 라인 순위 견고성",
+   "title": "동영상 A 가중치 세트 모두에서 1위",
+   "sub": "순위(1 = 가장 효율적) · 가중치 세트별",
+   "data": {
+    "x": [
+     "계획 단가",
+     "가치 가중",
+     "어텐션 환산"
+    ],
+    "series": [
+     {
+      "name": "동영상 A",
+      "ranks": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "name": "동영상 B",
+      "ranks": [
+       2,
+       3,
+       2
+      ]
+     },
+     {
+      "name": "숏폼",
+      "ranks": [
+       3,
+       2,
+       3
+      ]
+     }
+    ]
+   },
+   "options": {
+    "highlight": "동영상 A"
+   },
+   "checks": [
+    {
+     "kind": "robust_top_is",
+     "name": "동영상 A"
+    }
+   ]
+  }
+ ]
+}
