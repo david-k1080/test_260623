@@ -160,15 +160,18 @@ const SLOTS=[
   {k:'keep',l:'지금 길이 그대로, 끝만 정리',d:'길이는 지금 그대로 두고 끝선만 1cm 정도 정리해 주세요.',c:'길이는 거의 그대로이고 끝만 깔끔해져요.'},
   {k:'cut3',l:'2~3cm 줄이기',d:'지금 길이에서 2~3cm 줄여 주세요.',c:'가벼워지는 정도이고 확 짧아진 느낌은 아니에요.'},
   {k:'cut5',l:'5cm 이상 줄이기',d:'지금 길이에서 5cm 이상 줄이고 싶어요. 정확한 기준점은 자르기 전에 같이 확인해 주세요.',c:'머리 모양이 눈에 띄게 달라져요.'},
-  {k:'chin',l:'턱선까지',for:ML,d:'턱선 길이로 잘라 주세요.',c:'단발 길이예요. 목선이 드러나요.'},
-  {k:'collar',l:'쇄골 근처',for:ML,d:'쇄골에 닿는 길이로 잘라 주세요.',c:'어깨에 닿을 듯 말 듯한 중단발이에요.'},
+  {k:'chin',l:'턱선까지',g:['f'],d:'턱선 길이로 잘라 주세요.',c:'단발 길이예요. 목선이 드러나요.'},
+  {k:'collar',l:'쇄골 근처',for:ML,g:['f'],d:'쇄골에 닿는 길이로 잘라 주세요.',c:'어깨에 닿을 듯 말 듯한 중단발이에요.'},
   {k:'shoulder',l:'어깨에 닿는 길이',for:ML,d:'어깨에 살짝 닿는 길이로 잘라 주세요.',c:'어깨선에 걸리는 길이예요.'},
-  {k:'chest',l:'가슴 길이',for:['long'],d:'가슴 길이로 유지하며 끝선을 정리해 주세요.',c:'길이감은 유지돼요.'}]},
- {id:'top',label:'윗머리 길이',for:SH,opts:[
+  {k:'chest',l:'가슴 길이',for:['long'],d:'가슴 길이로 유지하며 끝선을 정리해 주세요.',c:'길이감은 유지돼요.'},
+  {k:'ear',l:'귀 라인 (귀가 보이게)',for:['short'],g:['f'],d:'귀가 보이는 귀 라인 길이로 잘라 주세요.',c:'귀와 목선이 드러나는 숏 길이예요.'},
+  {k:'cover',l:'귀를 덮는 길이',for:['short','mid'],g:['m'],d:'귀를 덮는 길이로 남겨 주세요.',c:'귀를 가리는 자연스러운 길이예요.'},
+  {k:'nape',l:'목덜미에 닿는 길이',for:['mid','long'],g:['m'],d:'목덜미에 닿는 길이로 남겨 주세요.',c:'뒷목에 머리가 닿는 중간 길이예요.'}]},
+ {id:'top',label:'윗머리 길이',for:SH,g:['m'],opts:[
   {k:'t35',l:'3~5cm (짧게)',d:'윗머리는 3~5cm 남겨 주세요.',c:'손질이 거의 필요 없고 가벼운 짧은 머리예요.'},
   {k:'t68',l:'6~8cm (보통)',d:'윗머리는 6~8cm 남겨 주세요.',c:'가르마나 앞머리 모양을 낼 수 있는 길이예요.'},
   {k:'t912',l:'9~12cm (길게)',d:'윗머리는 9~12cm 남겨 주세요.',c:'넘기거나 웨이브를 낼 수 있어요. 손질은 필요해요.'}]},
- {id:'sides',label:'옆·귀 주변',for:SH,opts:[
+ {id:'sides',label:'옆·귀 주변',for:SH,g:['m'],opts:[
   {k:'fade3',l:'아주 짧게 페이드',d:'옆과 뒤는 바리깡 3mm에서 시작해 위로 갈수록 점점 길어지는 페이드로 해주세요.',c:'옆이 피부가 비칠 만큼 짧고 선명해요. 되돌리려면 시간이 걸려요.',irr:true},
   {k:'fade6',l:'짧게 페이드',d:'옆과 뒤는 바리깡 6mm에서 시작해 위로 갈수록 점점 길어지는 페이드로 해주세요.',c:'옆·뒤가 짧고 깔끔한 인상이에요. 귀 주변이 드러나요.',irr:true},
   {k:'block9',l:'투블럭',d:'옆은 바리깡 9mm로 하고 윗머리와 경계가 보이는 투블럭으로 해주세요.',c:'옆과 윗머리가 구분돼 보이는 또렷한 모양이에요.',irr:true},
@@ -176,15 +179,19 @@ const SLOTS=[
  {id:'back',label:'뒷머리·목덜미',opts:[
   {k:'nick',l:'목덜미 라인만 가볍게',d:'뒷머리는 바리깡을 쓰지 말고 가위로 목덜미 라인만 가볍게 정리해 주세요.',c:'뒷머리 길이는 거의 그대로이고 목 뒤만 깔끔해져요.'},
   {k:'taper',l:'목선이 보이게 점점 짧게',d:'뒷머리는 목선이 보이게 아래로 갈수록 짧아지게 해주세요. 바리깡을 쓴다면 몇 mm인지 먼저 알려 주세요.',c:'목 뒤가 시원하게 드러나요. 자르고 나면 되돌리기 어려워요.',irr:true},
-  {k:'keepb',l:'뒷머리는 그대로',d:'뒷머리 길이는 그대로 유지해 주세요.',c:'뒷모습은 거의 변하지 않아요.'}]},
+  {k:'keepb',l:'뒷머리는 그대로',d:'뒷머리 길이는 그대로 유지해 주세요.',c:'뒷모습은 거의 변하지 않아요.'},
+  {k:'round',l:'끝선을 둥글게 (U라인)',g:['f'],d:'뒷머리 끝선은 둥글게(U라인) 정리해 주세요.',c:'뒷모습 끝선이 부드러운 곡선으로 떨어져요.'}]},
  {id:'bangs',label:'앞머리·가르마',opts:[
   {k:'none',l:'앞머리 없이 이마 드러내기',d:'앞머리는 만들지 않고 이마를 드러내 주세요.',c:'이마가 시원하게 보여요.'},
   {k:'see',l:'시스루뱅 (살짝 비치게)',d:'눈썹이 살짝 비치는 시스루뱅으로, 숱은 얇게 해주세요.',c:'이마가 가볍게 가려지고 부드러운 인상이에요.'},
   {k:'full',l:'풀뱅 (눈썹 위 일자)',d:'눈썹 위 길이의 풀뱅으로 해주세요.',c:'이마가 거의 가려지고 어려 보이는 인상이에요. 짧게 자르면 되돌리기 어려워요.',irr:true},
   {k:'short',l:'짧은 앞머리 (크롭)',d:'앞머리는 눈썹 위로 짧게 일자에 가깝게 해주세요.',c:'이마가 가려지지만 짧아서 기르기까지 시간이 걸려요.',irr:true},
   {k:'side',l:'사이드뱅 (옆으로 흐르게)',d:'앞머리는 옆으로 자연스럽게 흐르는 사이드뱅으로 해주세요.',c:'이마 일부만 가려지고 자연스러워요.'},
-  {k:'curtain',l:'커튼뱅 (가운데 갈라지게)',d:'가운데에서 양옆으로 갈라지는 커튼뱅으로 해주세요.',c:'얼굴선을 부드럽게 감싸요.'},
-  {k:'part',l:'가르마로 넘기기 (7:3)',d:'앞머리 없이 7:3 가르마로 옆으로 흐르게 해주세요.',c:'이마가 비스듬히 가려지고 단정해요.'}]},
+  {k:'curtain',l:'커튼뱅 (가운데 갈라지게)',g:['f'],d:'가운데에서 양옆으로 갈라지는 커튼뱅으로 해주세요.',c:'얼굴선을 부드럽게 감싸요.'},
+  {k:'part',l:'가르마로 넘기기 (7:3)',g:['m'],d:'앞머리 없이 7:3 가르마로 옆으로 흐르게 해주세요.',c:'이마가 비스듬히 가려지고 단정해요.'},
+  {k:'up',l:'앞머리 올리기 (이마 드러냄)',g:['m'],d:'앞머리는 위로 올려 이마를 드러내 주세요(올림 스타일).',c:'이마가 시원하게 드러나고 단정해요.'},
+  {k:'comma',l:'쉼표뱅 (C자 앞머리)',g:['f'],d:'끝이 쉼표(C자)로 말리는 앞머리로 해주세요.',c:'이마를 가리면서 부드러운 인상이에요.'},
+  {k:'cpart',l:'가르마 (센터·6:4)',g:['f'],d:'앞머리 없이 센터 또는 6:4 가르마로 해주세요.',c:'이마가 드러나고 얼굴선이 길어 보일 수 있어요.'}]},
  {id:'layer',label:'층(레이어)',opts:[
   {k:'none',l:'층 없이 한 길이로',d:'층 없이 끝선을 한 길이로 정리해 주세요(원랭스).',c:'끝선이 묵직하고 단정해요. 볼륨은 적어요.'},
   {k:'face',l:'얼굴 주변만 약하게',d:'얼굴 주변에만 약한 층을 넣어 주세요.',c:'얼굴선이 부드러워지고 전체 길이는 유지돼요.'},
@@ -201,12 +208,13 @@ const SLOTS=[
   {k:'reduce',l:'옆이 퍼지는 것 줄이기',d:'옆이 뜨고 퍼지는 편이라 옆머리를 눌러 붙게 정리해 주세요.',c:'옆선이 얌전해지고 얼굴이 갸름해 보여요.'}]},
  {id:'treat',label:'펌·매직',opts:[
   {k:'none',l:'시술 없이 커트만',d:'펌이나 매직 없이 커트만 해주세요.',c:'모양 변화는 커트로만 생겨요. 손상 부담이 적어요.'},
-  {k:'c',l:'C컬 (끝만 안쪽으로)',d:'끝을 안쪽으로 말리는 C컬 펌을 해주세요.',c:'끝이 안으로 말려 단정해 보여요. 시술 후 손질법이 중요해요.',irr:true},
-  {k:'s',l:'S컬 (물결 웨이브)',d:'중간부터 물결 모양의 S컬 펌을 해주세요.',c:'움직임이 있는 웨이브예요. 굵기는 사진으로 확인하세요.',irr:true},
+  {k:'c',l:'C컬 (끝만 안쪽으로)',g:['f'],d:'끝을 안쪽으로 말리는 C컬 펌을 해주세요.',c:'끝이 안으로 말려 단정해 보여요. 시술 후 손질법이 중요해요.',irr:true},
+  {k:'s',l:'S컬 (물결 웨이브)',g:['f'],d:'중간부터 물결 모양의 S컬 펌을 해주세요.',c:'움직임이 있는 웨이브예요. 굵기는 사진으로 확인하세요.',irr:true},
   {k:'soft',l:'잔웨이브 (결 정도)',d:'결이 느껴지는 잔웨이브 펌(셋팅·디지털 중 모질에 맞는 것)을 해주세요.',c:'머리 결이 살아나는 정도의 약한 웨이브예요.',irr:true},
   {k:'root',l:'뿌리 볼륨펌',d:'뿌리 쪽만 볼륨펌을 해주세요.',c:'정수리와 앞머리가 살아나요.',irr:true},
-  {k:'down',l:'다운펌 (옆 눌러주기)',d:'옆머리가 뜨는 부분만 다운펌으로 눌러 주세요.',c:'뜨는 옆머리가 붙어요. 한 달 정도 유지돼요.',irr:true},
-  {k:'magic',l:'곧게 펴기 (볼륨매직·매직)',d:'볼륨매직으로 곧게 펴 주세요.',c:'머리가 곧고 차분해져요. 손상 부담이 큰 시술이에요.',irr:true}]},
+  {k:'down',l:'다운펌 (옆 눌러주기)',g:['m'],d:'옆머리가 뜨는 부분만 다운펌으로 눌러 주세요.',c:'뜨는 옆머리가 붙어요. 한 달 정도 유지돼요.',irr:true},
+  {k:'magic',l:'곧게 펴기 (볼륨매직·매직)',d:'볼륨매직으로 곧게 펴 주세요.',c:'머리가 곧고 차분해져요. 손상 부담이 큰 시술이에요.',irr:true},
+  {k:'gpm',l:'가르마 펌 (앞머리 흐름·윗머리 볼륨)',g:['m'],d:'가르마 펌으로 앞머리 흐름과 윗머리 볼륨을 만들어 주세요.',c:'앞머리가 자연스럽게 흐르고 윗머리가 살아나요.',irr:true}]},
  {id:'color',label:'컬러',opts:[
   {k:'none',l:'염색 안 하기',d:'염색은 하지 않을 거예요.',c:'색은 그대로예요.'},
   {k:'dark',l:'자연스러운 블랙·다크 브라운',d:'자연스러운 블랙에서 다크 브라운 톤으로 해주세요.',c:'차분하고 단정한 색이에요.'},
@@ -227,8 +235,11 @@ const DONTS=[
  ['forehead_all','이마 다 드러내기','이마를 다 드러내는 모양은 싫어요.'],
  ['length_much','길이 많이 자르기','길이를 많이 자르지 말아 주세요. 정한 길이보다 짧아지면 곤란해요.'],
  ['thin_out','숱 너무 많이 치기','숱을 한 번에 많이 치지 말아 주세요.'],
- ['volume_much','볼륨 과하게','볼륨이 과하게 뜨는 건 싫어요.']
+ ['volume_much','볼륨 과하게','볼륨이 과하게 뜨는 건 싫어요.'],
+ ['dye_tone','원치 않는 컬러 톤','노란기·붉은기가 도는 원치 않는 색은 싫어요.'],
+ ['damage','손상 큰 시술','손상이 큰 시술은 피하고 싶어요.']
 ];
+const DONT_G={side_too_short:['m'],straight_bang:['f']};
 
 /* ============ 데이터: 애매한 말 ============ */
 // eff: 슬롯id → 옵션키 (해당 머리 길이 계열에 없는 옵션은 무시), add: 하지 말 것 추가
@@ -238,9 +249,10 @@ const AMBIG=[
   {l:'펌·염색한 티가 안 나는 것',eff:{},add:['perm_visible']},
   {l:'층·단차가 도드라지지 않는 것',eff:{layer:'face'},add:['many_layers']}]},
  {id:'clean',re:/깔끔|단정|정돈/,word:'깔끔하게·단정하게',q:"'깔끔·단정'은 어느 쪽인가요?",opts:[
-  {l:'옆·뒤를 짧고 또렷하게',eff:{sides:'fade6',back:'taper'}},
+  {l:'옆·뒤를 짧고 또렷하게',g:['m'],eff:{sides:'fade6',back:'taper'}},
   {l:'길이는 두고 삐져나온 머리만 정리',eff:{length:'keep',back:'nick'}},
-  {l:'앞머리가 눈을 찌르지 않게',eff:{bangs:'side'}}]},
+  {l:'앞머리가 눈을 찌르지 않게',eff:{bangs:'side'}},
+  {l:'끝선을 한 길이로 정돈하고 잔머리 정리',g:['f'],eff:{layer:'none',length:'keep'}}]},
  {id:'light',re:/가볍|가벼워/,word:'가볍게',q:"'가볍게'는 무엇을 줄이고 싶은 건가요?",opts:[
   {l:'길이를 줄여서',eff:{length:'cut3'}},
   {l:'숱을 줄여서 (부해 보여서)',eff:{density:'inner'},add:['thin_out']},
@@ -269,12 +281,13 @@ const AMBIG=[
   {l:'5~10분, 고데기 가능',eff:{care:'c10'}},
   {l:'시간 들여도 괜찮아요',eff:{care:'cmax'}}]},
  {id:'perm',re:/펌|웨이브|파마|컬|곱슬|스트레이트|매직/,word:'펌·웨이브',q:'어떤 모양을 떠올리세요?',opts:[
-  {l:'끝만 안쪽으로 (C컬)',eff:{treat:'c'}},
-  {l:'물결 웨이브 (S컬)',eff:{treat:'s'}},
+  {l:'끝만 안쪽으로 (C컬)',g:['f'],eff:{treat:'c'}},
+  {l:'물결 웨이브 (S컬)',g:['f'],eff:{treat:'s'}},
   {l:'결이 느껴지는 잔웨이브',eff:{treat:'soft'}},
   {l:'뿌리·정수리 볼륨만',eff:{treat:'root'}},
   {l:'곧게 펴고 싶어요',eff:{treat:'magic'}},
-  {l:'시술 없이 커트만',eff:{treat:'none'}}],
+  {l:'시술 없이 커트만',eff:{treat:'none'}},
+  {l:'가르마·앞머리 흐름 (가르마 펌)',g:['m'],eff:{treat:'gpm'}}],
   note:'"굵은 웨이브"처럼 굵기를 말해도 결과가 다르게 나온 사례가 많아요. 원하는 웨이브 사진을 꼭 같이 보여주세요.'},
  {id:'ugly',re:/촌스럽|이상|망한|별로|싫/,word:'촌스럽지 않게',q:'싫었던 모양은 어느 쪽인가요? (여러 개 선택)',multi:true,opts:[
   {l:'펌 티가 너무 나는 것',add:['perm_visible']},
@@ -290,15 +303,18 @@ const AMBIG=[
  {id:'forehead',re:/이마/,word:'이마',q:'이마는 어떻게 하고 싶으세요?',opts:[
   {l:'시스루뱅으로 살짝 덮기',eff:{bangs:'see'}},
   {l:'짧은 앞머리로 덮기',eff:{bangs:'short'}},
-  {l:'가르마로 옆으로 흘리기',eff:{bangs:'part'}},
-  {l:'그대로 드러내기',eff:{bangs:'none'},add:[]}]},
+  {l:'가르마로 옆으로 흘리기',g:['m'],eff:{bangs:'part'}},
+  {l:'그대로 드러내기',eff:{bangs:'none'},add:[]},
+  {l:'센터·6:4 가르마',g:['f'],eff:{bangs:'cpart'}}]},
  {id:'length',re:/짧게|길게|기르|자르고\s*싶|단발/,word:'길이',q:"'짧게·길게'는 어디까지인가요?",opts:[
   {l:'지금보다 2~3cm',eff:{length:'cut3'}},
-  {l:'턱선 (단발)',eff:{length:'chin'}},
-  {l:'귀가 드러나게 (짧은 머리)',eff:{sides:'fade6',top:'t68'}},
-  {l:'기르는 중이라 끝만',eff:{length:'keep'}}]},
+  {l:'턱선 (단발)',g:['f'],eff:{length:'chin'}},
+  {l:'귀가 드러나게 (짧은 머리)',g:['m'],eff:{sides:'fade6',top:'t68'}},
+  {l:'기르는 중이라 끝만',eff:{length:'keep'}},
+  {l:'귀 라인까지 (숏컷)',g:['f'],eff:{length:'ear'}}]},
  {id:'bangs',re:/앞머리/,word:'앞머리',q:'앞머리는 어떤 모양인가요?',opts:[
-  {l:'시스루뱅',eff:{bangs:'see'}},{l:'풀뱅',eff:{bangs:'full'}},{l:'사이드뱅',eff:{bangs:'side'}},{l:'커튼뱅',eff:{bangs:'curtain'}},{l:'앞머리 없이',eff:{bangs:'none'}}]},
+  {l:'시스루뱅',eff:{bangs:'see'}},{l:'풀뱅',g:['f'],eff:{bangs:'full'}},{l:'사이드뱅',eff:{bangs:'side'}},{l:'커튼뱅',g:['f'],eff:{bangs:'curtain'}},{l:'앞머리 없이',eff:{bangs:'none'}},
+  {l:'앞머리 올리기',g:['m'],eff:{bangs:'up'}},{l:'쉼표뱅',g:['f'],eff:{bangs:'comma'}}]},
  {id:'back',re:/뒤통수|뒷머리|뒤쪽|목덜미/,word:'뒷머리',q:'뒷머리는 어떻게 할까요?',opts:[
   {l:'목덜미 라인만 가볍게',eff:{back:'nick'}},{l:'점점 짧게',eff:{back:'taper'}},{l:'그대로',eff:{back:'keepb'}}],
   note:'뒷머리는 직접 보기 어려워서 가장 많이 사고가 나는 부위예요. 시술 중간에 거울로 확인해 달라고 하세요.'}
@@ -356,28 +372,35 @@ const NUMS=[
 const B_EX=['속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요','뒷머리는 네이프 라인만 정리할게요','쉐도우펌에 7레벨 애쉬로 톤다운 할게요','앞머리는 시스루뱅으로 7:3 가르마 탈게요','다운펌 하고 질감 처리 들어갈게요'];
 
 /* ============ 상태 ============ */
-const DEF={role:null,line:null,hist:[],slots:{},dont:[],dontText:'',text:'',res:{},skip:[],at:0,chk:{},base:''};
+const DEF={role:null,gender:null,line:null,hist:[],slots:{},dont:[],dontText:'',text:'',res:{},skip:[],at:0,chk:{},base:''};
 let S=Object.assign({},DEF,store.get('sal2.state',{}));
 if(!S.chk||S.chk===DEF.chk) S.chk={};
 const save=()=>store.set('sal2.state',S);
 let V={name:S.role?'home':'role',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''};
 let aiOn=false;
-const slotsFor=()=>SLOTS.filter(s=>!s.for||S.line&&s.for.includes(S.line));
+const okG=o=>!o.g||!S.gender||o.g.includes(S.gender);
+const dontOk=d=>!DONT_G[d]||!S.gender||DONT_G[d].includes(S.gender);
+const slotsFor=()=>SLOTS.filter(s=>(!s.for||S.line&&s.for.includes(S.line))&&okG(s));
 const getOpt=(sid,k)=>{const s=SLOTS.find(x=>x.id===sid);return s&&s.opts.find(o=>o.k===k)};
-const optsFor=s=>s.opts.filter(o=>!o.for||(S.line&&o.for.includes(S.line)));
+const optsFor=s=>s.opts.filter(o=>(!o.for||(S.line&&o.for.includes(S.line)))&&okG(o));
+function sanitize(){
+  const ok=slotsFor(), keep={};
+  SLOTS.forEach(sl=>{ const k=S.slots[sl.id]; if(!k||!ok.includes(sl)) return; const op=sl.opts.find(x=>x.k===k); if(op&&okG(op)&&(!op.for||(S.line&&op.for.includes(S.line)))) keep[sl.id]=k; });
+  S.slots=keep; S.dont=S.dont.filter(dontOk);
+}
 
 /* 협업의 어조: 지시("해 주세요")를 부탁("해 주시면 좋겠어요")으로 */
 const soft=t=>String(t).replace(/주세요\./g,'주시면 좋겠어요.').replace(/주세요$/,'주시면 좋겠어요');
 const SHORT={
- length:{keep:'끝만 정리',cut3:'2~3cm 줄임',cut5:'5cm 이상 줄임',chin:'턱선 길이',collar:'쇄골 길이',shoulder:'어깨 닿는 길이',chest:'가슴 길이'},
+ length:{keep:'끝만 정리',cut3:'2~3cm 줄임',cut5:'5cm 이상 줄임',chin:'턱선 길이',collar:'쇄골 길이',shoulder:'어깨 닿는 길이',chest:'가슴 길이',ear:'귀 라인 길이',cover:'귀 덮는 길이',nape:'목덜미 길이'},
  top:{t35:'윗머리 3~5cm',t68:'윗머리 6~8cm',t912:'윗머리 9~12cm'},
  sides:{fade3:'옆 3mm 페이드',fade6:'옆 6mm 페이드',block9:'투블럭 옆 9mm',scissor:'옆 가위컷'},
- back:{nick:'뒤 목덜미 라인만',taper:'뒤 점점 짧게',keepb:'뒤 그대로'},
- bangs:{none:'앞머리 없음',see:'시스루뱅',full:'풀뱅',short:'짧은 앞머리',side:'사이드뱅',curtain:'커튼뱅',part:'7:3 가르마'},
+ back:{nick:'뒤 목덜미 라인만',taper:'뒤 점점 짧게',keepb:'뒤 그대로',round:'뒤 끝선 둥글게'},
+ bangs:{none:'앞머리 없음',see:'시스루뱅',full:'풀뱅',short:'짧은 앞머리',side:'사이드뱅',curtain:'커튼뱅',part:'7:3 가르마',up:'앞머리 올림',comma:'쉼표뱅',cpart:'가르마(센터·6:4)'},
  layer:{none:'층 없음',face:'얼굴선 약한 층',all:'전체 층'},
  density:{none:'숱 유지',tip:'끝 질감',inner:'속숱 정리',surf:'겉 질감'},
  volume:{root:'뿌리 볼륨',top:'윗머리 볼륨',back:'뒤통수 볼륨',reduce:'옆 볼륨 눌러줌'},
- treat:{none:'시술 없음',c:'C컬 펌',s:'S컬 펌',soft:'잔웨이브 펌',root:'뿌리 볼륨펌',down:'다운펌',magic:'볼륨매직'},
+ treat:{none:'시술 없음',c:'C컬 펌',s:'S컬 펌',soft:'잔웨이브 펌',root:'뿌리 볼륨펌',down:'다운펌',magic:'볼륨매직',gpm:'가르마 펌'},
  color:{none:'염색 없음',dark:'블랙~다크브라운',brown:'따뜻한 브라운',ash:'애쉬 브라운'},
  care:{c3:'손질 3분 이내',c10:'손질 5~10분',cmax:'손질 시간 충분'}
 };
@@ -410,7 +433,7 @@ function orderData(){
 }
 function orderText(){
   const o=orderData(), L=['[미용사님께 드리는 상담 카드]', '요약: '+summaryLine()];
-  if(S.line) L.push('머리 계열: '+(LINES.find(x=>x[0]===S.line)||[])[1]);
+  if(S.gender||S.line) L.push('상담 계열: '+lineLabel(S));
   if(o.hist.length) L.push('최근 시술: '+o.hist.join(', '));
   L.push('원하는 모습 (가능한지 확인 부탁드려요):'); o.rows.forEach(r=>L.push(`- ${r.label}: ${r.long}`));
   if(o.dontLong.length){L.push('걱정돼요 / 피하고 싶어요:'); o.dontLong.forEach(d=>L.push(`  · ${d}`));}
@@ -428,6 +451,7 @@ function applyOpt(a,i){
     const s=SLOTS.find(x=>x.id===sid), op=s&&s.opts.find(x=>x.k===k); if(!op) return;
     if(s.for&&!(S.line&&s.for.includes(S.line))) return;
     if(op.for&&!(S.line&&op.for.includes(S.line))) return;
+    if(!okG(s)||!okG(op)) return;
     S.slots[sid]=k;
   });
   (o.add||[]).forEach(d=>{if(!S.dont.includes(d)) S.dont.push(d);});
@@ -476,6 +500,11 @@ function hlText(text,re){
 
 /* ============ 화면 ============ */
 const LINE_SHORT={short:['짧은 머리','귀·목이 보여요'],mid:['중간 길이','턱~어깨'],long:['긴 머리','어깨 아래']};
+const GEN={m:'남성 커트',f:'여성 커트'};
+const LINE_BY={m:{short:['짧은 머리','옆·뒤가 짧아 귀가 보여요'],mid:['중간 길이','귀를 덮고 목덜미 근처'],long:['긴 머리','목덜미 아래']},
+  f:{short:['숏·단발','귀 라인~턱선'],mid:['중단발','턱~어깨'],long:['긴 머리','어깨 아래']}};
+const lineInfo=(g,l)=>((LINE_BY[g]||{})[l])||LINE_SHORT[l];
+const lineLabel=st=>[GEN[st.gender],st.line?lineInfo(st.gender,st.line)[0]:''].filter(Boolean).join(' · ');
 const foot=(left,right)=>({foot:(left?left:'')+(right?right:'')});
 const views={
  role(){return {main:`<h1 class="hero">미용실 번역기</h1><p class="lead">머리를 말할 때 생기는 오해를 줄여 드려요.</p>
@@ -494,13 +523,17 @@ const views={
     ${has?`<button class="link" data-act="go" data-n="card" style="align-self:flex-start">지난 상담 카드 이어서 보기</button>`:''}
     ${HX.length?`<button class="link" data-act="go" data-n="history" style="align-self:flex-start">내 머리 기록 (${HX.length})</button>`:''}`};},
  say(){
-  const lines=LINES.map(([k])=>`<button class="opt ${S.line===k?'sel':''}" data-act="line" data-v="${k}"><b>${LINE_SHORT[k][0]}</b><span>${LINE_SHORT[k][1]}</span></button>`).join('');
+  const gens=['m','f'].map(g=>`<button class="opt ${S.gender===g?'sel':''}" data-act="gender" data-v="${g}"><b>${GEN[g]}</b><span>${g==='m'?'옆·뒤를 짧게 · 페이드 · 투블럭 · 가르마 펌':'단발 · 레이어드 · 펌 · 염색 · 앞머리'}</span></button>`).join('');
+  const lines=S.gender?LINES.map(([k])=>{ const li=lineInfo(S.gender,k); return `<button class="opt ${S.line===k?'sel':''}" data-act="line" data-v="${k}"><b>${li[0]}</b><span>${li[1]}</span></button>`; }).join(''):'';
   return {main:`<h2>원하는 머리를 말해 보세요</h2><p class="note">말하듯 편하게 적어도 돼요. 마음에 드는 점, 싫은 점, 고민을 아무거나요.</p>
     <textarea id="say" rows="4" maxlength="600" aria-label="원하는 머리 설명" placeholder="예) 깔끔하고 관리 편하게요. 숱 좀 쳐주세요. 이마가 넓어서 자연스럽게 덮고 싶어요.">${esc(S.text)}</textarea>
     <div class="row"><button class="chip" id="mic" type="button" hidden>🎤 말로 입력</button><span class="note" id="micMsg"></span></div>
     <div class="chips">${['깔끔하고 관리 편하게','숱 좀 쳐주세요','자연스럽게 층만 조금','조금만 다듬어주세요','촌스럽지 않게'].map(x=>`<button class="chip ex" data-act="ex" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-    <h2 style="font-size:19px;margin-top:8px">지금 머리 길이는요?</h2><div class="cols">${lines}</div>`,
-   ...foot('',`<button class="btn" id="sayNext" data-act="startAsk" ${S.line?'':'disabled'}>다음</button>`)};},
+    <h2 style="font-size:19px;margin-top:8px">어떤 커트 계열로 받으실 건가요?</h2>
+    <p class="note" style="margin-top:-6px">성별이 아니라 받고 싶은 커트·시술 계열로 골라 주세요. 미용실에서 용어와 가격이 이 기준으로 나뉘어요.</p>
+    <div class="cols" style="grid-template-columns:1fr 1fr">${gens}</div>
+    ${S.gender?`<h2 style="font-size:19px;margin-top:8px">지금 머리 길이는요?</h2><div class="cols">${lines}</div>`:''}`,
+   ...foot('',`<button class="btn" id="sayNext" data-act="startAsk" ${(S.line&&S.gender)?'':'disabled'}>다음</button>`)};},
  ask(){
   const it=V.q[V.i]; if(!it) return views.card();
   const last=V.i===V.q.length-1;
@@ -510,7 +543,7 @@ const views={
     main=`<div><div class="who">내가 한 말</div><div class="bubble">${hlText(S.text,a.re)}</div></div>
       <p class="note">같은 말도 미용사마다 다르게 알아들어요. 고르기만 하세요.</p>
       ${a.q?`<h2>${esc(a.q)}</h2>`:`<h2>알아서 맡기기 전에</h2>`}
-      ${a.opts.map((o,i)=>`<button class="opt ${sel.includes(i)?'sel':''}" data-act="opt" data-i="${i}"><b>${esc(o.l)}</b></button>`).join('')}
+      ${a.opts.map((o,i)=>okG(o)?`<button class="opt ${sel.includes(i)?'sel':''}" data-act="opt" data-i="${i}"><b>${esc(o.l)}</b></button>`:'').join('')}
       ${a.note?`<div class="box warn">${esc(a.note)}</div>`:''}`;
     const ok=answered(it);
     f=(a.opts.length?`<button class="btn ghost" data-act="skipQ">잘 모르겠어요</button>`:'')+`<button class="btn" data-act="nextQ" ${ok?'':'disabled'}>${last?'상담 카드 만들기':'다음'}</button>`;
@@ -520,7 +553,7 @@ const views={
     f=`<button class="btn" data-act="nextQ">${last?'상담 카드 만들기':'다음'}</button>`;
   } else {
     main=`<h2>이것만은 피하고 싶어요</h2><p class="note">싫은 것을 먼저 말하면 결과가 훨씬 정확해져요. 미용사님도 이 부분을 가장 먼저 보세요.</p>
-      <div class="chips">${DONTS.map(d=>`<button class="chip ${S.dont.includes(d[0])?'on':''}" data-act="dont" data-v="${d[0]}">${esc(d[1])}</button>`).join('')}</div>
+      <div class="chips">${DONTS.filter(d=>dontOk(d[0])).map(d=>`<button class="chip ${S.dont.includes(d[0])?'on':''}" data-act="dont" data-v="${d[0]}">${esc(d[1])}</button>`).join('')}</div>
       <input type="text" id="dontText" maxlength="120" value="${esc(S.dontText)}" placeholder="직접 적기 (예: 귀가 완전히 보이는 건 싫어요)" aria-label="피하고 싶은 것">`;
     f=`<button class="btn pro" data-act="nextQ">상담 카드 만들기</button>`;
   }
@@ -592,8 +625,9 @@ const A={
  back(){ if(V.name==='ask'&&V.i>0){V.i--; return render();} const p=V.stack.pop(); if(p){V.name=p.name; V.i=p.i;} else V.name='home'; V.aiHtml=''; render(); },
  startSay(){nav('say');},
  ex(d){const ta=$('#say'); ta.value=(ta.value?ta.value.replace(/\s+$/,'')+'. ':'')+d.v; S.text=ta.value; save(); },
- line(d){S.line=(S.line===d.v)?null:d.v; save(); render();},
- startAsk(){ if(!S.line) return; buildQueue(); nav('ask'); },
+ gender(d){S.gender=(S.gender===d.v)?null:d.v; sanitize(); save(); render();},
+ line(d){S.line=(S.line===d.v)?null:d.v; sanitize(); save(); render();},
+ startAsk(){ if(!S.line||!S.gender) return; buildQueue(); nav('ask'); },
  opt(d){const it=V.q[V.i]; pickAmb(it.id,+d.i); render();},
  hist(d){const v=d.v; if(v==='none') S.hist=S.hist.includes('none')?[]:['none']; else {S.hist=S.hist.filter(x=>x!=='none'); const i=S.hist.indexOf(v); if(i>=0) S.hist.splice(i,1); else S.hist.push(v);} save(); render();},
  dont(d){const i=S.dont.indexOf(d.v); if(i>=0) S.dont.splice(i,1); else S.dont.push(d.v); save(); render();},
@@ -634,7 +668,7 @@ async function runAi(mode,btn){
   if(!text.trim()){ out.innerHTML='<div class="box">먼저 말을 입력해 주세요.</div>'; return; }
   btn.disabled=true; out.innerHTML='<div class="note">AI가 풀어 쓰는 중이에요… (10~30초)</div>';
   try{
-    const ctx=mode==='toDesigner'?{line:S.line,history:S.hist,chosen:Object.fromEntries(Object.entries(S.slots).map(([k,v])=>[k,(getOpt(k,v)||{}).l]))}:{};
+    const ctx=mode==='toDesigner'?{cut:S.gender?GEN[S.gender]:null,line:S.line,history:S.hist,chosen:Object.fromEntries(Object.entries(S.slots).map(([k,v])=>[k,(getOpt(k,v)||{}).l]))}:{};
     const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,text,context:ctx})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.result) throw new Error(j.error||'번역에 실패했어요.');
@@ -672,10 +706,10 @@ const pad=(s,n)=>String(s).padStart(n,'0');
 const hexOf=t=>[...new TextEncoder().encode(t)].map(b=>b.toString(16).padStart(2,'0')).join('');
 const unhex=h=>{ try{ const a=h.match(/.{2}/g)||[]; return new TextDecoder().decode(new Uint8Array(a.map(x=>parseInt(x,16)))); }catch{ return ''; } };
 function encodeState(st){
-  let s='a'; s+=st.line?String(LK.indexOf(st.line)):'x';
+  let s='b'+(st.gender||'x'); s+=st.line?String(LK.indexOf(st.line)):'x';
   let h=0; HK.forEach((k,i)=>{ if(st.hist.includes(k)) h|=1<<i; }); s+=B36[h];
   SLOTS.forEach(sl=>{ const k=st.slots[sl.id]; const i=k?sl.opts.findIndex(o=>o.k===k):-1; s+=i>=0?B36[i]:'x'; });
-  let d=0; DONTS.forEach((x,i)=>{ if(st.dont.includes(x[0])) d|=1<<i; }); s+=pad(d.toString(36),2);
+  let d=0; DONTS.forEach((x,i)=>{ if(st.dont.includes(x[0])) d|=1<<i; }); s+=pad(d.toString(36),3);
   let sk=0; AMBIG.forEach((a,i)=>{ if(st.skip.includes(a.id)) sk|=1<<i; }); s+=pad(sk.toString(36),4);
   s+=pad((st.at||0).toString(36),6);
   const t=[...(st.dontText||'').trim()].slice(0,40).join(''); if(t) s+='t'+hexOf(t);
@@ -683,15 +717,18 @@ function encodeState(st){
 }
 function decodeState(code){
   code=String(code||'').trim().replace(/^.*#/,'');
-  const re=new RegExp(`^a([012x])([0-9a-z])([0-9a-z]{${SLOTS.length}})([0-9a-z]{2})([0-9a-z]{4})([0-9a-z]{6})(?:t([0-9a-f]*))?$`);
+  const v=code[0]; if(v!=='a'&&v!=='b') return null;
+  const dw=v==='b'?3:2;
+  const re=new RegExp(`^[ab]${v==='b'?'([mfx])':'()'}([012x])([0-9a-z])([0-9a-z]{${SLOTS.length}})([0-9a-z]{${dw}})([0-9a-z]{4})([0-9a-z]{6})(?:t([0-9a-f]*))?$`);
   const m=code.match(re); if(!m) return null;
   const st=Object.assign({},DEF,{hist:[],slots:{},dont:[],res:{},skip:[],chk:{},role:null});
-  st.line=m[1]==='x'?null:LK[+m[1]];
-  const h=B36.indexOf(m[2]); st.hist=HK.filter((k,i)=>h&(1<<i));
-  SLOTS.forEach((sl,i)=>{ const c=m[3][i], idx=B36.indexOf(c); if(c!=='x'&&sl.opts[idx]) st.slots[sl.id]=sl.opts[idx].k; });
-  const d=parseInt(m[4],36); st.dont=DONTS.filter((x,i)=>d&(1<<i)).map(x=>x[0]);
-  const sk=parseInt(m[5],36); st.skip=AMBIG.filter((a,i)=>sk&(1<<i)).map(a=>a.id);
-  st.at=parseInt(m[6],36); st.dontText=m[7]?unhex(m[7]):'';
+  st.gender=(m[1]==='m'||m[1]==='f')?m[1]:null;
+  st.line=m[2]==='x'?null:LK[+m[2]];
+  const h=B36.indexOf(m[3]); st.hist=HK.filter((k,i)=>h&(1<<i));
+  SLOTS.forEach((sl,i)=>{ const c=m[4][i], idx=B36.indexOf(c); if(c!=='x'&&sl.opts[idx]) st.slots[sl.id]=sl.opts[idx].k; });
+  const d=parseInt(m[5],36); st.dont=DONTS.filter((x,i)=>d&(1<<i)).map(x=>x[0]);
+  const sk=parseInt(m[6],36); st.skip=AMBIG.filter((a,i)=>sk&(1<<i)).map(a=>a.id);
+  st.at=parseInt(m[7],36); st.dontText=m[8]?unhex(m[8]):'';
   return st;
 }
 function appBase(){
@@ -734,7 +771,7 @@ function cardCore(o,sum,stamp,lineTxt){
 
 views.card=function(){
   if(!S.at){ S.at=Math.floor(Date.now()/60000); save(); }
-  const o=orderData(), lineTxt=S.line?LINE_SHORT[S.line][0]:'', ag=AG[encodeState(S)]||{};
+  const o=orderData(), lineTxt=lineLabel(S), ag=AG[encodeState(S)]||{};
   const agTxt=ag.pro&&ag.guest?'합의 완료':ag.pro?'손님 확인 대기':'둘 다 확인하면 남아요';
   return {main:`${cardCore(o,summaryLine(),stampOf(S.at),lineTxt)}
     ${o.outs.length?`<div class="mine"><h4>나를 위한 메모 · 이렇게 나올 거예요</h4><ul>${o.outs.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
@@ -753,7 +790,7 @@ views.card=function(){
 /* ---- 미용사: 받은 카드 ---- */
 views.recv=function(){
   const o=withState(R,orderData), sum=withState(R,summaryLine), ag=AG[encodeState(R)]||{};
-  const lineTxt=R.line?LINE_SHORT[R.line][0]:'';
+  const lineTxt=lineLabel(R);
   const st=ag.pro&&ag.guest?'합의 완료':ag.pro?'미용사 확인 완료 · 손님 확인 대기':'';
   return {main:`<div class="who pro" style="margin:2px 4px">손님이 보낸 상담 카드</div>
     ${cardCore(o,sum,stampOf(R.at||0),lineTxt)}
@@ -890,7 +927,7 @@ Object.assign(A,{
   useRec(d){
     const r=HX.find(x=>String(x.id)===String(d.id)); if(!r) return; const st=decodeState(r.code)||{};
     const role=S.role, base=S.base;
-    S=Object.assign({},DEF,{role,base,hist:[],slots:{},dont:(st.dont||[]).slice(),res:{},skip:[],chk:{},line:st.line||null,at:0,
+    S=Object.assign({},DEF,{role,base,hist:[],slots:{},dont:(st.dont||[]).slice(),res:{},skip:[],chk:{},gender:st.gender||null,line:st.line||null,at:0,
       dontText:[st.dontText,r.diff.length?`지난번에 생각과 달랐던 점: ${r.diff.join(', ')}.`:''].filter(Boolean).join(' ').slice(0,120)});
     save(); V.stack=[]; V.name='home'; V.af=null; nav('say');
   },
