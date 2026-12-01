@@ -135,6 +135,133 @@ def validate(ch):
             rk = sorted(s_["ranks"][j] for s_ in d["series"]); _need(rk == list(range(1, n + 1)), cid, f"'{d['x'][j]}' 시점의 순위가 1..{n}의 순열이 아닙니다: {rk}")
 
 
+# ---------------------------------------------------------------- 불확실성 (v1.1: 구간·확률·표본·정의·판정 상태)
+STATUS = {"hold": "판정 보류", "lack": "데이터 부족"}            # 속 빈 점·막대로 그린다 (hold = 실선 테두리, lack = 점선 테두리·회색)
+UNC_TYPES = ("bars", "bullet", "quadrant")
+STAT_KINDS = ("prob_at_least", "ci_excludes_ref", "min_volume", "robust_top_is", "same_definition")
+
+
+def _num(v): return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _a(v): return f"{v:,.2f}".rstrip("0").rstrip(".")               # 값 그대로(소수 최대 2자리) + 쉼표
+
+
+def _defn(v):
+    """지표 정의 태그 → (키, 확인 여부). 문자열 = 확인된 정의, {key, confirmed} = 명시, 없음 = (None, False)."""
+    if v is None: return None, False
+    if isinstance(v, dict): return v.get("key"), bool(v.get("confirmed", False))
+    return str(v), True
+
+
+def item_meta(ch):
+    """항목별 불확실성 정보 {이름: {v, lo, hi, p, n, def, status}}.
+    bars: data.meta{이름:{lo,hi,p,n,def,status}} · bullet: 항목에 lo·hi(실적 단위)·p·n·def·status · quadrant: 점에 y_lo·y_hi(x_lo·x_hi는 그리기만)·p·n·def·status."""
+    t, d = ch["type"], ch["data"]; out = {}
+    pick = lambda m, lo="lo", hi="hi": {"lo": m.get(lo), "hi": m.get(hi), "p": m.get("p"), "n": m.get("n"), "def": m.get("def"), "status": m.get("status")}
+    if t == "bars":
+        M = d.get("meta", {})
+        for name, v in d["items"]: out[name] = {"v": v, **pick(M.get(name, {}))}
+    elif t == "bullet":
+        for it in d["items"]: out[it["name"]] = {"v": it["actual"], **pick(it), "ref": it["target"], "lower": bool(it.get("lower_is_better"))}
+    elif t == "quadrant":
+        for p_ in d["points"]: out[p_["name"]] = {"v": p_["y"], **pick(p_, "y_lo", "y_hi")}
+    return out
+
+
+def validate_unc(ch):
+    """구간·확률·표본·상태 값의 모양 검사. 틀리면 멈추고, 점 추정이 구간 밖이면 경고만 돌려준다."""
+    t, cid, warns = ch["type"], ch["id"], []
+    if t not in UNC_TYPES: return warns
+    o = ch.get("options", {}); _need(o.get("better", "higher") in ("higher", "lower"), cid, "options.better는 'higher' 또는 'lower'여야 합니다")
+    if t == "bars":
+        names = {i[0] for i in ch["data"]["items"]}; extra = [k for k in ch["data"].get("meta", {}) if k not in names]
+        _need(not extra, cid, f"data.meta에 items에 없는 이름이 있습니다: {', '.join(extra)}")
+    pairs = [("lo", "hi")] + ([("x_lo", "x_hi")] if t == "quadrant" else [])
+    raw = {i[0]: ch["data"].get("meta", {}).get(i[0], {}) for i in ch["data"]["items"]} if t == "bars" else {x["name"]: x for x in ch["data"]["items" if t == "bullet" else "points"]}
+    for nm, m in item_meta(ch).items():
+        for a, b in pairs:
+            ka, kb = (("y_lo", "y_hi") if (t == "quadrant" and a == "lo") else (a, b)); lo, hi = raw[nm].get(ka), raw[nm].get(kb)
+            if lo is None and hi is None: continue
+            _need(_num(lo) and _num(hi), cid, f"'{nm}'의 구간은 {ka}·{kb} 둘 다 숫자여야 합니다")
+            _need(lo <= hi, cid, f"'{nm}'의 구간 하한 {lo:g}이(가) 상한 {hi:g}보다 큽니다")
+            v = raw[nm]["x"] if ka == "x_lo" else m["v"]
+            if not lo <= v <= hi: warns.append(f"'{nm}'의 값 {v:g}이(가) 구간 {lo:g}~{hi:g} 밖에 있습니다 (사후 구간이면 정상일 수 있음)")
+        if t == "bullet" and m["lower"] and m["lo"] is not None: _need(m["lo"] > 0, cid, f"'{nm}'은(는) 낮을수록 좋은 지표라 구간 하한이 0보다 커야 합니다")
+        if m["p"] is not None: _need(_num(m["p"]) and 0 <= m["p"] <= 1, cid, f"'{nm}'의 확률 p는 0~1이어야 합니다")
+        if m["n"] is not None: _need(_num(m["n"]) and m["n"] >= 0, cid, f"'{nm}'의 표본 n은 0 이상의 숫자여야 합니다")
+        _need(m["status"] in (None, "ok", *STATUS), cid, f"'{nm}'의 status는 {', '.join(STATUS)} 중 하나여야 합니다 (현재 {m['status']})")
+    return warns
+
+
+def _score(ch, m, better):
+    """(점수, 하한, 상한) — 높을수록 좋은 방향. bullet은 달성률, 그 밖에는 better 방향으로 뒤집는다."""
+    v, lo, hi = m["v"], m["lo"], m["hi"]
+    if ch["type"] == "bullet":
+        r = m["ref"]
+        if m["lower"]: return r / v, (None if hi is None else r / hi), (None if lo is None else r / lo)
+        return v / r, (None if lo is None else lo / r), (None if hi is None else hi / r)
+    if better == "lower": return -v, (None if hi is None else -hi), (None if lo is None else -lo)
+    return v, lo, hi
+
+
+def _names_of(k, M): return k["names"] if "names" in k else ([k["name"]] if "name" in k else list(M))
+
+
+def stat_check(ch, k):
+    """통계 checks: 점 추정만이 아니라 구간·확률·표본·정의가 주장을 받쳐 주는지 본다."""
+    t, kind, cid = ch["type"], k["kind"], ch["id"]
+    if kind == "robust_top_is" and t == "bump":
+        S = {s_["name"]: s_["ranks"] for s_ in ch["data"]["series"]}; _need(k["name"] in S, cid, f"robust_top_is: '{k['name']}' 항목이 없습니다")
+        r = S[k["name"]]; return all(x == 1 for x in r), f"'{k['name']}'의 순위가 {r}(이)라 모든 시점·기준에서 1위가 아님"
+    _need(t in UNC_TYPES, cid, f"{kind}는 bars·bullet·quadrant{'·bump' if kind == 'robust_top_is' else ''}에서만 쓸 수 있습니다")
+    M = item_meta(ch); names = _names_of(k, M)
+    for nm in names: _need(nm in M, cid, f"{kind}: '{nm}' 항목이 없습니다 (있는 항목: {', '.join(M)})")
+    better = k.get("better", ch.get("options", {}).get("better", "higher"))
+    if kind == "prob_at_least":
+        th = k["min"]; bad = [f"{nm} {'없음' if M[nm]['p'] is None else format(M[nm]['p'], '.2f')}" for nm in names if M[nm]["p"] is None or M[nm]["p"] < th]
+        return not bad, f"확률이 문턱 {th:g} 미만이거나 없음: {', '.join(bad)}"
+    if kind == "min_volume":
+        th = k["min"]; bad = [f"{nm} {'없음' if M[nm]['n'] is None else _a(M[nm]['n'])}" for nm in names if M[nm]["n"] is None or M[nm]["n"] < th]
+        return not bad, f"표본 n이 {_a(th)} 미만이거나 없음: {', '.join(bad)}"
+    if kind == "same_definition":
+        ds = {nm: _defn(M[nm]["def"]) for nm in names}; keys = {d_[0] for d_ in ds.values()}
+        ok = len(keys) == 1 and None not in keys and all(d_[1] for d_ in ds.values())
+        return ok, "지표 정의가 다르거나 확인되지 않음: " + ", ".join(f"{nm}={d_[0] or '없음'}{'' if d_[1] else '(미확인)'}" for nm, d_ in ds.items())
+    if kind == "ci_excludes_ref":
+        nm = k["name"]; m = M[nm]
+        if m["lo"] is None: return False, f"'{nm}'에 구간(lo·hi)이 없어 기준과 비교할 수 없음"
+        if t == "bullet": ref, better = k.get("ref", m["ref"]), ("lower" if m["lower"] else "higher")
+        else: ref = k.get("ref", (ch.get("options", {}).get("ref") or {}).get("value") if t == "bars" else derive(ch)["y_ref"])
+        _need(_num(ref), cid, "ci_excludes_ref: 기준값이 없습니다 (check의 ref 또는 bars options.ref)")
+        ok = m["hi"] < ref if better == "lower" else m["lo"] > ref
+        return ok, f"'{nm}' 구간 {_a(m['lo'])}~{_a(m['hi'])}이(가) 기준 {_a(ref)}보다 {'낮은' if better == 'lower' else '높은'} 쪽에 다 있지 않음"
+    if kind == "robust_top_is":
+        sc = {x: _score(ch, M[x], better) for x in M}; nm = k["name"]; top = max(sc, key=lambda x: sc[x][0])
+        if top != nm: return False, f"점 추정 1위는 '{top}'인데 '{nm}'(이)라고 주장함"
+        if sc[nm][1] is None: return False, f"'{nm}'에 구간이 없어 견고한 1위인지 확인할 수 없음"
+        rivals = [x for x in sc if x != nm and (sc[x][2] if sc[x][2] is not None else sc[x][0]) >= sc[nm][1]]
+        return not rivals, f"'{nm}'의 구간이 {', '.join(rivals)}와(과) 겹침 (견고한 1위 아님)"
+    raise SpecError(f"[{cid}] 알 수 없는 통계 check '{kind}'")
+
+
+def _resolve_ref(ch):
+    """bars 기준선: {auto:'mean'|'median'} 또는 {value:숫자, label}. 비율 지표는 '비율의 평균' 대신 합계로 계산한 값을 value로 넣는다."""
+    o = ch["options"]; r = o.get("ref")
+    if not r or ch["type"] != "bars": return
+    vals = sorted(x[1] for x in ch["data"]["items"]); dg = o.get("digits", 1); n = len(vals)
+    if r.get("auto") == "mean": o["ref"] = {"value": round(sum(vals) / n, dg), "label": r.get("label", "평균 {{mean:x1}}"), "kind": "mean"}
+    elif r.get("auto") == "median": o["ref"] = {"value": round((vals[n // 2] + vals[(n - 1) // 2]) / 2, dg), "label": r.get("label", "중앙값 {{ref_value}}"), "kind": "median"}
+    else:
+        _need(_num(r.get("value")), ch["id"], "bars options.ref는 {auto:'mean'|'median'} 또는 {value:숫자, label}이어야 합니다")
+        r.setdefault("label", "기준 {{ref_value}}"); r.setdefault("kind", "value")
+
+
+def _unc_derived(ch):
+    M = item_meta(ch); hold = [k for k, m in M.items() if m["status"] == "hold"]; lack = [k for k, m in M.items() if m["status"] == "lack"]
+    return {"n_hold": len(hold), "hold_join": _join(hold) if hold else "없음", "n_lack": len(lack), "lack_join": _join(lack) if lack else "없음"}
+
+
 # ---------------------------------------------------------------- 파생 지표
 def _join(names): return "·".join(names)
 
@@ -165,7 +292,11 @@ def derive(ch):
         out = {"mean": mean, "top1_name": it[0][0], "top1": it[0][1], "top2_join": _join([r[0] for r in it[:2]]), "top2_min_ratio": it[1][1] / mean, "bottom3_join": _join([r[0] for r in it[-3:]]), "n": len(it)}
         th = o.get("threshold")
         if th: ab = [r[0] for r in it if r[1] >= th["value"]]; out.update(n_above=len(ab), above_join=_join(ab) if ab else "없음", threshold_value=th["value"])
-        return out
+        rf = o.get("ref")
+        if rf and _num(rf.get("value")):                              # 기준선 기준 위·아래 (better가 lower면 '아래'가 좋은 쪽)
+            v = rf["value"]; ab = [r[0] for r in it if r[1] > v]; be = [r[0] for r in it if r[1] < v]
+            out.update(ref_value=v, n_above_ref=len(ab), above_ref_join=_join(ab) if ab else "없음", n_below_ref=len(be), below_ref_join=_join(be) if be else "없음", top1_vs_ref=it[0][1] / v if v else 0)
+        return {**out, **_unc_derived(ch)}
     if t == "funnel":
         st = d["stages"]; conv = [None] + [st[i][1] / st[i - 1][1] for i in range(1, len(st))]
         w = min(range(1, len(st)), key=lambda i: conv[i]); out = {"worst_index": w, "worst_name": st[w][0], "worst_prev_name": st[w - 1][0], "worst_conv": conv[w], "worst_leak": 1 - conv[w],
@@ -199,13 +330,14 @@ def derive(ch):
     if t == "quadrant":
         P = d["points"]; xr, yr = _quad_refs(P, o)
         q = lambda p: ("t" if p["y"] >= yr else "b") + ("l" if p["x"] < xr else "r")
-        out = {"x_ref": xr, "y_ref": yr}
+        out = {"x_ref": xr, "y_ref": yr, "x_ref_label": o.get("x_ref_label") or _ref_label(o.get("x_ref", "mean"), xr, o.get("x_unit", "")),
+               "y_ref_label": o.get("y_ref_label") or _ref_label(o.get("y_ref", "mean"), yr, o.get("y_unit", ""))}
         for k in ("tl", "tr", "bl", "br"):
             names = [p["name"] for p in P if q(p) == k]; out[f"{k}_join"] = _join(names) if names else "없음"; out[f"n_{k}"] = len(names)
-        return out
+        return {**out, **_unc_derived(ch)}
     if t == "bullet":
         ach = [_ach(i) for i in d["items"]]; w = min(range(len(ach)), key=lambda k: ach[k]); b = max(range(len(ach)), key=lambda k: ach[k])
-        return {"n": len(ach), "met": sum(1 for a in ach if a >= 1), "worst_name": d["items"][w]["name"], "worst_ach": ach[w], "best_name": d["items"][b]["name"], "best_ach": ach[b]}
+        return {"n": len(ach), "met": sum(1 for a in ach if a >= 1), "worst_name": d["items"][w]["name"], "worst_ach": ach[w], "best_name": d["items"][b]["name"], "best_ach": ach[b], **_unc_derived(ch)}
     if t == "bump":
         S = d["series"]; r = max(S, key=lambda s_: s_["ranks"][0] - s_["ranks"][-1]); last = min(S, key=lambda s_: s_["ranks"][-1])
         return {"rise_name": r["name"], "rise_from": r["ranks"][0], "rise_to": r["ranks"][-1], "rise_steps": r["ranks"][0] - r["ranks"][-1], "last_label": d["x"][-1], "first_label": d["x"][0], "last_top_name": last["name"]}
@@ -215,8 +347,16 @@ def derive(ch):
 def _quad_refs(P, o):
     def one(key, vals):
         v = o.get(key, "mean")
-        return sum(vals) / len(vals) if v == "mean" else (sorted(vals)[len(vals) // 2] if v == "median" else float(v))
+        s, n = sorted(vals), len(vals)                                # 중앙값: 짝수 개면 가운데 두 값의 평균 (v1.0.5까지는 위쪽 값)
+        return sum(vals) / n if v == "mean" else ((s[n // 2] + s[(n - 1) // 2]) / 2 if v == "median" else float(v))
     return one("x_ref", [p["x"] for p in P]), one("y_ref", [p["y"] for p in P])
+
+
+def _ref_label(kind, v, unit):
+    """사분면 기준선 라벨: 평균·중앙값·기준(숫자). v1.0.5까지는 중앙값·숫자 기준도 '평균'으로 표시했다."""
+    if kind == "median": return f"중앙값 {v:,.1f}{unit}"
+    if kind == "mean": return f"평균 {v:,.1f}{unit}"
+    return f"기준 {_a(v)}{unit}"
 
 
 def _ach(i):
@@ -226,6 +366,7 @@ def _ach(i):
 # ---------------------------------------------------------------- 주장 검증 (checks)
 def run_check(ch, k):
     t, d, kind = ch["type"], ch["data"], k["kind"]
+    if kind in STAT_KINDS: return stat_check(ch, k)
     if kind == "argmax_cell":
         v = d["values"]; best = max(((v[i][j], i, j) for i in range(len(v)) for j in range(len(v[0]))))
         ok = d["rows"][best[1]] == k["row"] and d["cols"][best[2]] == k["col"]
@@ -250,8 +391,9 @@ def run_check(ch, k):
     if kind == "biggest_up_is": v = derive(ch)["up_name"]; return v == k["name"], f"가장 크게 늘린 항목은 '{v}'인데 '{k['name']}'라고 주장함"
     if kind == "biggest_down_is": v = derive(ch)["down_name"]; return v == k["name"], f"가장 크게 줄인 항목은 '{v}'인데 '{k['name']}'라고 주장함"
     if kind == "max_gap_is": v = derive(ch)["max_gap_row"]; return v == k["row"], f"격차가 가장 큰 행은 '{v}'인데 '{k['row']}'라고 주장함"
-    if kind == "quadrant_is":
-        v = derive(ch)[f"{k['quadrant']}_join"].split("·"); return k["name"] in v, f"'{k['name']}'는 {k['quadrant']} 사분면에 없음 (현재: {v})"
+    if kind == "quadrant_is":                                          # v1.1: 이름에 '·'가 있어도 맞게 (예전엔 *_join을 '·'로 잘라 비교)
+        xr, yr = _quad_refs(d["points"], ch.get("options", {})); q = lambda p: ("t" if p["y"] >= yr else "b") + ("l" if p["x"] < xr else "r")
+        v = [p["name"] for p in d["points"] if q(p) == k["quadrant"]]; return k["name"] in v, f"'{k['name']}'는 {k['quadrant']} 사분면에 없음 (현재: {v})"
     if kind == "rank_up_is": v = derive(ch)["rise_name"]; return v == k["name"], f"가장 크게 오른 항목은 '{v}'인데 '{k['name']}'라고 주장함"
     if kind == "worst_ach_is": v = derive(ch)["worst_name"]; return v == k["name"], f"달성률이 가장 낮은 항목은 '{v}'인데 '{k['name']}'라고 주장함"
     raise SpecError(f"[{ch['id']}] 알 수 없는 check kind '{kind}'")
@@ -290,11 +432,17 @@ def make_table(ch):
         xr, yr = _quad_refs(d["points"], o); head = ["항목", o.get("x_label", "x"), o.get("y_label", "y"), o.get("size_label", "크기"), "사분면"]
         qn = o.get("quadrants", {}); rows = [[p["name"], p["x"], p["y"], p.get("size", ""), qn.get(("t" if p["y"] >= yr else "b") + ("l" if p["x"] < xr else "r"), "")] for p in d["points"]]
     elif t == "bullet":
-        head = ["항목", "실적", "목표", "달성률"]; rows = [[i["name"], f"{i['actual']:g}{i.get('unit', '')}", f"{i['target']:g}{i.get('unit', '')}", f"{_ach(i) * 100:.0f}%"] for i in d["items"]]
+        head = ["항목", "실적", "목표", "달성률"]; rows = [[i["name"], f"{_a(i['actual'])}{i.get('unit', '')}", f"{_a(i['target'])}{i.get('unit', '')}", f"{_ach(i) * 100:.0f}%"] for i in d["items"]]
     elif t == "bump":
         head = ["항목"] + d["x"]; rows = [[s_["name"]] + [f"{r}위" for r in s_["ranks"]] for s_ in d["series"]]
     else:
         head = [o.get("row_label", "지역"), f"{m} ({u})" if u else m]; rows = [[a, b] for a, b in sorted(d["values"].items(), key=lambda r: -r[1])]
+    if t in UNC_TYPES:                                                 # 구간·확률·표본·상태 열 (값이 있는 열만)
+        M = item_meta(ch); has = lambda f: any(x[f] is not None for x in M.values())
+        cols = [(lab, f) for lab, f in (("구간" if t != "quadrant" else f"구간({o.get('y_label', 'y')})", "lo"), ("확률", "p"), ("표본", "n"), ("상태", "status")) if has(f)]
+        cell = {"lo": lambda x: "—" if x["lo"] is None else f"{_a(x['lo'])}~{_a(x['hi'])}", "p": lambda x: "—" if x["p"] is None else f"{x['p']:.2f}",
+                "n": lambda x: "—" if x["n"] is None else _a(x["n"]), "status": lambda x: STATUS.get(x["status"], "")}
+        head = head + [c[0] for c in cols]; rows = [r + [cell[f](M[r[0]]) for _, f in cols] for r in rows]
     return {"head": head, "rows": rows}
 
 
@@ -322,8 +470,7 @@ def resolve(spec, lenient=False):
         if "data_from" in ch: ch["data"] = json.loads(json.dumps(by_id[ch["data_from"]]["data"]))      # 같은 데이터를 다른 형태로
         validate(ch); cid = ch["id"]
         _need(cid not in seen, cid, "id가 중복됩니다"); seen.add(cid)
-        o = ch.setdefault("options", {}); der = derive(ch)
-        if o.get("ref", {}).get("auto") == "mean": o["ref"] = {"value": round(der["mean"], o.get("digits", 1)), "label": o["ref"].get("label", "평균 {{mean:x1}}")}
+        o = ch.setdefault("options", {}); _resolve_ref(ch); warnings += [f"[{cid}] {w}" for w in validate_unc(ch)]; der = derive(ch)
         n = o.get("note")
         if n and n.get("i") == "last": n["i"] = len(ch["data"]["x"]) - 1
         ctx = {**der, "unit": o.get("unit", ""), "metric": o.get("metric", "")}

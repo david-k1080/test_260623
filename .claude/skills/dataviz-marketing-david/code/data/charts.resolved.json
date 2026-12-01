@@ -484,7 +484,8 @@
     "metric": "ROAS",
     "ref": {
      "value": 3.0,
-     "label": "평균 3.0x"
+     "label": "평균 3.0x",
+     "kind": "mean"
     }
    },
    "checks": [
@@ -503,7 +504,17 @@
     "top2_join": "검색·커머스",
     "top2_min_ratio": 1.5144032921810697,
     "bottom3_join": "DOOH·TV·라디오",
-    "n": 8
+    "n": 8,
+    "ref_value": 3.0,
+    "n_above_ref": 4,
+    "above_ref_join": "검색·커머스·SNS·영상",
+    "n_below_ref": 4,
+    "below_ref_join": "제휴·DOOH·TV·라디오",
+    "top1_vs_ref": 1.7333333333333334,
+    "n_hold": 0,
+    "hold_join": "없음",
+    "n_lack": 0,
+    "lack_join": "없음"
    },
    "table": {
     "head": [
@@ -1484,6 +1495,8 @@
    "derived": {
     "x_ref": 11.75,
     "y_ref": 3.0375,
+    "x_ref_label": "평균 11.8억",
+    "y_ref_label": "평균 3.0x",
     "tl_join": "커머스",
     "n_tl": 1,
     "tr_join": "검색·SNS·영상",
@@ -1491,7 +1504,11 @@
     "bl_join": "제휴·DOOH·라디오",
     "n_bl": 3,
     "br_join": "TV",
-    "n_br": 1
+    "n_br": 1,
+    "n_hold": 0,
+    "hold_join": "없음",
+    "n_lack": 0,
+    "lack_join": "없음"
    },
    "table": {
     "head": [
@@ -1615,7 +1632,11 @@
     "worst_name": "신규 고객",
     "worst_ach": 0.8333333333333334,
     "best_name": "구매 전환율",
-    "best_ach": 1.1333333333333333
+    "best_ach": 1.1333333333333333,
+    "n_hold": 0,
+    "hold_join": "없음",
+    "n_lack": 0,
+    "lack_join": "없음"
    },
    "table": {
     "head": [

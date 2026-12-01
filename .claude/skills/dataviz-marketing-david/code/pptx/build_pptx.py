@@ -33,6 +33,30 @@ prs = Presentation(); prs.slide_width = Inches(SW); prs.slide_height = Inches(SH
 BLANK = prs.slide_layouts[6]
 NF = lambda dg, u='': '#,##0' + ('.' + '0' * dg if dg else '') + (f'"{u}"' if u else '')
 AUTO = lambda v: f"{v:,.2f}".rstrip('0').rstrip('.')                       # 값 그대로(소수 최대 2자리) + 천 단위 쉼표
+STATUS = {"hold": "판정 보류", "lack": "데이터 부족"}                          # 속 빈 막대·점 (hold = 실선 테두리, lack = 점선·회색)
+
+
+def err_bars(series, plus, minus, direction=None, color=None, width=1.25):
+    """네이티브 오차 막대(사용자 지정 값). plus·minus = 점별 +·− 길이 (None이면 그 점은 값 없음 = 그리지 않음).
+    python-pptx에 API가 없어 c:errBars를 직접 넣는다 — 차트를 옮기거나 크기를 바꿔도 수염이 따라간다."""
+    def lit(vals):
+        pts = "".join(f'<c:pt idx="{i}"><c:v>{v!r}</c:v></c:pt>' for i, v in enumerate(vals) if v is not None)
+        return f'<c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="{len(vals)}"/>{pts}</c:numLit>'
+    ns = 'xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+    el = etree.fromstring(f'<c:errBars {ns}>' + (f'<c:errDir val="{direction}"/>' if direction else '') + '<c:errBarType val="both"/><c:errValType val="cust"/><c:noEndCap val="0"/>'
+                          f'<c:plus>{lit(plus)}</c:plus><c:minus>{lit(minus)}</c:minus>'
+                          f'<c:spPr><a:ln w="{int(width * 12700)}" cap="rnd"><a:solidFill><a:srgbClr val="{(color or C["ink"]).lstrip("#").upper()}"/></a:solidFill></a:ln></c:spPr></c:errBars>')
+    ser = series._element
+    anchor = next((e for e in (ser.find(qn(t)) for t in ("c:cat", "c:val", "c:xVal", "c:yVal")) if e is not None), None)   # 스키마 순서: … dLbls, trendline, errBars, cat/xVal …
+    anchor.addprevious(el)
+
+
+def hollow_fmt(fmt, status, col):
+    """판정 보류 = 속 빈 실선(col), 데이터 부족 = 속 빈 점선(회색). 색만이 아니라 채움·선 모양으로도 구분된다."""
+    from pptx.enum.dml import MSO_LINE
+    fmt.fill.background(); ln = fmt.line
+    if status == "lack": ln.color.rgb = RGB(C["mute"]); ln.width = Pt(1.75); ln.dash_style = MSO_LINE.DASH
+    else: ln.color.rgb = RGB(col); ln.width = Pt(2)
 
 
 def style_run(r, size, bold=False, color=C["ink"]):
@@ -218,7 +242,9 @@ def s_heat(spec, n):
 def s_bar(spec, n):
     o = spec.get("options", {}); u, dg, hl_n, met, ref = o.get("unit", ""), o.get("digits", 1), o.get("highlight", 1), o.get("metric", "값"), o.get("ref")
     sl = frame_for(spec, n)
-    items = sorted(spec["data"]["items"], key=lambda r: -r[1]); axmax = math.ceil(items[0][1] * 1.15); thr = o.get("threshold")
+    items = sorted(spec["data"]["items"], key=lambda r: -r[1]); thr = o.get("threshold"); MT = spec["data"].get("meta", {}); mt = lambda nm: MT.get(nm, {})
+    top_v = max([items[0][1]] + [mt(r[0])["hi"] for r in items if mt(r[0]).get("hi") is not None] + ([ref["value"]] if ref else [])) * 1.15   # 수염·기준선까지 들어가게
+    axmax = math.ceil(top_v) if top_v >= 10 else top_v
     isHi = lambda i: (items[i][1] >= thr["value"]) if thr else (i < hl_n)                       # 임계값 규칙이 있으면 상위 N 대신 임계값으로 강조
     cd = CategoryChartData(); cd.categories = [r[0] for r in items]; cd.add_series(met, [r[1] for r in items])
     gf = sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(CX), Inches(CY + .2), Inches(CW), Inches(CH - .2), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
@@ -230,12 +256,26 @@ def s_bar(spec, n):
     va.visible = False; va.has_major_gridlines = False; va.minimum_scale = 0; va.maximum_scale = axmax
     s = pl.series[0]
     for i in range(len(items)):
-        pt = s.points[i]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(C["s"][0] if isHi(i) else C["mute"])
+        pt = s.points[i]; col = C["s"][0] if isHi(i) else C["mute"]; st = mt(items[i][0]).get("status")
+        if st in STATUS: hollow_fmt(pt.format, st, col)                                     # 판정 보류·데이터 부족 = 속 빈 막대
+        else: pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(col)
     pl.has_data_labels = True; dls = pl.data_labels; dls.number_format = NF(dg, u); dls.number_format_is_linked = False; dls.position = XL_LABEL_POSITION.OUTSIDE_END
     dls.font.size = Pt(14); dls.font.bold = True; dls.font.color.rgb = RGB(C["ink"]); dls.font.name = T.FONT
+    if any(mt(nm).get("hi") is not None or mt(nm).get("status") in STATUS for nm, _ in items):
+        # 수염·상태가 있으면 점별 라벨: 수염 끝 바깥으로 밀고(manualLayout) 상태 글자를 붙인다. 점 하나만 바꾸면 나머지 라벨이 사라지므로 모든 점에 쓴다.
+        for i, (nm, v) in enumerate(items):
+            m = mt(nm); st = m.get("status") if m.get("status") in STATUS else None
+            dl = s.points[i].data_label; tf = dl.text_frame; tf.text = f"{v:,.{dg}f}{u}" + (f" · {STATUS[st]}" if st else ""); style_run(tf.paragraphs[0].runs[0], 13 if st else 14, True, C["ink2"] if st else C["ink"])
+            dl.position = XL_LABEL_POSITION.OUTSIDE_END
+            if m.get("hi") is not None and m["hi"] > v:
+                lay = etree.fromstring(f'<c:layout xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:manualLayout><c:x val="{PW * (m["hi"] - v) / axmax + .004:.5f}"/><c:y val="0"/></c:manualLayout></c:layout>')
+                dl._dLbl.find(qn("c:idx")).addnext(lay)                                         # 스키마 순서: idx 다음 layout
+    if any(mt(nm).get("lo") is not None for nm, _ in items):                                  # 구간 수염 = 네이티브 오차 막대 (값 축 방향)
+        err_bars(s, [None if mt(nm).get("hi") is None else mt(nm)["hi"] - v for nm, v in items], [None if mt(nm).get("lo") is None else v - mt(nm)["lo"] for nm, v in items], color=C["ink"])
     if ref:                                                                     # 기준선(평균 등)
         gx, gw = CX + CW * PX, CW * PW; rx = gx + gw * ref["value"] / axmax
         ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(rx), Inches(CY + .2 + (CH - .2) * PY), Inches(rx), Inches(CY + .2 + (CH - .2) * (PY + PH))); ln.line.color.rgb = RGB(C["ink2"]); ln.line.width = Pt(1); ln.name = "ref_line"
+        gf._element.addprevious(ln._element)                                    # 기준선은 막대·값 라벨 뒤로 (HTML과 같은 순서, 라벨 글자를 가로지르지 않게)
         tbox(sl, rx - .8, CY - .02, 1.6, .22, ref["label"], 12, True, C["ink2"], PP_ALIGN.CENTER)
 
 
@@ -440,17 +480,26 @@ def s_quadrant(spec, n):
     order_ = sorted(P, key=lambda p: -p.get("size", 1))                                   # 큰 버블부터 그려 작은 것이 위에 오게
     cd = BubbleChartData(); sr = cd.add_series("항목")
     for p in order_: sr.add_data_point(p["x"], p["y"], p.get("size", 1))
-    xmax = T.nice_ticks(0, max(p["x"] for p in P) * 1.1, 5)[1]; ymax = T.nice_ticks(0, max(p["y"] for p in P) * 1.12, 5)[1]
+    xmax = T.nice_ticks(0, max(max(p["x"], p.get("x_hi") or 0) for p in P) * 1.1, 5)[1]; ymax = T.nice_ticks(0, max(max(p["y"], p.get("y_hi") or 0) for p in P) * 1.12, 5)[1]
     PX, PY, PW, PH = .07, .08, .91, .78
     gf = sl.shapes.add_chart(XL_CHART_TYPE.BUBBLE, Inches(CX), Inches(CY), Inches(CW), Inches(CH), cd); ch = gf.chart; gf.name = f"chart_{spec['id']}"
     base_chart_style(ch, 12); plot_layout(ch, PX, PY, PW, PH); ch.has_legend = False
     ch.plots[0].bubble_scale = 55; s_ = ch.plots[0].series[0]
     for i_, p in enumerate(order_):                                                       # 점별 색·라벨 (이야기 사분면만 강조색)
-        pt = s_.points[i_]; pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(colof(p)); pt.format.line.color.rgb = RGB(C["surface"]); pt.format.line.width = Pt(1.5)
+        pt = s_.points[i_]
+        if p.get("status") in STATUS: hollow_fmt(pt.format, p["status"], colof(p))           # 판정 보류·데이터 부족 = 속 빈 원
+        else: pt.format.fill.solid(); pt.format.fill.fore_color.rgb = RGB(colof(p)); pt.format.line.color.rgb = RGB(C["surface"]); pt.format.line.width = Pt(1.5)
         dl = pt.data_label; dl.position = XL_LABEL_POSITION.RIGHT; tf = dl.text_frame; tf.text = p["name"]; style_run(tf.paragraphs[0].runs[0], 12, True, C["ink"])
+    for lo_k, hi_k, dr, val_k in (("y_lo", "y_hi", "y", "y"), ("x_lo", "x_hi", "x", "x")):     # 구간 수염 = 네이티브 오차 막대 (세로 = y 구간, 가로 = x 구간)
+        if any(p.get(lo_k) is not None for p in order_):
+            err_bars(s_, [None if p.get(hi_k) is None else p[hi_k] - p[val_k] for p in order_], [None if p.get(lo_k) is None else p[val_k] - p[lo_k] for p in order_], direction=dr, color=C["ink2"])
     lx = CX + .1
-    for lab, col in ((Q.get("tl", ""), C["s"][0]), (Q.get("br", ""), C["s"][1]), ("그 외", C["mute"])):
-        if lab: rect(sl, lx, CY - .02, .14, .14, col, shape=MSO_SHAPE.OVAL, name=f"legend_{lab}"); tbox(sl, lx + .2, CY - .04, 1.2, .22, lab, 11, False, C["ink2"]); lx += .35 + .13 * len(lab)
+    sts = [k for k in STATUS if any(p.get("status") == k for p in P)]
+    for lab, col, k in [(Q.get("tl", ""), C["s"][0], None), (Q.get("br", ""), C["s"][1], None), ("그 외", C["mute"], None)] + [(STATUS[k], C["ink2"], k) for k in sts]:
+        if not lab: continue
+        dot = rect(sl, lx, CY - .02, .14, .14, col, shape=MSO_SHAPE.OVAL, name=f"legend_{lab}")
+        if k: hollow_fmt(dot, k, col)                                                              # 범례에도 속 빈 원의 뜻을 적는다
+        tbox(sl, lx + .2, CY - .04, 1.2, .22, lab, 11, False, C["ink2"]); lx += .35 + .13 * len(lab)
     xa, ya = ch.category_axis, ch.value_axis
     for ax, mxv, ttl in ((xa, xmax, o.get("x_label", "")), (ya, ymax, o.get("y_label", ""))):
         ax.minimum_scale, ax.maximum_scale = 0, mxv; ax.major_gridlines.format.line.color.rgb = RGB(C["grid"]); ax.format.line.color.rgb = RGB(C["axis"]); ax.major_tick_mark = XL_TICK_MARK.NONE
@@ -458,27 +507,37 @@ def s_quadrant(spec, n):
     gx, gy, gw, gh = CX + CW * PX, CY + CH * PY, CW * PW, CH * PH; X_ = lambda v: gx + gw * v / xmax; Y_ = lambda v: gy + gh * (1 - v / ymax)
     for (x1, y1, x2, y2, nm) in ((X_(xr), gy, X_(xr), gy + gh, "x_ref"), (gx, Y_(yr), gx + gw, Y_(yr), "y_ref")):
         ln = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2)); ln.line.color.rgb = RGB(C["ink2"]); ln.line.width = Pt(1); ln.name = nm
-    tbox(sl, X_(xr) - .8, gy - .2, 1.6, .2, f"평균 {xr:,.1f}{o.get('x_unit', '')}", 11, True, C["ink2"], PP_ALIGN.CENTER); tbox(sl, gx + gw - 1.6, Y_(yr) - .24, 1.6, .22, f"평균 {yr:,.1f}{o.get('y_unit', '')}", 11, True, C["ink2"], PP_ALIGN.RIGHT)
+    dv = spec["derived"]                                                                          # 기준선 라벨: 평균·중앙값·기준(숫자) 구분 (v1.1)
+    tbox(sl, X_(xr) - .8, gy - .2, 1.6, .2, dv.get("x_ref_label", f"평균 {xr:,.1f}{o.get('x_unit', '')}"), 11, True, C["ink2"], PP_ALIGN.CENTER); tbox(sl, gx + gw - 1.6, Y_(yr) - .24, 1.6, .22, dv.get("y_ref_label", f"평균 {yr:,.1f}{o.get('y_unit', '')}"), 11, True, C["ink2"], PP_ALIGN.RIGHT)
     for k_, (x_, y_, al) in {"tl": (gx + .1, gy + .06, PP_ALIGN.LEFT), "tr": (gx + gw - 2.1, gy + .06, PP_ALIGN.RIGHT), "bl": (gx + .1, gy + gh - .3, PP_ALIGN.LEFT), "br": (gx + gw - 2.1, gy + gh - .3, PP_ALIGN.RIGHT)}.items():
         if Q.get(k_): tbox(sl, x_, y_, 2, .24, Q[k_], 12, True, C["ink"] if k_ in ("tl", "br") else C["ink2"], al, name=f"quad_{k_}")
 
 
 # ---------- 11. 불렛 (도형: 구간 띠 + 실적 막대 + 목표 눈금 + 달성 칩) ----------
 def s_bullet(spec, n):
-    I = spec["data"]["items"]; sl = frame_for(spec, n); ach = [(i["target"] / i["actual"]) if i.get("lower_is_better") else (i["actual"] / i["target"]) for i in I]; ax = max(1.3, max(ach) * 1.08)
+    I = spec["data"]["items"]; sl = frame_for(spec, n); ach = [(i["target"] / i["actual"]) if i.get("lower_is_better") else (i["actual"] / i["target"]) for i in I]
+    ci = [None if i.get("lo") is None else ((i["target"] / i["hi"], i["target"] / i["lo"]) if i.get("lower_is_better") else (i["lo"] / i["target"], i["hi"] / i["target"])) for i in I]   # 실적 구간 → 달성률 구간
+    ax = max([1.3, max(ach) * 1.08] + [r[1] * 1.04 for r in ci if r])
     x0, x1 = CX + 3.1, CX + CW - 1.7; X_ = lambda a: x0 + (x1 - x0) * a / ax; pitch = (CH - .4) / len(I); top = CY + .35
     for a_, lab in ((0, "0%"), (.5, "50%"), (1, "목표 100%")): tbox(sl, X_(a_) - .6, CY, 1.2, .22, lab, 11, a_ == 1, C["ink"] if a_ == 1 else C["ink2"], PP_ALIGN.CENTER)
     for i, it in enumerate(I):
-        yc = top + i * pitch + pitch / 2; a = ach[i]; met = a >= 1; col = C["s"][0] if met else C["s"][1]; u = it.get("unit", ""); th = .3
+        yc = top + i * pitch + pitch / 2; a = ach[i]; met = a >= 1; st = it.get("status") if it.get("status") in STATUS else None; col = C["ink2"] if st else C["s"][0] if met else C["s"][1]; u = it.get("unit", ""); th = .3
         tbox(sl, CX, yc - .27, 3.0, .26, it["name"], 14, True, C["ink"], name=f"name_{it['name']}")
         tbox(sl, CX, yc - .01, 3.0, .22, f"실적 {AUTO(it['actual'])}{u} · 목표 {AUTO(it['target'])}{u}" + (" · 낮을수록 좋음" if it.get("lower_is_better") else ""), 10, False, C["ink2"])
+        if ci[i]: tbox(sl, CX, yc + .19, 3.0, .2, f"구간 {AUTO(it['lo'])}~{AUTO(it['hi'])}{u}" + (f" · 확률 {it['p']:.2f}" if it.get("p") is not None else ""), 10, False, C["ink2"], name=f"ci_text_{it['name']}")
         for a0, a1, al in ((0, .9, 95), (.9, 1, 60), (1, ax, 30)):
             bd = rect(sl, X_(a0), yc - th / 2, X_(a1) - X_(a0), th, C["grid"], name=f"band_{i}_{a0}"); alpha(bd, al)
-        rect(sl, x0, yc - .06, max(.05, X_(min(a, ax)) - x0), .12, col, radius=(.06 if SOFT else .02), name=f"actual_{it['name']}")
+        bar = rect(sl, x0, yc - .06, max(.05, X_(min(a, ax)) - x0), .12, col, radius=(.06 if SOFT else .02), name=f"actual_{it['name']}")
+        if st: hollow_fmt(bar, st, col)                                                            # 판정 보류·데이터 부족 = 속 빈 막대(중립색)
         tk = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(X_(1)), Inches(yc - th / 2 - .05), Inches(X_(1)), Inches(yc + th / 2 + .05)); tk.line.color.rgb = RGB(C["ink"]); tk.line.width = Pt(2.5); tk.name = f"target_{it['name']}"
-        txt = f"{'달성' if met else '미달'} {a * 100:.0f}%"; w_ = .3 + .11 * len(txt); chip = rect(sl, x1 + .2, yc - .15, w_, .3, col, radius=(.15 if SOFT else .05), name=f"chip_{it['name']}")
+        if ci[i]:                                                                                  # 구간 수염(도형): 가로선 + 양 끝 캡
+            a0, a1 = X_(ci[i][0]), X_(min(ci[i][1], ax)); h_ = .09
+            for k_, (p0, p1) in enumerate((((a0, yc), (a1, yc)), ((a0, yc - h_), (a0, yc + h_)), ((a1, yc - h_), (a1, yc + h_)))):
+                wl = sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(p0[0]), Inches(p0[1]), Inches(p1[0]), Inches(p1[1])); wl.line.color.rgb = RGB(C["ink"]); wl.line.width = Pt(1.25); wl.name = f"ci_{it['name']}_{k_}"
+        txt = (STATUS[st] if st == "lack" else f"보류 {a * 100:.0f}%") if st else f"{'달성' if met else '미달'} {a * 100:.0f}%"; ccol = C["mute"] if st else col
+        w_ = .3 + .11 * len(txt); chip = rect(sl, x1 + .2, yc - .15, w_, .3, ccol, radius=(.15 if SOFT else .05), name=f"chip_{it['name']}")
         tf = chip.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        pp = tf.paragraphs[0]; pp.alignment = PP_ALIGN.CENTER; rr = pp.add_run(); rr.text = txt; style_run(rr, 12, True, T.ink_on(col))
+        pp = tf.paragraphs[0]; pp.alignment = PP_ALIGN.CENTER; rr = pp.add_run(); rr.text = txt; style_run(rr, 12, True, T.ink_on(ccol))
 
 
 # ---------- 12. 범프 (네이티브 라인: 순위 축 반전, 마커 안에 순위) ----------
