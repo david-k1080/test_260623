@@ -11,7 +11,7 @@ try {
 
 const PORT = +process.env.PORT || 8790;
 const MODEL = process.env.TRANSLATE_MODEL || 'claude-sonnet-5-5';
-const MAX_BODY = 64 * 1024;
+const MAX_BODY = 8 * 1024 * 1024; // 사진 최대 5장(각 640px JPEG)
 const send = (res, code, obj) => { res.writeHead(code, {'Content-Type': 'application/json; charset=utf-8'}); res.end(JSON.stringify(obj)); };
 
 function readBody(req) {

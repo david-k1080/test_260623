@@ -117,6 +117,20 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .show .tchip{font-size:19px;padding:8px 14px}
 .show .q{font-size:20px}
 footer.legal{margin:10px 4px 0;font-size:12.5px;color:var(--mute)}
+.psec{margin-top:6px}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.show .pgrid{grid-template-columns:1fr}
+.pf{margin:0;position:relative}
+.pf img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block;border:3px solid var(--guest-line);background:var(--line);cursor:zoom-in}
+.pf.avoid img{border-color:var(--no)} .pf.now img{border-color:var(--line)}
+.pf .x{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.68);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.pf figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.chip.sm{font-size:13px;min-height:40px;padding:6px 11px}
+.addph{display:block;position:relative;margin-top:10px;border:2px dashed var(--mute);border-radius:14px;padding:14px;text-align:center;font-weight:600;color:var(--mute);min-height:56px}
+.addph input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pk{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px;margin-bottom:6px}
+.pk.want{background:var(--guest);color:var(--guest-ink)} .pk.avoid{background:var(--no-bg);color:var(--no)} .pk.now{background:var(--pro-soft);color:var(--ink)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid2 .opt{min-height:84px;padding:12px 14px}
 .ck{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:60px;cursor:pointer;margin-top:8px}
@@ -138,6 +152,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 <dialog id="shareDlg" aria-label="미용사님께 미리 보내기">
   <div class="row" style="justify-content:space-between;margin:0 0 10px"><b style="font-size:15px">미용사님께 미리 보내기</b><button class="btn small ghost" id="shareClose" type="button">닫기</button></div>
   <div id="shareBody"></div></dialog>
+<dialog id="photoDlg" aria-label="사진 크게 보기">
+  <div class="row" style="justify-content:flex-end;margin:0 0 10px"><button class="btn small ghost" id="photoClose" type="button">닫기</button></div>
+  <div id="photoBody"></div></dialog>
+<dialog id="imgDlg" aria-label="카드 이미지">
+  <div class="row" style="justify-content:space-between;margin:0 0 10px"><b style="font-size:15px">카드 이미지</b><button class="btn small ghost" id="imgClose" type="button">닫기</button></div>
+  <div id="imgBody"></div></dialog>
 <dialog id="showDlg" aria-label="미용사님께 보여주기">
   <div class="row" style="justify-content:space-between;margin:0 0 10px"><b style="font-size:14px;color:var(--mute)">미용사님께 보여주세요</b><button class="btn small ghost" id="showClose" type="button">닫기</button></div>
   <div class="show" id="showBody"></div></dialog>
@@ -372,9 +392,10 @@ const NUMS=[
 const B_EX=['속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요','뒷머리는 네이프 라인만 정리할게요','쉐도우펌에 7레벨 애쉬로 톤다운 할게요','앞머리는 시스루뱅으로 7:3 가르마 탈게요','다운펌 하고 질감 처리 들어갈게요'];
 
 /* ============ 상태 ============ */
-const DEF={role:null,gender:null,line:null,hist:[],slots:{},dont:[],dontText:'',text:'',res:{},skip:[],at:0,chk:{},base:''};
+const DEF={role:null,gender:null,line:null,hist:[],slots:{},dont:[],dontText:'',text:'',res:{},skip:[],at:0,chk:{},base:'',photos:[]};
 let S=Object.assign({},DEF,store.get('sal2.state',{}));
 if(!S.chk||S.chk===DEF.chk) S.chk={};
+if(!Array.isArray(S.photos)||S.photos===DEF.photos) S.photos=[];
 const save=()=>store.set('sal2.state',S);
 let V={name:S.role?'home':'role',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''};
 let aiOn=false;
@@ -533,7 +554,7 @@ const views={
     <p class="note" style="margin-top:-6px">성별이 아니라 받고 싶은 커트·시술 계열로 골라 주세요. 미용실에서 용어와 가격이 이 기준으로 나뉘어요.</p>
     <div class="cols" style="grid-template-columns:1fr 1fr">${gens}</div>
     ${S.gender?`<h2 style="font-size:19px;margin-top:8px">지금 머리 길이는요?</h2><div class="cols">${lines}</div>`:''}`,
-   ...foot('',`<button class="btn" id="sayNext" data-act="startAsk" ${(S.line&&S.gender)?'':'disabled'}>다음</button>`)};},
+   ...foot('',`<button class="btn" id="sayNext" data-act="toPhotos" ${(S.line&&S.gender)?'':'disabled'}>다음</button>`)};},
  ask(){
   const it=V.q[V.i]; if(!it) return views.card();
   const last=V.i===V.q.length-1;
@@ -615,7 +636,7 @@ function showCard(){
    ${o.rows.length?`<div class="sec" style="padding:0 0 10px"><dl class="spec">${o.rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.val)}</dd>`).join('')}</dl></div>`:''}
    <div class="sec" style="padding:10px 0"><h4>걱정돼요 · 이건 피하고 싶어요</h4>${(o.donts.length||o.extra)?o.donts.map(d=>`<span class="tchip no">${esc(d)} ✕</span>`).join('')+(o.extra?`<span class="tchip no">${esc(o.extra)}</span>`:''):'<span class="tchip mute">따로 정하지 않았어요</span>'}</div>
    ${o.hist.length?`<div class="sec" style="padding:10px 0"><h4>머리 이력</h4>${o.hist.map(h=>`<span class="tchip warn">${esc(h)}</span>`).join('')}</div>`:''}
-   <div class="sec" style="padding:10px 0 0"><h4>시작 전에 확인하고 싶어요</h4>${o.checks.slice(0,3).map(c=>`<div class="q">${esc(c)}</div>`).join('')}</div>`;
+   <div class="sec" style="padding:10px 0 0"><h4>시작 전에 확인하고 싶어요</h4>${o.checks.slice(0,3).map(c=>`<div class="q">${esc(c)}</div>`).join('')}</div>`+photoBlock(S,true);
   const dlg=$('#showDlg'); dlg.showModal(); dlg.scrollTop=0;
 }
 const A={
@@ -634,7 +655,7 @@ const A={
  skipQ(){const it=V.q[V.i]; if(it.t==='amb'&&!S.skip.includes(it.id)) S.skip.push(it.id); save(); A.nextQ();},
  nextQ(){ if(V.i>=V.q.length-1){ S.at=Math.floor(Date.now()/60000); save(); V.name='card'; V.aiHtml=''; render(); } else { V.i++; render(); } },
  editAnswers(){ buildQueue(); V.name='ask'; render(); },
- restart(){ const role=S.role; S=Object.assign({},DEF,{role,base:S.base,hist:[],slots:{},dont:[],res:{},skip:[],chk:{}}); save(); V={name:'home',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''}; render(); },
+ restart(){ const role=S.role; S=Object.assign({},DEF,{role,base:S.base,hist:[],slots:{},dont:[],res:{},skip:[],chk:{},photos:[]}); clearPH(); save(); V={name:'home',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''}; render(); },
  show(){showCard();},
  copy(d,el){copyText(orderText(),el);},
  dex(d){const ta=$('#dec'); ta.value=d.v; V.dtext=d.v; renderDecode();},
@@ -712,6 +733,7 @@ function encodeState(st){
   let d=0; DONTS.forEach((x,i)=>{ if(st.dont.includes(x[0])) d|=1<<i; }); s+=pad(d.toString(36),3);
   let sk=0; AMBIG.forEach((a,i)=>{ if(st.skip.includes(a.id)) sk|=1<<i; }); s+=pad(sk.toString(36),4);
   s+=pad((st.at||0).toString(36),6);
+  const pc=['want','avoid','now'].map(k=>Math.min(9,(st.photos||[]).filter(p=>p.kind===k).length)).join(''); if(pc!=='000') s+='p'+pc;
   const t=[...(st.dontText||'').trim()].slice(0,40).join(''); if(t) s+='t'+hexOf(t);
   return s;
 }
@@ -719,16 +741,16 @@ function decodeState(code){
   code=String(code||'').trim().replace(/^.*#/,'');
   const v=code[0]; if(v!=='a'&&v!=='b') return null;
   const dw=v==='b'?3:2;
-  const re=new RegExp(`^[ab]${v==='b'?'([mfx])':'()'}([012x])([0-9a-z])([0-9a-z]{${SLOTS.length}})([0-9a-z]{${dw}})([0-9a-z]{4})([0-9a-z]{6})(?:t([0-9a-f]*))?$`);
+  const re=new RegExp(`^[ab]${v==='b'?'([mfx])':'()'}([012x])([0-9a-z])([0-9a-z]{${SLOTS.length}})([0-9a-z]{${dw}})([0-9a-z]{4})([0-9a-z]{6})(?:p([0-9]{3}))?(?:t([0-9a-f]*))?$`);
   const m=code.match(re); if(!m) return null;
-  const st=Object.assign({},DEF,{hist:[],slots:{},dont:[],res:{},skip:[],chk:{},role:null});
+  const st=Object.assign({},DEF,{hist:[],slots:{},dont:[],res:{},skip:[],chk:{},photos:[],role:null});
   st.gender=(m[1]==='m'||m[1]==='f')?m[1]:null;
   st.line=m[2]==='x'?null:LK[+m[2]];
   const h=B36.indexOf(m[3]); st.hist=HK.filter((k,i)=>h&(1<<i));
   SLOTS.forEach((sl,i)=>{ const c=m[4][i], idx=B36.indexOf(c); if(c!=='x'&&sl.opts[idx]) st.slots[sl.id]=sl.opts[idx].k; });
   const d=parseInt(m[5],36); st.dont=DONTS.filter((x,i)=>d&(1<<i)).map(x=>x[0]);
   const sk=parseInt(m[6],36); st.skip=AMBIG.filter((a,i)=>sk&(1<<i)).map(a=>a.id);
-  st.at=parseInt(m[7],36); st.dontText=m[8]?unhex(m[8]):'';
+  st.at=parseInt(m[7],36); st.pc=m[8]?{want:+m[8][0],avoid:+m[8][1],now:+m[8][2]}:null; st.dontText=m[9]?unhex(m[9]):'';
   return st;
 }
 function appBase(){
@@ -752,18 +774,18 @@ function renderShare(){
     return;
   }
   body.innerHTML=`${qrSvg(link)}<input type="text" readonly id="linkOut" value="${esc(link)}" aria-label="공유 링크" style="margin-top:12px;font-size:14px" onclick="this.select()">
-    <div class="row" style="margin-top:8px"><button class="btn small" data-act="copylink">링크 복사</button>${navigator.share?'<button class="btn small ghost" data-act="nativeShare">공유하기</button>':''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small" data-act="copylink">링크 복사</button><button class="btn small ghost" data-act="exportImg">카드 이미지 저장</button>${navigator.share?'<button class="btn small ghost" data-act="nativeShare">공유하기</button>':''}</div>
     ${local&&!S.base?'<div class="box warn" style="margin-top:10px">localhost 주소는 이 컴퓨터에서만 열려요. 다른 기기에서 열려면 아래에서 앱 주소를 바꿔 주세요.</div>':''}
-    <p class="note" style="margin:10px 0 0">카드에서 고른 항목만 링크에 들어 있고 서버에는 저장되지 않아요. 직접 적은 ‘피하고 싶은 것’은 40자까지만 들어가요. 받은 분은 링크를 열면 바로 카드가 보여요.</p>${baseEdit}`;
+    <p class="note" style="margin:10px 0 0">카드에서 고른 항목만 링크에 들어 있고 서버에는 저장되지 않아요. 직접 적은 ‘피하고 싶은 것’은 40자까지만 들어가요. 받은 분은 링크를 열면 바로 카드가 보여요. <b>사진은 링크에 담기지 않아요.</b> 사진까지 보내려면 ‘카드 이미지 저장’을 쓰세요.</p>${baseEdit}`;
 }
 
 /* ---- 카드 본문(손님 화면·미용사 화면 공용) ---- */
-function cardCore(o,sum,stamp,lineTxt){
+function cardCore(o,sum,stamp,lineTxt,extra=''){
   return `<div class="pcard">
      <div class="phead"><small><span>손님 상담 카드 · ${esc(stamp)}${lineTxt?' · '+esc(lineTxt):''}</span><span>가능 여부 확인 부탁드려요</span></small><div class="sum">${esc(sum)}</div></div>
      ${o.rows.length?`<div class="sec"><h4>원하는 모습</h4><dl class="spec">${o.rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.val)}</dd>`).join('')}</dl>
         <details class="more"><summary>자세한 문장 보기</summary>${o.rows.map(r=>`<p><b>${esc(r.label)}</b> ${esc(r.long)}</p>`).join('')}</details></div>`:''}
-     <div class="sec"><h4>걱정돼요 · 이건 피하고 싶어요</h4>${(o.donts.length||o.extra)?o.donts.map(d=>`<span class="tchip no">${esc(d)} ✕</span>`).join('')+(o.extra?`<span class="tchip no">${esc(o.extra)}</span>`:''):'<span class="tchip mute">따로 정하지 않았어요</span>'}</div>
+     ${extra}<div class="sec"><h4>걱정돼요 · 이건 피하고 싶어요</h4>${(o.donts.length||o.extra)?o.donts.map(d=>`<span class="tchip no">${esc(d)} ✕</span>`).join('')+(o.extra?`<span class="tchip no">${esc(o.extra)}</span>`:''):'<span class="tchip mute">따로 정하지 않았어요</span>'}</div>
      ${o.hist.length?`<div class="sec"><h4>머리 이력 · 최근 6개월</h4>${o.hist.map(h=>`<span class="tchip warn">${esc(h)}</span>`).join('')}</div>`:''}
      ${(o.unsure.length||o.skipped.length)?`<div class="sec"><h4>함께 정하고 싶어요</h4>${o.skipped.map(w=>`<div class="q">‘${esc(w)}’은(는) 미용사님 추천을 듣고 싶어요.</div>`).join('')}<div style="margin-top:4px">${o.unsure.map(u=>`<span class="tchip mute">${esc(u)}</span>`).join('')}</div></div>`:''}
      <div class="sec"><h4>시작 전에 같이 확인하고 싶어요</h4>${o.checks.map(c=>`<div class="q">${esc(c)}</div>`).join('')}</div></div>`;
@@ -773,7 +795,7 @@ views.card=function(){
   if(!S.at){ S.at=Math.floor(Date.now()/60000); save(); }
   const o=orderData(), lineTxt=lineLabel(S), ag=AG[encodeState(S)]||{};
   const agTxt=ag.pro&&ag.guest?'합의 완료':ag.pro?'손님 확인 대기':'둘 다 확인하면 남아요';
-  return {main:`${cardCore(o,summaryLine(),stampOf(S.at),lineTxt)}
+  return {main:`${cardCore(o,summaryLine(),stampOf(S.at),lineTxt,photoBlock(S,false))}
     ${o.outs.length?`<div class="mine"><h4>나를 위한 메모 · 이렇게 나올 거예요</h4><ul>${o.outs.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
     ${o.irr?`<div class="box warn"><b>되돌리기 어려운 작업이 있어요.</b> 시작 전에 길이와 mm를 꼭 한 번 더 확인하세요.</div>`:''}
     <div class="grid2">
@@ -781,7 +803,7 @@ views.card=function(){
       <button class="opt" data-act="agreeOpen"><b>합의 기록</b><span>${agTxt}</span></button>
       <button class="opt" data-act="go" data-n="during"><b>시술 중 체크</b><span>말 걸기 어려울 때</span></button>
       <button class="opt" data-act="go" data-n="after"><b>시술 후 기록</b><span>사진·만족도 남기기</span></button></div>
-    <div class="row"><button class="link" data-act="editAnswers">답 바꾸기</button><button class="link" data-act="restart">처음부터</button><button class="link" data-act="copy" id="copyBtn">카드 복사</button></div>
+    <div class="row"><button class="link" data-act="go" data-n="photos">사진 추가·수정</button><button class="link" data-act="exportImg">카드 이미지 저장</button><button class="link" data-act="editAnswers">답 바꾸기</button><button class="link" data-act="restart">처음부터</button><button class="link" data-act="copy" id="copyBtn">카드 복사</button></div>
     <div id="aiOut">${V.aiHtml||''}</div>${aiOn?`<div class="row"><button class="btn small ghost" data-act="ai" data-m="toDesigner">AI로 더 풀어보기</button></div>`:''}
     <footer class="legal">규칙 기반으로 옮긴 참고용이에요. 두상·모류·모질에 따라 결과는 달라질 수 있으니 최종 결정은 직접 보는 미용사님과 상의하세요.</footer>`,
    foot:`<button class="btn pro" data-act="show">미용사님께 보여주기</button>`};
@@ -793,7 +815,7 @@ views.recv=function(){
   const lineTxt=lineLabel(R);
   const st=ag.pro&&ag.guest?'합의 완료':ag.pro?'미용사 확인 완료 · 손님 확인 대기':'';
   return {main:`<div class="who pro" style="margin:2px 4px">손님이 보낸 상담 카드</div>
-    ${cardCore(o,sum,stampOf(R.at||0),lineTxt)}
+    ${cardCore(o,sum,stampOf(R.at||0),lineTxt,photoNote(R))}
     ${st?`<div class="box">${esc(st)}</div>`:''}
     <div class="row"><button class="link" data-act="go" data-n="explain">손님께 용어 설명하기</button><button class="link" data-act="leaveRecv">처음으로</button></div>
     <footer class="legal">이 카드는 손님이 고른 항목만 담고 있어요. 두상·모류·모질을 보시고 맞게 조정해 주세요.</footer>`,
@@ -927,9 +949,9 @@ Object.assign(A,{
   useRec(d){
     const r=HX.find(x=>String(x.id)===String(d.id)); if(!r) return; const st=decodeState(r.code)||{};
     const role=S.role, base=S.base;
-    S=Object.assign({},DEF,{role,base,hist:[],slots:{},dont:(st.dont||[]).slice(),res:{},skip:[],chk:{},gender:st.gender||null,line:st.line||null,at:0,
+    S=Object.assign({},DEF,{role,base,hist:[],slots:{},dont:(st.dont||[]).slice(),res:{},skip:[],chk:{},photos:[],gender:st.gender||null,line:st.line||null,at:0,
       dontText:[st.dontText,r.diff.length?`지난번에 생각과 달랐던 점: ${r.diff.join(', ')}.`:''].filter(Boolean).join(' ').slice(0,120)});
-    save(); V.stack=[]; V.name='home'; V.af=null; nav('say');
+    clearPH(); save(); V.stack=[]; V.name='home'; V.af=null; nav('say');
   },
   openCode(){
     const st=decodeState($('#codeIn').value); const msg=$('#codeMsg');
@@ -951,6 +973,154 @@ document.addEventListener('input',e=>{
 $('#shareClose').onclick=()=>$('#shareDlg').close();
 
 /* ---- 링크로 열렸을 때 ---- */
+/* ============ 3단계: 원하는 사진 등록 ============ */
+let PH=store.get('sal2.photos',{});   // {사진id: 480~640px JPEG dataURL} 이 기기에만 저장
+const PK=[
+  ['want','이런 느낌을 원해요','마음에 드는 머리 사진이에요. 사진 전체가 아니라 어느 부분이 마음에 드는지 골라 주세요.',3],
+  ['avoid','이런 건 싫어요','싫은 머리 사진도 올리면 훨씬 정확해져요. 어느 부분이 싫은지 골라 주세요.',2],
+  ['now','지금 내 머리','자연건조 상태의 평소 머리 사진이에요. 미용사님은 오늘의 머리만 보지만, 나는 매일 아침의 머리를 알아요.',2]
+];
+const PTAGS={
+  want:['길이','앞머리','층·결','컬·웨이브','색','옆·뒤 모양','전체 분위기'],
+  avoid:['길이','앞머리','층·결','컬·웨이브','색','옆·뒤 모양','전체 느낌'],
+  now:['자연건조 상태','손질한 상태','옆모습','뒷모습']
+};
+const kindName={want:'이런 느낌을 원해요',avoid:'이런 건 싫어요',now:'지금 내 머리'};
+const IN_FRAME=(()=>{ try{ return window.self!==window.top; }catch{ return true; } })();
+const savePH=()=>storeSet('sal2.photos',PH);
+function gcPH(){ const keep=new Set(S.photos.map(p=>p.id)); Object.keys(PH).forEach(id=>{ if(!keep.has(id)) delete PH[id]; }); savePH(); }
+function clearPH(){ PH={}; savePH(); }
+gcPH();
+
+function photoBlock(st,big){
+  const L=(st.photos||[]).filter(p=>PH[p.id]); if(!L.length) return '';
+  return `<div class="sec"${big?' style="padding:10px 0"':''}><h4>사진</h4>${['want','avoid','now'].map(k=>{
+    const it=L.filter(p=>p.kind===k); if(!it.length) return '';
+    return `<div style="margin-bottom:10px"><span class="pk ${k}">${kindName[k]}</span><div class="pgrid">${it.map(p=>`<figure class="pf ${k}"><img src="${PH[p.id]}" alt="${esc(kindName[k])}" data-act="zoom" data-id="${p.id}">${p.tags.length?`<figcaption>${p.tags.map(esc).join(' · ')}</figcaption>`:''}</figure>`).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
+function photoNote(st){
+  const n=st.pc; if(!n) return '';
+  const parts=[n.want?`원하는 사진 ${n.want}장`:'',n.avoid?`싫은 사진 ${n.avoid}장`:'',n.now?`지금 머리 사진 ${n.now}장`:''].filter(Boolean);
+  return `<div class="sec"><h4>사진</h4>${parts.map(p=>`<span class="tchip warn">${p}</span>`).join('')}<p class="note" style="margin:4px 0 0">손님이 참고 사진을 가지고 있어요. 링크에는 사진이 담기지 않으니 직접 보여 달라고 요청해 주세요.</p></div>`;
+}
+
+views.photos=function(){
+  return {main:`<h2>사진이 있으면 올려 주세요</h2><p class="note">말보다 사진이 오해를 줄여요. 사진은 이 기기에만 저장되고 상담 카드에 같이 보여요. 건너뛰어도 돼요.</p>
+    ${V.phMsg?`<div class="box warn">${esc(V.phMsg)}</div>`:''}
+    ${PK.map(([k,t,h,max])=>{
+      const L=S.photos.filter(p=>p.kind===k);
+      return `<section class="psec"><h3 style="margin:8px 4px 2px;font-size:17px">${t}</h3><p class="note" style="margin:0 4px 8px">${h}</p>
+        <div class="pgrid">${L.map(p=>`<figure class="pf ${k}"><img src="${PH[p.id]||''}" alt="${t}"><button class="x" data-act="delPhoto" data-id="${p.id}" aria-label="사진 지우기">×</button>
+          <div class="chips" style="margin-top:6px">${PTAGS[k].map(tg=>`<button class="chip sm ${p.tags.includes(tg)?'on':''}" data-act="ptag" data-id="${p.id}" data-v="${esc(tg)}">${esc(tg)}</button>`).join('')}</div></figure>`).join('')}</div>
+        ${L.length<max?`<label class="addph"><input type="file" accept="image/*" id="ph_${k}" data-kind="${k}" ${max-L.length>1?'multiple':''} aria-label="${t} 사진 추가"><span>＋ 사진 추가 (${L.length}/${max})</span></label>`:`<div class="note" style="margin:6px 4px">최대 ${max}장까지예요.</div>`}</section>`;
+    }).join('')}
+    ${S.photos.length&&aiOn?`<div class="row"><button class="btn small ghost" data-act="aiPhoto">사진을 미용사 용어로 풀어보기 (AI)</button></div><div id="aiPhoto">${V.aiPhotoHtml||''}</div>`:''}
+    <footer class="legal">사진 속 인물은 알아보거나 추측하지 않아요. 머리 모양만 설명해요. 같은 머리도 두상·모질·모량에 따라 다르게 나와요.</footer>`,
+   foot:`<button class="btn" id="photosNext" data-act="startAsk">${S.photos.length?'다음':'사진 없이 다음'}</button>`};
+};
+
+/* ---- 카드를 이미지(PNG)로: 링크에는 사진이 담기지 않아서 메신저로 보낼 때 써요 ---- */
+async function cardPng(){
+  const o=orderData(), W=1080, P=56, ink='#15201f', mute='#566562', pro='#0e4a47', red='#a8321f';
+  const c=document.createElement('canvas'); c.width=W; c.height=7000; const g=c.getContext('2d');
+  g.fillStyle='#ffffff'; g.fillRect(0,0,W,7000); g.textBaseline='alphabetic';
+  const F=(px,w)=>`${w||400} ${px}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  const lines=(t,maxW,font)=>{ g.font=font; const out=[]; let line=''; for(const ch of String(t)){ const x=line+ch; if(g.measureText(x).width>maxW&&line){ out.push(line); line=ch; } else line=x; } if(line) out.push(line); return out; };
+  const put=(arr,x,y,lh,font,color)=>{ g.font=font; g.fillStyle=color; arr.forEach((l,i)=>g.fillText(l,x,y+i*lh)); return y+arr.length*lh; };
+  const sum=lines(summaryLine(),W-2*P,F(46,700)), headH=150+sum.length*60+24;
+  g.fillStyle=pro; g.fillRect(0,0,W,headH);
+  g.font=F(28); g.fillStyle='rgba(255,255,255,.88)';
+  g.fillText('손님 상담 카드 · '+stampOf(S.at||Math.floor(Date.now()/60000))+(lineLabel(S)?' · '+lineLabel(S):''),P,64);
+  g.fillText('가능 여부 확인 부탁드려요',P,104);
+  put(sum,P,176,60,F(46,700),'#ffffff');
+  let y=headH+48;
+  const title=t=>{ g.font=F(24,700); g.fillStyle=mute; g.fillText(t,P,y); y+=14; g.fillStyle='#d6dcda'; g.fillRect(P,y,W-2*P,2); y+=40; };
+  if(o.rows.length){ title('원하는 모습'); o.rows.forEach(r=>{ g.font=F(28); g.fillStyle=mute; g.fillText(r.label,P,y); const v=lines(r.val,W-2*P-190,F(34,700)); y=put(v,P+190,y,44,F(34,700),ink)+10; }); y+=12; }
+  if(o.donts.length||o.extra){ title('걱정돼요 · 이건 피하고 싶어요'); [...o.donts,...(o.extra?[o.extra]:[])].forEach(d=>{ y=put(lines('✕ '+d,W-2*P,F(32,700)),P,y,44,F(32,700),red)+6; }); y+=16; }
+  if(o.hist.length){ title('머리 이력 · 최근 6개월'); y=put([o.hist.join(', ')],P,y,44,F(32,700),'#7d5200')+22; }
+  const L=S.photos.filter(p=>PH[p.id]);
+  for(const k of ['want','avoid','now']){
+    const it=L.filter(p=>p.kind===k); if(!it.length) continue;
+    title(kindName[k]);
+    const gap=16, iw=Math.floor((W-2*P-2*gap)/3), ih=Math.floor(iw*4/3);
+    for(let i=0;i<it.length;i+=3){
+      const row=it.slice(i,i+3); let capMax=0;
+      for(let j=0;j<row.length;j++){
+        const im=await new Promise((res,rej)=>{ const a=new Image(); a.onload=()=>res(a); a.onerror=rej; a.src=PH[row[j].id]; });
+        const x=P+j*(iw+gap), r=Math.max(iw/im.naturalWidth,ih/im.naturalHeight), sw=iw/r, sh=ih/r;
+        g.save(); g.beginPath(); g.rect(x,y,iw,ih); g.clip(); g.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,x,y,iw,ih); g.restore();
+        g.lineWidth=6; g.strokeStyle=k==='avoid'?red:(k==='want'?'#f0c9a3':'#d6dcda'); g.strokeRect(x+3,y+3,iw-6,ih-6);
+        const cap=lines(row[j].tags.join(' · '),iw,F(22)); capMax=Math.max(capMax,cap.length); put(cap,x,y+ih+30,28,F(22),mute);
+      }
+      y+=ih+30+Math.max(1,capMax)*28+24;
+    }
+    y+=8;
+  }
+  title('시작 전에 같이 확인하고 싶어요');
+  o.checks.slice(0,3).forEach(q=>{ y=put(lines(q,W-2*P,F(30)),P,y,42,F(30),ink)+14; });
+  y+=20; g.font=F(22); g.fillStyle=mute; g.fillText('미용실 번역기 · 두상·모류·모질을 보시고 맞게 조정해 주시면 좋겠어요.',P,y); y+=P;
+  const out=document.createElement('canvas'); out.width=W; out.height=Math.ceil(y); out.getContext('2d').drawImage(c,0,0);
+  return out.toDataURL('image/png');
+}
+let IMG_URL='';
+const canShareFiles=()=>{ try{ return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]})); }catch{ return false; } };
+
+/* ---- AI: 사진을 미용사 용어로 (서버가 있을 때) ---- */
+function renderPhotoAi(r){
+  const L=a=>`<ul style="margin:4px 0 0;padding-left:18px;font-size:15px">${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `<div class="mine" style="margin-top:8px"><h4>AI 사진 풀이</h4><p style="margin:0 0 6px;font-size:15.5px">${esc(r.summary)}</p>
+    ${r.photos.map(p=>`<div style="margin:8px 0"><b style="font-size:15px">${esc(kindName[p.kind]||p.kind)}</b>${(p.observations||[]).map(o=>`<p style="margin:3px 0;font-size:15px"><b>${esc(o.item)}</b> ${esc(o.text)}</p>`).join('')}${(p.uncertain||[]).length?`<p style="margin:4px 0 0;font-size:14px;color:var(--warn)">확인이 어려운 점</p>${L(p.uncertain)}`:''}</div>`).join('')}
+    ${(r.questions||[]).length?`<p style="margin:8px 0 0"><b>미용사님께 이렇게 물어보세요</b></p>${L(r.questions)}`:''}
+    <div class="note" style="margin:6px 0 0">AI가 사진에서 머리 모양만 읽은 참고용 풀이예요.</div></div>`;
+}
+
+Object.assign(A,{
+  toPhotos(){ if(!S.line||!S.gender) return; V.phMsg=''; nav('photos'); },
+  delPhoto(d){ S.photos=S.photos.filter(p=>p.id!==d.id); delete PH[d.id]; savePH(); save(); render(); },
+  ptag(d){ const p=S.photos.find(x=>x.id===d.id); if(!p) return; const i=p.tags.indexOf(d.v); if(i>=0) p.tags.splice(i,1); else p.tags.push(d.v); save(); render(); },
+  zoom(d){ const p=S.photos.find(x=>x.id===d.id); if(!p||!PH[d.id]) return; $('#photoBody').innerHTML=`<img src="${PH[d.id]}" alt="${esc(kindName[p.kind])}" style="width:100%;border-radius:12px;display:block"><p style="margin:8px 0 0;font-size:15px"><b>${esc(kindName[p.kind])}</b>${p.tags.length?' · '+p.tags.map(esc).join(' · '):''}</p>`; const dlg=$('#photoDlg'); dlg.showModal(); dlg.scrollTop=0; },
+  async exportImg(){
+    const dlg=$('#imgDlg'), body=$('#imgBody'); body.innerHTML='<div class="note">이미지를 만드는 중이에요…</div>'; if(!dlg.open) dlg.showModal();
+    try{
+      IMG_URL=await cardPng();
+      body.innerHTML=`<img src="${IMG_URL}" alt="상담 카드 이미지" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">
+        <p class="note" style="margin:8px 0">모바일에서는 이미지를 길게 눌러 사진으로 저장할 수 있어요. 메신저로 미용실에 미리 보낼 때 써요.</p>
+        <div class="row">${canShareFiles()?'<button class="btn small" data-act="shareImg">공유하기</button>':''}${IN_FRAME?'':`<a class="btn small ghost" href="${IMG_URL}" download="상담카드.png">이미지 저장</a>`}</div>`;
+    }catch{ body.innerHTML='<div class="box warn">이미지를 만들지 못했어요. 사진을 줄이거나 다시 시도해 주세요.</div>'; }
+  },
+  async shareImg(){ try{ const blob=await (await fetch(IMG_URL)).blob(); const f=new File([blob],'상담카드.png',{type:'image/png'}); await navigator.share({files:[f],title:'손님 상담 카드'}); }catch{} },
+  async aiPhoto(d,el){
+    const imgs=S.photos.filter(p=>PH[p.id]).slice(0,5).map(p=>({kind:p.kind,tags:p.tags,mime:'image/jpeg',data:PH[p.id].split(',')[1]}));
+    const out=$('#aiPhoto'); if(!imgs.length||!out) return;
+    el.disabled=true; out.innerHTML='<div class="note">AI가 사진을 살펴보는 중이에요… (20~40초)</div>';
+    try{
+      const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'photoToDesigner',images:imgs,context:{cut:S.gender?GEN[S.gender]:null,line:S.line}})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.result) throw new Error(j.error||'사진 풀이에 실패했어요.');
+      V.aiPhotoHtml=renderPhotoAi(j.result); out.innerHTML=V.aiPhotoHtml;
+    }catch(e){ out.innerHTML=`<div class="box">${esc(e.message||'사진 풀이에 실패했어요.')}</div>`; }
+    finally{ el.disabled=false; }
+  }
+});
+// 사진 추가
+document.addEventListener('change',async e=>{
+  const t=e.target; if(!(t&&t.dataset&&t.dataset.kind)||!t.files||!t.files.length) return;
+  const kind=t.dataset.kind, max=(PK.find(x=>x[0]===kind)||[0,0,0,0])[3];
+  const room=max-S.photos.filter(p=>p.kind===kind).length, files=[...t.files].slice(0,Math.max(0,room));
+  const added=[]; let fail=0;
+  for(const f of files){
+    try{ const url=await shrinkFile(f,640); const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); PH[id]=url; S.photos.push({id,kind,tags:[]}); added.push(id); }
+    catch{ fail++; }
+  }
+  V.phMsg='';
+  if(!savePH()){ added.forEach(id=>{ delete PH[id]; S.photos=S.photos.filter(p=>p.id!==id); }); V.phMsg='저장 공간이 부족해서 사진을 저장하지 못했어요. 사진을 줄이거나 지운 뒤 다시 시도해 주세요.'; }
+  else if(fail) V.phMsg='열 수 없는 사진 '+fail+'장은 건너뛰었어요.';
+  save(); render();
+});
+$('#photoClose').onclick=()=>$('#photoDlg').close();
+$('#imgClose').onclick=()=>$('#imgDlg').close();
+
 function checkHash(){
   const st=decodeState(location.hash.slice(1)); if(!st) return false;
   R=st; V={name:'recv',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:'',src:'recv'}; render(); return true;
