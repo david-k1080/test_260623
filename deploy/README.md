@@ -1,14 +1,15 @@
-# 이마트 영수증 분석 리포트 — 배포 안내
+# 영수증 분석 대시보드·리포트 — 배포 안내
 
-정적 HTML 리포트입니다. 서버에서 따로 실행되는 프로그램은 없고, 외부 서비스(CDN, 폰트, 분석 도구)를 쓰지 않습니다.
+정적 파일로만 이루어진 사이트입니다(탐색형 대시보드 또는 읽기용 리포트). 서버에서 따로 실행되는 프로그램은 없고, 외부 서비스(CDN, 폰트, 분석 도구)를 쓰지 않습니다.
 구매 내역이 담긴 **개인 데이터 문서**이므로 아래 "보안 체크리스트"를 꼭 확인하세요.
 
 ## 구성
 
 ```
-index.html            리포트 본문 (데이터가 담겨 있음)
-assets/report.css     스타일 (라이트/다크 자동)
-assets/report.js      마우스 오버 툴팁
+index.html            화면 뼈대
+assets/data.js        영수증 데이터 (개인 구매 내역이 담긴 파일)   ← 대시보드
+assets/app.css, charts.js, app.js   스타일·차트·화면 로직 (라이트/다크 자동)   ← 대시보드
+assets/report.css, report.js        리포트(읽기용) 스타일·툴팁          ← 리포트 패키지일 때
 favicon.svg, robots.txt
 nginx.conf            nginx 설정 (비밀번호 보호, 검색엔진 차단, 보안 헤더)
 Dockerfile, docker-compose.yml
@@ -59,7 +60,7 @@ nginx + certbot 을 쓰는 경우에는 `proxy_pass http://127.0.0.1:8080;` 로 
 python3 -m http.server 8000     # 이 폴더에서 실행 → http://localhost:8000
 ```
 
-`index.html` 을 더블클릭해서 열어도 보입니다(툴팁 포함).
+`index.html` 을 더블클릭해서 열어도 보입니다(툴팁 포함). 대시보드는 데이터를 `data.js` 로 불러오기 때문에 `file://` 로 열어도 동작합니다.
 
 ## 리포트 다시 만들기
 
@@ -68,11 +69,13 @@ python3 -m http.server 8000     # 이 폴더에서 실행 → http://localhost:8
 ```bash
 python3 -I receipt_parser/parse_receipts.py <OCR 텍스트 폴더> <결과 폴더>
 python3 -I receipt_parser/analyze.py        <결과 폴더>       metrics.json
-python3 -I receipt_parser/build_report.py   metrics.json      site/        # 배포용 폴더 생성
-python3 -I receipt_parser/build_report.py   metrics.json      report.html  # 파일 하나짜리(.html)
+python3 -I dashboard/build_dashboard.py     <결과 폴더>       dash/        # 탐색형 대시보드 사이트 생성
+python3 -I receipt_parser/build_report.py   metrics.json      site/        # 읽기용 리포트 사이트 생성
+python3 -I receipt_parser/build_report.py   metrics.json      report.html  # 리포트를 파일 하나짜리(.html)로
 ```
 
-`site/` 안에 배포에 필요한 파일이 모두 만들어집니다.
+폴더를 지정하면 배포에 필요한 파일이 모두 만들어집니다. 대시보드는 `assets/data.js` 하나에 데이터가 들어 있어서
+(약 200KB, gzip 약 75KB) 이 파일만 바꿔도 내용이 갱신됩니다.
 
 ## 보안 체크리스트
 
@@ -88,5 +91,6 @@ python3 -I receipt_parser/build_report.py   metrics.json      report.html  # 파
 |---|---|
 | 접속하면 401 | 정상입니다. 만든 아이디와 비밀번호를 입력하세요. |
 | `.htpasswd` 마운트 오류 | 파일이 없으면 Docker 가 같은 이름의 폴더를 만듭니다. 폴더를 지우고 파일로 다시 만드세요. |
-| 마우스 오버 툴팁이 안 나옴 | `assets/report.js` 가 막혔는지 확인하세요. CSP 를 바꿨다면 `script-src 'self'` 가 있어야 합니다. |
+| 마우스 오버 툴팁이 안 나오거나 화면이 비어 있음 | `assets/*.js` 가 막혔는지 확인하세요. CSP 를 바꿨다면 `script-src 'self'` 가 있어야 합니다. |
+| 대시보드에서 설정(테마, 필터)이 저장되지 않음 | 브라우저가 localStorage 를 막은 경우입니다(시크릿 창 등). 동작에는 영향이 없습니다. |
 | 차트가 모바일에서 잘림 | 정상입니다. 넓은 차트는 좌우로 밀어서 볼 수 있습니다. |

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="개인 영수증 탐색 대시보드(비공개)">
+<title>장보기 대시보드</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg></i><span>장보기 대시보드</span></div>
+    <nav class="nav" id="nav" aria-label="화면 선택"></nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+  <main>
+    <header class="top">
+      <div><h1 id="title"></h1><p class="lead" id="lead"></p></div>
+      <div class="filters" id="filters" role="group" aria-label="필터"></div>
+    </header>
+    <div id="view" aria-live="polite"></div>
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+<div id="scrim"></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitle" aria-hidden="true"></aside>
+<div id="tt" role="tooltip"></div>
+<noscript><p style="padding:24px">이 대시보드는 JavaScript가 필요해요.</p></noscript>
+<script src="assets/data.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
