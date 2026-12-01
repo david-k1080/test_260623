@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>미용실 번역기</title>
+<meta name="description" content="내가 원하는 머리를 미용사의 말로, 미용사의 말을 내 말로 정확하게 옮겨 드려요.">
+<meta name="theme-color" content="#0e4a47">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 색은 '누가 말하는가'를 뜻해요: 살구 = 손님의 목소리, 가위 스틸 청록 = 미용사의 목소리 */
+:root{
+  --paper:#eef0ee; --card:#ffffff; --ink:#15201f; --mute:#566562; --line:#d6dcda;
+  --guest:#fde6d0; --guest-ink:#4a2a10; --guest-line:#f0c9a3; --guest-deep:#8a4f1c;
+  --pro:#0e4a47; --pro-ink:#ffffff; --pro-soft:#dcebe8;
+  --no:#a8321f; --no-bg:#fbe7e2; --warn:#7d5200; --warn-bg:#fdf1d6;
+  --sans:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --spec:"IBM Plex Sans KR","Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#111715; --card:#1a2220; --ink:#eef3f1; --mute:#9fb0ad; --line:#2d3936;
+    --guest:#4b3523; --guest-ink:#fde6d0; --guest-line:#6d4d31; --guest-deep:#f0b887;
+    --pro:#1b6b65; --pro-ink:#ffffff; --pro-soft:#1b2e2c;
+    --no:#ff9a88; --no-bg:#3a1f1a; --warn:#f0c46a; --warn-bg:#33290f;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:17px/1.55 var(--sans);-webkit-text-size-adjust:100%}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 16px}
+.back{font:inherit;font-size:15px;color:var(--mute);background:none;border:0;min-height:44px;padding:0 8px 0 0;cursor:pointer}
+.pill{font:600 13px var(--sans);border:0;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer}
+.pill.guest{background:var(--guest);color:var(--guest-ink)} .pill.pro{background:var(--pro);color:var(--pro-ink)}
+.dots{display:flex;gap:5px;flex:1;justify-content:center}.dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}.dots i.on{background:var(--ink)}
+.main{flex:1;padding:6px 20px 140px;display:flex;flex-direction:column;gap:14px}
+.hero{font-size:30px;line-height:1.25;letter-spacing:-.03em;margin:18px 4px 0}
+.lead{font-size:16px;color:var(--mute);margin:-4px 4px 6px}
+h2{font-size:25px;line-height:1.3;margin:4px 4px 0;letter-spacing:-.025em}
+.note{font-size:15px;color:var(--mute);line-height:1.55;margin:0 4px}
+.who{font-size:12.5px;font-weight:700;margin:0 0 4px 4px;color:var(--guest-deep)}
+.bubble{align-self:flex-start;background:var(--guest);color:var(--guest-ink);border:1px solid var(--guest-line);border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:18px;font-weight:500;max-width:92%;overflow-wrap:anywhere}
+.bubble mark{background:transparent;color:inherit;font-weight:700;border-bottom:3px solid var(--guest-deep)}
+.bubble.pro{align-self:flex-start;background:var(--pro);color:var(--pro-ink);border-color:var(--pro);border-radius:20px 20px 20px 6px}
+.bubble.pro mark{border-bottom-color:#fff}
+.who.pro{color:var(--pro)}
+textarea,input[type=text],input[type=search]{width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;min-height:56px}
+textarea{resize:vertical}
+.opt,.big{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;min-height:72px;cursor:pointer}
+.opt b,.big b{display:block;font-size:17.5px}
+.opt span,.big span{display:block;font-size:14.5px;color:var(--mute);margin-top:2px}
+.opt.sel{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt.sel b::after{content:" ✓"}
+.big{padding:18px}
+.big b{font-size:20px;margin:6px 0 2px}
+.tagc{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px}
+.tagc.guest{background:var(--guest);color:var(--guest-ink)} .tagc.pro{background:var(--pro);color:var(--pro-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:15.5px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:9px 16px;min-height:48px;cursor:pointer}
+.chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.chip.ex{background:transparent;border-style:dashed;font-size:14.5px;min-height:44px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cols .opt{min-height:84px;padding:12px;text-align:center}
+.cols .opt span{font-size:13px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--paper) 28%);padding:18px 0 max(14px,env(safe-area-inset-bottom))}
+.foot .in{max-width:480px;margin:0 auto;padding:0 20px;display:flex;gap:10px}
+.btn{flex:1;min-height:56px;border-radius:14px;border:0;font:700 17px var(--sans);cursor:pointer;background:var(--ink);color:var(--paper)}
+.btn.ghost{flex:0 0 auto;padding:0 18px;background:transparent;color:var(--mute);border:2px solid var(--line);font-weight:600}
+.btn.pro{background:var(--pro);color:var(--pro-ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{flex:0 0 auto;min-height:44px;padding:0 16px;font-size:15px}
+.link{font:600 15px var(--sans);color:var(--mute);background:none;border:0;text-decoration:underline;min-height:44px;cursor:pointer;padding:0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.box{border-radius:14px;padding:12px 14px;font-size:15px;background:var(--pro-soft)}
+.box.warn{background:var(--warn-bg);color:var(--ink)}
+.box.warn b{color:var(--warn)}
+/* 상담 카드 (미용사가 읽는 부분) */
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.phead{background:var(--pro);color:var(--pro-ink);padding:12px 16px 16px}
+.phead small{display:flex;flex-direction:column;gap:1px;font-size:12.5px;opacity:.88}
+.phead .sum{font:700 23px/1.35 var(--spec);margin-top:6px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.sec{padding:12px 16px;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}
+.sec h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;color:var(--mute);font-weight:700}
+.spec{display:grid;grid-template-columns:64px 1fr;gap:2px 10px;margin:0}
+.spec dt{color:var(--mute);font-size:13.5px;padding:6px 0 0}
+.spec dd{margin:0;padding:5px 0;font:600 16px var(--spec);font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+.spec dt{border-top:1px solid var(--line)}
+.spec dt:first-of-type,.spec dd:first-of-type{border-top:0}
+.tchip{display:inline-block;font:600 14.5px var(--sans);border-radius:999px;padding:6px 12px;margin:0 6px 6px 0}
+.tchip.no{background:var(--no-bg);color:var(--no)} .tchip.warn{background:var(--warn-bg);color:var(--warn)} .tchip.mute{background:var(--paper);color:var(--mute)}
+.q{font-size:15.5px;padding:7px 0;border-top:1px solid var(--line)} .q:first-of-type{border-top:0}
+details.more{margin-top:8px} details.more summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:44px;display:flex;align-items:center}
+details.more p{margin:4px 0;font-size:14.5px}
+.mine{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.mine h4{margin:0 0 6px;font-size:13px;color:var(--guest-deep)}
+.mine ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+/* 설명 카드 */
+.tc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.tc h3{margin:0 0 2px;font-size:20px;letter-spacing:-.02em}
+.tc.bigt h3{font-size:26px} .tc.bigt p{font-size:19px}
+.tc p{margin:6px 0 0;font-size:16px}
+.tc .k{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:1px}
+.tc .caution{color:var(--warn)}
+.tc .ask{margin-top:10px;background:var(--guest);color:var(--guest-ink);border-radius:12px;padding:10px 12px;font-size:15.5px}
+.tc .ask .k{color:var(--guest-deep)}
+.irr{display:inline-block;font-size:12px;font-weight:700;background:var(--warn-bg);color:var(--warn);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px}
+.ackrow{display:flex;gap:8px;margin-top:10px}
+.ackrow .chip{flex:1;text-align:center}
+.ackrow .chip.on{background:var(--pro);color:var(--pro-ink);border-color:var(--pro)}
+dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:18px 18px 22px;width:min(96vw,520px);max-height:94dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.show .phead{margin:0 0 12px;border-radius:16px;padding:18px 18px 20px}
+.show .phead .sum{font-size:29px}
+.show .spec dd{font-size:22px;padding:9px 0} .show .spec dt{font-size:15px;padding-top:12px}
+.show .tchip{font-size:19px;padding:8px 14px}
+.show .q{font-size:20px}
+footer.legal{margin:10px 4px 0;font-size:12.5px;color:var(--mute)}
+.psec{margin-top:6px}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.show .pgrid{grid-template-columns:1fr}
+.pf{margin:0;position:relative}
+.pf img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block;border:3px solid var(--guest-line);background:var(--line);cursor:zoom-in}
+.pf.avoid img{border-color:var(--no)} .pf.now img{border-color:var(--line)}
+.pf .x{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.68);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.pf figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.chip.sm{font-size:13px;min-height:40px;padding:6px 11px}
+.addph{display:block;position:relative;margin-top:10px;border:2px dashed var(--mute);border-radius:14px;padding:14px;text-align:center;font-weight:600;color:var(--mute);min-height:56px}
+.addph input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pk{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px;margin-bottom:6px}
+.pk.want{background:var(--guest);color:var(--guest-ink)} .pk.avoid{background:var(--no-bg);color:var(--no)} .pk.now{background:var(--pro-soft);color:var(--ink)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 .opt{min-height:84px;padding:12px 14px}
+.ck{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:60px;cursor:pointer;margin-top:8px}
+.ck .bx{flex:0 0 26px;height:26px;border:2px solid var(--mute);border-radius:7px;margin-top:1px;display:grid;place-items:center;font-weight:700}
+.ck.on{border-color:var(--ink)} .ck.on .bx{background:var(--ink);color:var(--paper);border-color:var(--ink)} .ck.on b{opacity:.6}
+.ck b{display:block;font-size:16px}.ck .say{display:block;font-size:14.5px;color:var(--guest-deep);margin-top:3px}
+.ph{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ph img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--line);display:block}
+.ph .ph0{aspect-ratio:3/4;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.ph input{width:100%;margin-top:6px;font-size:13px}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.main.anim>*{animation:rise .22s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="app"><div id="top"></div><main class="main" id="main"></main></div>
+<div class="foot" id="foot" hidden><div class="in" id="footIn"></div></div>
+<dialog id="shareDlg" aria-label="미용사님께 미리 보내기">
+  <div class="row" style="justify-content:space-between;margin:0 0 10px"><b style="font-size:15px">미용사님께 미리 보내기</b><button class="btn small ghost" id="shareClose" type="button">닫기</button></div>
+  <div id="shareBody"></div></dialog>
+<dialog id="photoDlg" aria-label="사진 크게 보기">
+  <div class="row" style="justify-content:flex-end;margin:0 0 10px"><button class="btn small ghost" id="photoClose" type="button">닫기</button></div>
+  <div id="photoBody"></div></dialog>
+<dialog id="imgDlg" aria-label="카드 이미지">
+  <div class="row" style="justify-content:space-between;margin:0 0 10px"><b style="font-size:15px">카드 이미지</b><button class="btn small ghost" id="imgClose" type="button">닫기</button></div>
+  <div id="imgBody"></div></dialog>
+<dialog id="showDlg" aria-label="미용사님께 보여주기">
+  <div class="row" style="justify-content:space-between;margin:0 0 10px"><b style="font-size:14px;color:var(--mute)">미용사님께 보여주세요</b><button class="btn small ghost" id="showClose" type="button">닫기</button></div>
+  <div class="show" id="showBody"></div></dialog>
+
+<script>/* qrcode-generator (c) 2009 Kazuhiko Arase, MIT License */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(o*r,n*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
+<script>
+/* ============ 공통 ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ============ 데이터: 슬롯 ============ */
+const LINES=[['short','짧은 머리 (귀·목이 드러남)'],['mid','중간 (턱~어깨)'],['long','긴 머리 (어깨 아래)']];
+const HIST=[['none','없음'],['dye','염색'],['perm','펌'],['magic','매직·볼륨매직'],['bleach','탈색']];
+const ALL=['short','mid','long'], ML=['mid','long'], SH=['short'];
+const SLOTS=[
+ {id:'length',label:'길이',opts:[
+  {k:'keep',l:'지금 길이 그대로, 끝만 정리',d:'길이는 지금 그대로 두고 끝선만 1cm 정도 정리해 주세요.',c:'길이는 거의 그대로이고 끝만 깔끔해져요.'},
+  {k:'cut3',l:'2~3cm 줄이기',d:'지금 길이에서 2~3cm 줄여 주세요.',c:'가벼워지는 정도이고 확 짧아진 느낌은 아니에요.'},
+  {k:'cut5',l:'5cm 이상 줄이기',d:'지금 길이에서 5cm 이상 줄이고 싶어요. 정확한 기준점은 자르기 전에 같이 확인해 주세요.',c:'머리 모양이 눈에 띄게 달라져요.'},
+  {k:'chin',l:'턱선까지',g:['f'],d:'턱선 길이로 잘라 주세요.',c:'단발 길이예요. 목선이 드러나요.'},
+  {k:'collar',l:'쇄골 근처',for:ML,g:['f'],d:'쇄골에 닿는 길이로 잘라 주세요.',c:'어깨에 닿을 듯 말 듯한 중단발이에요.'},
+  {k:'shoulder',l:'어깨에 닿는 길이',for:ML,d:'어깨에 살짝 닿는 길이로 잘라 주세요.',c:'어깨선에 걸리는 길이예요.'},
+  {k:'chest',l:'가슴 길이',for:['long'],d:'가슴 길이로 유지하며 끝선을 정리해 주세요.',c:'길이감은 유지돼요.'},
+  {k:'ear',l:'귀 라인 (귀가 보이게)',for:['short'],g:['f'],d:'귀가 보이는 귀 라인 길이로 잘라 주세요.',c:'귀와 목선이 드러나는 숏 길이예요.'},
+  {k:'cover',l:'귀를 덮는 길이',for:['short','mid'],g:['m'],d:'귀를 덮는 길이로 남겨 주세요.',c:'귀를 가리는 자연스러운 길이예요.'},
+  {k:'nape',l:'목덜미에 닿는 길이',for:['mid','long'],g:['m'],d:'목덜미에 닿는 길이로 남겨 주세요.',c:'뒷목에 머리가 닿는 중간 길이예요.'}]},
+ {id:'top',label:'윗머리 길이',for:SH,g:['m'],opts:[
+  {k:'t35',l:'3~5cm (짧게)',d:'윗머리는 3~5cm 남겨 주세요.',c:'손질이 거의 필요 없고 가벼운 짧은 머리예요.'},
+  {k:'t68',l:'6~8cm (보통)',d:'윗머리는 6~8cm 남겨 주세요.',c:'가르마나 앞머리 모양을 낼 수 있는 길이예요.'},
+  {k:'t912',l:'9~12cm (길게)',d:'윗머리는 9~12cm 남겨 주세요.',c:'넘기거나 웨이브를 낼 수 있어요. 손질은 필요해요.'}]},
+ {id:'sides',label:'옆·귀 주변',for:SH,g:['m'],opts:[
+  {k:'fade3',l:'아주 짧게 페이드',d:'옆과 뒤는 바리깡 3mm에서 시작해 위로 갈수록 점점 길어지는 페이드로 해주세요.',c:'옆이 피부가 비칠 만큼 짧고 선명해요. 되돌리려면 시간이 걸려요.',irr:true},
+  {k:'fade6',l:'짧게 페이드',d:'옆과 뒤는 바리깡 6mm에서 시작해 위로 갈수록 점점 길어지는 페이드로 해주세요.',c:'옆·뒤가 짧고 깔끔한 인상이에요. 귀 주변이 드러나요.',irr:true},
+  {k:'block9',l:'투블럭',d:'옆은 바리깡 9mm로 하고 윗머리와 경계가 보이는 투블럭으로 해주세요.',c:'옆과 윗머리가 구분돼 보이는 또렷한 모양이에요.',irr:true},
+  {k:'scissor',l:'가위로 자연스럽게',d:'옆은 바리깡 없이 가위로 귀를 반쯤 덮는 길이로 정리해 주세요.',c:'옆이 짧아지긴 해도 부드럽게 이어져요.'}]},
+ {id:'back',label:'뒷머리·목덜미',opts:[
+  {k:'nick',l:'목덜미 라인만 가볍게',d:'뒷머리는 바리깡을 쓰지 말고 가위로 목덜미 라인만 가볍게 정리해 주세요.',c:'뒷머리 길이는 거의 그대로이고 목 뒤만 깔끔해져요.'},
+  {k:'taper',l:'목선이 보이게 점점 짧게',d:'뒷머리는 목선이 보이게 아래로 갈수록 짧아지게 해주세요. 바리깡을 쓴다면 몇 mm인지 먼저 알려 주세요.',c:'목 뒤가 시원하게 드러나요. 자르고 나면 되돌리기 어려워요.',irr:true},
+  {k:'keepb',l:'뒷머리는 그대로',d:'뒷머리 길이는 그대로 유지해 주세요.',c:'뒷모습은 거의 변하지 않아요.'},
+  {k:'round',l:'끝선을 둥글게 (U라인)',g:['f'],d:'뒷머리 끝선은 둥글게(U라인) 정리해 주세요.',c:'뒷모습 끝선이 부드러운 곡선으로 떨어져요.'}]},
+ {id:'bangs',label:'앞머리·가르마',opts:[
+  {k:'none',l:'앞머리 없이 이마 드러내기',d:'앞머리는 만들지 않고 이마를 드러내 주세요.',c:'이마가 시원하게 보여요.'},
+  {k:'see',l:'시스루뱅 (살짝 비치게)',d:'눈썹이 살짝 비치는 시스루뱅으로, 숱은 얇게 해주세요.',c:'이마가 가볍게 가려지고 부드러운 인상이에요.'},
+  {k:'full',l:'풀뱅 (눈썹 위 일자)',d:'눈썹 위 길이의 풀뱅으로 해주세요.',c:'이마가 거의 가려지고 어려 보이는 인상이에요. 짧게 자르면 되돌리기 어려워요.',irr:true},
+  {k:'short',l:'짧은 앞머리 (크롭)',d:'앞머리는 눈썹 위로 짧게 일자에 가깝게 해주세요.',c:'이마가 가려지지만 짧아서 기르기까지 시간이 걸려요.',irr:true},
+  {k:'side',l:'사이드뱅 (옆으로 흐르게)',d:'앞머리는 옆으로 자연스럽게 흐르는 사이드뱅으로 해주세요.',c:'이마 일부만 가려지고 자연스러워요.'},
+  {k:'curtain',l:'커튼뱅 (가운데 갈라지게)',g:['f'],d:'가운데에서 양옆으로 갈라지는 커튼뱅으로 해주세요.',c:'얼굴선을 부드럽게 감싸요.'},
+  {k:'part',l:'가르마로 넘기기 (7:3)',g:['m'],d:'앞머리 없이 7:3 가르마로 옆으로 흐르게 해주세요.',c:'이마가 비스듬히 가려지고 단정해요.'},
+  {k:'up',l:'앞머리 올리기 (이마 드러냄)',g:['m'],d:'앞머리는 위로 올려 이마를 드러내 주세요(올림 스타일).',c:'이마가 시원하게 드러나고 단정해요.'},
+  {k:'comma',l:'쉼표뱅 (C자 앞머리)',g:['f'],d:'끝이 쉼표(C자)로 말리는 앞머리로 해주세요.',c:'이마를 가리면서 부드러운 인상이에요.'},
+  {k:'cpart',l:'가르마 (센터·6:4)',g:['f'],d:'앞머리 없이 센터 또는 6:4 가르마로 해주세요.',c:'이마가 드러나고 얼굴선이 길어 보일 수 있어요.'}]},
+ {id:'layer',label:'층(레이어)',opts:[
+  {k:'none',l:'층 없이 한 길이로',d:'층 없이 끝선을 한 길이로 정리해 주세요(원랭스).',c:'끝선이 묵직하고 단정해요. 볼륨은 적어요.'},
+  {k:'face',l:'얼굴 주변만 약하게',d:'얼굴 주변에만 약한 층을 넣어 주세요.',c:'얼굴선이 부드러워지고 전체 길이는 유지돼요.'},
+  {k:'all',l:'전체적으로 층 있게',d:'전체에 층을 내서 움직임이 생기게 해주세요.',c:'움직임과 볼륨이 생겨요. 모량이 적으면 빈약해 보일 수 있어요.'}]},
+ {id:'density',label:'숱',opts:[
+  {k:'none',l:'숱은 건드리지 않기',d:'숱은 치지 말아 주세요.',c:'머리 숱은 그대로예요.'},
+  {k:'tip',l:'끝만 가볍게',d:'끝만 질감 처리로 가볍게 해주세요. 숱은 치지 말아 주세요.',c:'끝이 가벼워지고 부피는 크게 줄지 않아요.'},
+  {k:'inner',l:'안쪽(속숱)만, 끝선 무게는 남기기',d:'속숱만 정리하고 끝선의 무게감은 남겨 주세요. 겉숱은 건드리지 않아도 돼요.',c:'겉모양은 그대로이고 부해 보이는 부피가 줄어요.'},
+  {k:'surf',l:'겉에서 보이는 부분 질감',d:'겉머리 질감 처리로 결이 보이게 해주세요. 한 번에 많이 치지 말고 조금씩 확인해 주세요.',c:'결이 눈에 보이고 가벼운 느낌이에요.'}]},
+ {id:'volume',label:'볼륨',opts:[
+  {k:'root',l:'뿌리·정수리 볼륨',d:'뿌리 쪽 볼륨을 살려 주세요(뿌리 컷 또는 뿌리 볼륨펌).',c:'정수리가 살아나고 납작함이 줄어요.'},
+  {k:'top',l:'윗머리 길이와 층으로',d:'펌 없이 윗머리 길이와 층으로 볼륨을 만들어 주세요.',c:'펌 없이도 윗머리가 살아나요.'},
+  {k:'back',l:'뒤통수 볼륨 보완',d:'뒤통수가 납작한 편이라 뒷머리 층과 윗머리 길이로 볼륨을 보완해 주세요.',c:'옆에서 본 뒤통수 라인이 둥글어 보여요.'},
+  {k:'reduce',l:'옆이 퍼지는 것 줄이기',d:'옆이 뜨고 퍼지는 편이라 옆머리를 눌러 붙게 정리해 주세요.',c:'옆선이 얌전해지고 얼굴이 갸름해 보여요.'}]},
+ {id:'treat',label:'펌·매직',opts:[
+  {k:'none',l:'시술 없이 커트만',d:'펌이나 매직 없이 커트만 해주세요.',c:'모양 변화는 커트로만 생겨요. 손상 부담이 적어요.'},
+  {k:'c',l:'C컬 (끝만 안쪽으로)',g:['f'],d:'끝을 안쪽으로 말리는 C컬 펌을 해주세요.',c:'끝이 안으로 말려 단정해 보여요. 시술 후 손질법이 중요해요.',irr:true},
+  {k:'s',l:'S컬 (물결 웨이브)',g:['f'],d:'중간부터 물결 모양의 S컬 펌을 해주세요.',c:'움직임이 있는 웨이브예요. 굵기는 사진으로 확인하세요.',irr:true},
+  {k:'soft',l:'잔웨이브 (결 정도)',d:'결이 느껴지는 잔웨이브 펌(셋팅·디지털 중 모질에 맞는 것)을 해주세요.',c:'머리 결이 살아나는 정도의 약한 웨이브예요.',irr:true},
+  {k:'root',l:'뿌리 볼륨펌',d:'뿌리 쪽만 볼륨펌을 해주세요.',c:'정수리와 앞머리가 살아나요.',irr:true},
+  {k:'down',l:'다운펌 (옆 눌러주기)',g:['m'],d:'옆머리가 뜨는 부분만 다운펌으로 눌러 주세요.',c:'뜨는 옆머리가 붙어요. 한 달 정도 유지돼요.',irr:true},
+  {k:'magic',l:'곧게 펴기 (볼륨매직·매직)',d:'볼륨매직으로 곧게 펴 주세요.',c:'머리가 곧고 차분해져요. 손상 부담이 큰 시술이에요.',irr:true},
+  {k:'gpm',l:'가르마 펌 (앞머리 흐름·윗머리 볼륨)',g:['m'],d:'가르마 펌으로 앞머리 흐름과 윗머리 볼륨을 만들어 주세요.',c:'앞머리가 자연스럽게 흐르고 윗머리가 살아나요.',irr:true}]},
+ {id:'color',label:'컬러',opts:[
+  {k:'none',l:'염색 안 하기',d:'염색은 하지 않을 거예요.',c:'색은 그대로예요.'},
+  {k:'dark',l:'자연스러운 블랙·다크 브라운',d:'자연스러운 블랙에서 다크 브라운 톤으로 해주세요.',c:'차분하고 단정한 색이에요.'},
+  {k:'brown',l:'따뜻한 브라운',d:'초코·골드 브라운 계열의 따뜻한 톤으로 해주세요.',c:'피부가 맑아 보이는 따뜻한 색이에요.'},
+  {k:'ash',l:'차분한 애쉬(회갈색)',d:'붉은기를 줄인 애쉬 브라운 톤으로 해주세요. 탈색이 필요한지 먼저 알려 주세요.',c:'차분한 회갈색이에요. 어두운 머리는 탈색이 필요할 수 있어요.',irr:true}]},
+ {id:'care',label:'아침 손질 시간',opts:[
+  {k:'c3',l:'3분 이내 (드라이만)',d:'아침 손질은 3분 이내, 드라이만 할 수 있어요. 손질이 많이 필요한 모양은 피해 주세요.',c:'손질이 쉬운 모양을 기준으로 해요.'},
+  {k:'c10',l:'5~10분 (고데기 가능)',d:'아침 손질에 5~10분, 고데기까지 쓸 수 있어요.',c:'손질을 하면 더 예쁜 모양까지 가능해요.'},
+  {k:'cmax',l:'시간 들여도 괜찮아요',d:'스타일링에 시간을 들일 수 있어요.',c:'손질이 필요한 모양도 가능해요.'}]}
+];
+const DONTS=[
+ ['side_too_short','옆을 너무 짧게','옆을 너무 짧게 치지 말아 주세요.'],
+ ['bang_too_short','앞머리를 너무 짧게','앞머리를 너무 짧게 자르지 말아 주세요. 눈썹보다 조금 길게 남겨 주세요.'],
+ ['back_clipper','뒷머리 바리깡','뒷머리에 바리깡을 쓰지 말아 주세요.'],
+ ['many_layers','층 너무 많이','층을 너무 많이 내지 말아 주세요.'],
+ ['perm_visible','펌 티 너무 나게','펌한 티가 너무 나는 컬은 싫어요.'],
+ ['straight_bang','일자 앞머리','일자로 딱 떨어지는 앞머리는 싫어요.'],
+ ['forehead_all','이마 다 드러내기','이마를 다 드러내는 모양은 싫어요.'],
+ ['length_much','길이 많이 자르기','길이를 많이 자르지 말아 주세요. 정한 길이보다 짧아지면 곤란해요.'],
+ ['thin_out','숱 너무 많이 치기','숱을 한 번에 많이 치지 말아 주세요.'],
+ ['volume_much','볼륨 과하게','볼륨이 과하게 뜨는 건 싫어요.'],
+ ['dye_tone','원치 않는 컬러 톤','노란기·붉은기가 도는 원치 않는 색은 싫어요.'],
+ ['damage','손상 큰 시술','손상이 큰 시술은 피하고 싶어요.']
+];
+const DONT_G={side_too_short:['m'],straight_bang:['f']};
+
+/* ============ 데이터: 애매한 말 ============ */
+// eff: 슬롯id → 옵션키 (해당 머리 길이 계열에 없는 옵션은 무시), add: 하지 말 것 추가
+const AMBIG=[
+ {id:'natural',re:/자연스럽/,word:'자연스럽게',q:"'자연스럽게'는 어느 쪽에 가까워요?",opts:[
+  {l:'아침에 손질을 거의 안 해도 정돈되는 것',eff:{care:'c3',treat:'none'}},
+  {l:'펌·염색한 티가 안 나는 것',eff:{},add:['perm_visible']},
+  {l:'층·단차가 도드라지지 않는 것',eff:{layer:'face'},add:['many_layers']}]},
+ {id:'clean',re:/깔끔|단정|정돈/,word:'깔끔하게·단정하게',q:"'깔끔·단정'은 어느 쪽인가요?",opts:[
+  {l:'옆·뒤를 짧고 또렷하게',g:['m'],eff:{sides:'fade6',back:'taper'}},
+  {l:'길이는 두고 삐져나온 머리만 정리',eff:{length:'keep',back:'nick'}},
+  {l:'앞머리가 눈을 찌르지 않게',eff:{bangs:'side'}},
+  {l:'끝선을 한 길이로 정돈하고 잔머리 정리',g:['f'],eff:{layer:'none',length:'keep'}}]},
+ {id:'light',re:/가볍|가벼워/,word:'가볍게',q:"'가볍게'는 무엇을 줄이고 싶은 건가요?",opts:[
+  {l:'길이를 줄여서',eff:{length:'cut3'}},
+  {l:'숱을 줄여서 (부해 보여서)',eff:{density:'inner'},add:['thin_out']},
+  {l:'층으로 움직임을 줘서',eff:{layer:'face',density:'tip'}}]},
+ {id:'density',re:/숱|속숱|겉숱/,word:'숱',q:'숱은 어디를 줄일까요?',opts:[
+  {l:'안쪽(속숱)만, 겉은 그대로',eff:{density:'inner'},add:['thin_out']},
+  {l:'끝만 가볍게',eff:{density:'tip'}},
+  {l:'겉에서 보이는 부분 질감',eff:{density:'surf'},add:['thin_out']}],
+  note:'가는 모발은 숱을 많이 치면 끝이 빈약해질 수 있어요. 끝선 무게는 남겨 달라고 하는 게 안전해요.'},
+ {id:'volume',re:/볼륨|풍성|납작|꺼져|떡져/,word:'볼륨',q:'볼륨은 어디에 원하세요?',opts:[
+  {l:'뿌리·정수리',eff:{volume:'root'}},
+  {l:'펌 없이 윗머리 길이와 층으로',eff:{volume:'top'}},
+  {l:'뒤통수만',eff:{volume:'back'}},
+  {l:'옆이 퍼지는 걸 줄이고 싶어요',eff:{volume:'reduce'}}]},
+ {id:'little',re:/조금만|살짝|다듬|끝만|정리만|손질만/,word:'조금만·다듬기',q:"'조금'은 얼마나인가요?",opts:[
+  {l:'끝만 1cm 정도',eff:{length:'keep'}},
+  {l:'2~3cm 줄이기',eff:{length:'cut3'}}],
+  note:'사람마다 "조금"이 달라서 가장 사고가 많은 말이에요. 자르기 전에 손가락으로 길이를 같이 확인하세요.'},
+ {id:'layer',re:/층|레이어/,word:'층·레이어',q:'층은 어디에, 얼마나요?',opts:[
+  {l:'얼굴 주변만 약하게',eff:{layer:'face'}},
+  {l:'전체적으로',eff:{layer:'all'}},
+  {l:'끝만 가볍게',eff:{density:'tip'}},
+  {l:'층 없이 한 길이로',eff:{layer:'none'}}]},
+ {id:'care',re:/손질|관리|편하게|편한|아침|드라이/,word:'관리 편하게',q:'아침에 손질에 쓸 수 있는 시간은?',opts:[
+  {l:'3분 이내, 드라이만',eff:{care:'c3'}},
+  {l:'5~10분, 고데기 가능',eff:{care:'c10'}},
+  {l:'시간 들여도 괜찮아요',eff:{care:'cmax'}}]},
+ {id:'perm',re:/펌|웨이브|파마|컬|곱슬|스트레이트|매직/,word:'펌·웨이브',q:'어떤 모양을 떠올리세요?',opts:[
+  {l:'끝만 안쪽으로 (C컬)',g:['f'],eff:{treat:'c'}},
+  {l:'물결 웨이브 (S컬)',g:['f'],eff:{treat:'s'}},
+  {l:'결이 느껴지는 잔웨이브',eff:{treat:'soft'}},
+  {l:'뿌리·정수리 볼륨만',eff:{treat:'root'}},
+  {l:'곧게 펴고 싶어요',eff:{treat:'magic'}},
+  {l:'시술 없이 커트만',eff:{treat:'none'}},
+  {l:'가르마·앞머리 흐름 (가르마 펌)',g:['m'],eff:{treat:'gpm'}}],
+  note:'"굵은 웨이브"처럼 굵기를 말해도 결과가 다르게 나온 사례가 많아요. 원하는 웨이브 사진을 꼭 같이 보여주세요.'},
+ {id:'ugly',re:/촌스럽|이상|망한|별로|싫/,word:'촌스럽지 않게',q:'싫었던 모양은 어느 쪽인가요? (여러 개 선택)',multi:true,opts:[
+  {l:'펌 티가 너무 나는 것',add:['perm_visible']},
+  {l:'일자 앞머리',add:['straight_bang']},
+  {l:'옆이 너무 짧은 것',add:['side_too_short']},
+  {l:'볼륨이 뜬 것',add:['volume_much']},
+  {l:'층이 너무 많은 것',add:['many_layers']}]},
+ {id:'young',re:/어려\s*보|세련|인상|분위기|이미지/,word:'어려 보이게·세련되게',q:'무엇을 바꾸면 그런 느낌일까요?',opts:[
+  {l:'앞머리를 만들거나 바꾸기',eff:{bangs:'see'}},
+  {l:'길이와 층',eff:{layer:'face'}},
+  {l:'컬러',eff:{color:'brown'}}]},
+ {id:'delegate',re:/알아서|어울리는|추천해|맡길/,word:'알아서 해주세요',q:'',opts:[],note:'"알아서"는 결과를 가장 예측하기 어려운 말이에요. 아래 "하지 말아주세요"와 "길이"만큼은 꼭 정하고 가세요.'},
+ {id:'forehead',re:/이마/,word:'이마',q:'이마는 어떻게 하고 싶으세요?',opts:[
+  {l:'시스루뱅으로 살짝 덮기',eff:{bangs:'see'}},
+  {l:'짧은 앞머리로 덮기',eff:{bangs:'short'}},
+  {l:'가르마로 옆으로 흘리기',g:['m'],eff:{bangs:'part'}},
+  {l:'그대로 드러내기',eff:{bangs:'none'},add:[]},
+  {l:'센터·6:4 가르마',g:['f'],eff:{bangs:'cpart'}}]},
+ {id:'length',re:/짧게|길게|기르|자르고\s*싶|단발/,word:'길이',q:"'짧게·길게'는 어디까지인가요?",opts:[
+  {l:'지금보다 2~3cm',eff:{length:'cut3'}},
+  {l:'턱선 (단발)',g:['f'],eff:{length:'chin'}},
+  {l:'귀가 드러나게 (짧은 머리)',g:['m'],eff:{sides:'fade6',top:'t68'}},
+  {l:'기르는 중이라 끝만',eff:{length:'keep'}},
+  {l:'귀 라인까지 (숏컷)',g:['f'],eff:{length:'ear'}}]},
+ {id:'bangs',re:/앞머리/,word:'앞머리',q:'앞머리는 어떤 모양인가요?',opts:[
+  {l:'시스루뱅',eff:{bangs:'see'}},{l:'풀뱅',g:['f'],eff:{bangs:'full'}},{l:'사이드뱅',eff:{bangs:'side'}},{l:'커튼뱅',g:['f'],eff:{bangs:'curtain'}},{l:'앞머리 없이',eff:{bangs:'none'}},
+  {l:'앞머리 올리기',g:['m'],eff:{bangs:'up'}},{l:'쉼표뱅',g:['f'],eff:{bangs:'comma'}}]},
+ {id:'back',re:/뒤통수|뒷머리|뒤쪽|목덜미/,word:'뒷머리',q:'뒷머리는 어떻게 할까요?',opts:[
+  {l:'목덜미 라인만 가볍게',eff:{back:'nick'}},{l:'점점 짧게',eff:{back:'taper'}},{l:'그대로',eff:{back:'keepb'}}],
+  note:'뒷머리는 직접 보기 어려워서 가장 많이 사고가 나는 부위예요. 시술 중간에 거울로 확인해 달라고 하세요.'}
+];
+
+/* ============ 데이터: 미용사 용어 ============ */
+const TERM_CATS=['커트','숱·질감','앞머리','펌','염색','기타'];
+const TERMS=[
+ {id:'layer',cat:'커트',names:'레이어(층)·레이어드',re:/레이어드?|층\s*(을|이)?\s*(내|넣|주)/,plain:'머리 길이에 단차(층)를 주는 커트예요. 위는 짧고 아래는 길게 겹치게 잘라요.',result:'볼륨과 움직임이 생기고 무거운 느낌이 줄어요.',risk:'모량이 적으면 끝이 빈약해 보일 수 있어요.',say:'층은 어디에, 얼마나 낼지 알려 주세요(얼굴 주변만/전체).'},
+ {id:'onelength',cat:'커트',names:'원랭스',re:/원랭스/,plain:'층 없이 끝을 한 길이로 자르는 커트예요.',result:'끝선이 묵직하고 단정해요.',risk:'볼륨이 적어 가라앉아 보일 수 있어요.',say:'볼륨이 걱정되면 얼굴 주변만 약한 층을 넣을 수 있는지 물어보세요.'},
+ {id:'step',cat:'커트',names:'단차',re:/단차|단\s*차이/,plain:'길이가 달라지는 정도예요. 단차가 클수록 층이 많이 보여요.',result:'단차가 크면 움직임이 많고, 작으면 차분해요.',say:'단차는 약하게 해달라고 하면 자연스러워요.'},
+ {id:'hush',cat:'커트',names:'허쉬컷',re:/허쉬/,plain:'길게 층을 낸 레이어드의 한 종류예요. 얼굴 주변에 얇은 층이 많아요.',result:'자연스러운 흐름과 볼륨이 생겨요.',risk:'모량이 적으면 가벼워 보일 수 있어요.'},
+ {id:'leaf',cat:'커트',names:'리프컷·가일컷',re:/리프\s*컷|가일\s*컷|리프|가일/,plain:'이마를 살짝 덮는 가벼운 앞머리와 층이 있는 짧은 커트예요(잎사귀처럼 흐르는 모양).',result:'부드럽고 단정한 인상이에요.',say:'앞머리 길이는 눈썹 기준으로 확인하세요.'},
+ {id:'dandy',cat:'커트',names:'댄디컷',re:/댄디/,plain:'옆·뒤는 짧게 정리하고 윗머리는 자연스럽게 남기는 단정한 커트예요.',result:'깔끔하고 무난해요.'},
+ {id:'crop',cat:'커트',names:'크롭컷',re:/크롭/,plain:'앞머리를 짧고 일자에 가깝게 자르는 짧은 커트예요.',result:'이마가 가려지고 얼굴이 짧아 보여요.',risk:'짧게 자르면 기르기까지 시간이 걸려요.',say:'앞머리 길이를 눈썹 기준으로 확인해 달라고 하세요.',irr:true},
+ {id:'twoblock',cat:'커트',names:'투블럭',re:/투\s*블럭|투블록/,plain:'옆·뒤는 짧게, 윗머리는 길게 남겨 경계가 보이는 커트예요.',result:'옆과 윗머리가 또렷하게 구분돼요.',risk:'옆을 바리깡으로 밀면 되돌리기 어려워요.',irr:true},
+ {id:'fade',cat:'커트',names:'페이드',re:/페이드/,plain:'옆·뒤를 아래에서 위로 점점 길어지게 이어 자르는 방법이에요. 경계선 없이 자연스럽게 이어져요.',result:'옆·뒤가 짧고 깔끔해 보여요.',say:'어디까지 밀고 몇 mm에서 시작하는지 먼저 물어보세요.',irr:true},
+ {id:'clipper',cat:'커트',names:'바리깡 (몇 미리)',re:/바리깡|이발기/,plain:'전기 이발기예요. 숫자(mm)는 남기는 머리 길이예요.',result:'숫자가 작을수록 피부가 비쳐요(3mm는 매우 짧고, 12mm는 부드러운 짧은 머리).',risk:'한 번 밀면 되돌릴 수 없어요.',say:'시작 전에 몇 mm인지, 어디까지 미는지 알려 달라고 하세요.',irr:true},
+ {id:'nape',cat:'커트',names:'네이프(목덜미 라인)',re:/네이프|목덜미|뒷목/,plain:'뒷목 머리가 끝나는 선이에요.',result:'정리하면 목 뒤가 깔끔해져요.',say:'바리깡 없이 가위로만 정리해 달라고 하면 안전해요.'},
+ {id:'thick',cat:'숱·질감',names:'숱 치기·숱 가위',re:/숱\s*(을\s*)?(치|쳐|칠|정리|가위)|숱가위/,plain:'머리 숱을 덜어내는 작업이에요.',result:'부해 보이는 부피가 줄고 머리가 가벼워져요.',risk:'가는 모발은 한 번에 많이 치면 끝이 빈약해져요.',say:'조금씩 치면서 확인해 주세요. 끝선 무게는 남겨 주세요.',irr:true},
+ {id:'inner',cat:'숱·질감',names:'속숱',re:/속숱|이너/,plain:'겉에서 보이지 않는 안쪽 머리숱을 덜어내는 거예요.',result:'겉모양은 그대로인데 부피가 줄어요.',risk:'너무 많이 치면 머리가 뜨거나 짧은 머리가 삐져나올 수 있어요.',say:'속숱만 정리하고 겉은 건드리지 말아 주세요.'},
+ {id:'outer',cat:'숱·질감',names:'겉숱',re:/겉숱/,plain:'겉에서 보이는 머리숱이에요.',result:'치면 결이 보이고 가벼운 느낌이 나요.',risk:'너무 치면 층이 지저분해 보일 수 있어요.'},
+ {id:'texture',cat:'숱·질감',names:'질감 처리·텍스처',re:/질감|텍스처/,plain:'머리끝을 잘게 쳐서 결이 보이고 가볍게 만드는 거예요.',result:'끝이 가벼워지고 움직임이 생겨요.'},
+ {id:'see',cat:'앞머리',names:'시스루뱅',re:/시스루/,plain:'숱을 얇게 해서 이마가 비치는 앞머리예요.',result:'이마가 가볍게 가려져요.',risk:'바람이나 땀에 갈라지고 손질이 필요해요.',say:'앞머리 길이는 눈썹 위인지 눈썹인지 확인하세요.'},
+ {id:'fullbang',cat:'앞머리',names:'풀뱅',re:/풀뱅/,plain:'이마 전체를 덮는 앞머리예요.',result:'이마가 가려지고 어려 보여요.',risk:'짧게 자르면 되돌리기 어려워요.',irr:true},
+ {id:'sidebang',cat:'앞머리',names:'사이드뱅',re:/사이드\s*뱅/,plain:'앞머리를 옆으로 흘러가게 한 모양이에요.',result:'이마 일부만 가려져 자연스러워요.'},
+ {id:'curtain',cat:'앞머리',names:'커튼뱅',re:/커튼\s*뱅/,plain:'가운데에서 양옆으로 갈라지는 앞머리예요.',result:'얼굴선을 부드럽게 감싸요.'},
+ {id:'comma',cat:'앞머리',names:'쉼표뱅·C뱅',re:/쉼표|C\s*뱅/,plain:'쉼표(,) 모양으로 말리는 앞머리예요.',result:'이마를 덮으면서 부드러운 인상을 줘요.'},
+ {id:'part',cat:'앞머리',names:'가르마 (6:4, 7:3)',re:/가르마|[5-9]\s*:\s*[1-5]/,plain:'머리를 가르는 위치와 비율이에요. 숫자가 클수록 한쪽으로 많이 넘겨요.',result:'이마가 비스듬히 가려지고 얼굴이 갸름해 보여요.',say:'평소 가르마 쪽을 알려 주세요.'},
+ {id:'downperm',cat:'펌',names:'다운펌',re:/다운\s*펌/,plain:'옆머리가 뜨는 걸 눌러 붙게 하는 시술이에요.',result:'뜨는 옆머리가 붙어요. 한 달쯤 유지돼요.',risk:'시술이라 모발이 상할 수 있어요.',irr:true},
+ {id:'rootperm',cat:'펌',names:'볼륨펌·뿌리펌',re:/볼륨\s*펌|뿌리\s*펌/,plain:'뿌리 쪽을 세워 볼륨을 만드는 펌이에요.',result:'정수리와 앞머리가 살아나요.',irr:true},
+ {id:'settingperm',cat:'펌',names:'셋팅펌·롤 세팅',re:/셋팅\s*펌|롤\s*세팅|세팅\s*펌/,plain:'롤로 말아서 웨이브를 만드는 펌이에요.',result:'큰 웨이브와 볼륨이 생겨요.',say:'웨이브 굵기를 사진으로 확인하세요.',irr:true},
+ {id:'digital',cat:'펌',names:'디지털펌',re:/디지털\s*펌/,plain:'열을 써서 웨이브를 만드는 펌이에요.',result:'마른 상태에서 컬이 살아나고 유지가 오래가요.',risk:'열 때문에 손상이 클 수 있어요.',irr:true},
+ {id:'ccurl',cat:'펌',names:'C컬·인컬 / S컬·아웃컬',re:/C\s*컬|S\s*컬|인컬|아웃컬/,plain:'C컬은 끝이 안쪽으로 말리는 컬, S컬은 물결 모양, 인컬은 안쪽·아웃컬은 바깥쪽으로 말리는 모양이에요.',result:'컬 방향에 따라 단정해 보이거나 움직임이 생겨요.'},
+ {id:'hippie',cat:'펌',names:'히피펌·잔웨이브',re:/히피|잔\s*웨이브/,plain:'잔웨이브를 촘촘하게 넣는 펌이에요.',result:'볼륨과 움직임이 많이 생겨요.',risk:'손질과 관리가 필요하고 손상이 클 수 있어요.',irr:true},
+ {id:'shadow',cat:'펌',names:'쉐도우펌·애즈펌',re:/쉐도우|애즈/,plain:'앞머리와 윗머리에 잔물결을 주는 펌이에요.',result:'이마를 덮는 부드러운 웨이브가 생겨요.',irr:true},
+ {id:'magic',cat:'펌',names:'매직·볼륨매직',re:/매직|스트레이트/,plain:'열과 약으로 머리를 곧게 펴는 시술이에요(볼륨매직은 뿌리 볼륨까지).',result:'머리가 곧고 차분해져요.',risk:'손상 부담이 크고 자라 나온 부분과 경계가 생겨요.',say:'최근 시술 이력을 먼저 확인해 달라고 하세요.',irr:true},
+ {id:'bleach',cat:'염색',names:'탈색',re:/탈색|블리치/,plain:'머리의 색소를 빼서 밝게 만드는 거예요. 밝은 색 염색 전 단계예요.',result:'원래 색으로 돌아가기 어려워요.',risk:'손상이 커요. 최근에 펌·매직을 했다면 특히 조심해야 해요.',say:'제 머리로 몇 번 탈색이 필요한지, 손상은 어느 정도인지 물어보세요.',irr:true},
+ {id:'level',cat:'염색',names:'레벨(톤)',re:/레벨|[0-9]+\s*톤/,plain:'머리 밝기 숫자예요(1 어두움 ~ 10 밝음).',result:'숫자가 클수록 밝은 색이에요.'},
+ {id:'ash',cat:'염색',names:'애쉬',re:/애쉬|애시/,plain:'붉은기를 눌러 차분한 회갈색으로 보이게 하는 색이에요.',result:'차분하고 시크한 색이에요.',risk:'어두운 머리는 탈색이 필요할 수 있고, 색이 빨리 빠질 수 있어요.'},
+ {id:'tonedown',cat:'염색',names:'톤다운',re:/톤\s*다운/,plain:'머리 밝기를 낮춰 어둡게 하는 거예요.',result:'차분하고 단정해 보여요.'},
+ {id:'retouch',cat:'염색',names:'뿌리염색(리터치)',re:/리터치|뿌리\s*염색/,plain:'자라 나온 뿌리 부분만 염색하는 거예요.',result:'전체 색은 유지하고 뿌리색만 맞춰요.'},
+ {id:'cly',cat:'기타',names:'클리닉',re:/클리닉/,plain:'손상된 머리에 영양·단백질을 넣는 관리예요.',result:'윤기와 결이 좋아지고 시술 후 손상을 줄여요.'},
+ {id:'slick',cat:'기타',names:'슬릭백·포마드',re:/슬릭|포마드|올백/,plain:'머리를 뒤로 넘기는 스타일이에요.',result:'이마가 완전히 드러나요.',say:'이마가 넓은 편이면 가르마를 넣을 수 있는지 물어보세요.'},
+ {id:'flow',cat:'기타',names:'모류·가마',re:/모류|가마|와류/,plain:'머리가 자라는 방향과 소용돌이 자리예요.',result:'모류에 맞춰 자르면 뜨는 머리가 줄어요.',say:'가마 자리와 평소 뜨는 곳을 알려 주세요.'},
+ {id:'slice',cat:'기타',names:'슬라이스',re:/슬라이스/,plain:'머리를 얇게 나눠 층을 내거나 컬러·펌을 넣는 방법이에요.',result:'층이 가벼워지고 포인트를 줄 수 있어요.'}
+];
+const NUMS=[
+ {re:/(\d+(?:\.\d+)?)\s*(?:mm|미리|밀리)/gi,fn:m=>({t:m[0],plain:`머리를 ${m[1]}mm(약 ${(m[1]/10).toFixed(1)}cm) 남기고 미는 길이예요.`,result:m[1]<=3?'피부가 비칠 정도로 매우 짧아요.':m[1]<=6?'짧고 깔끔해요. 귀 주변이 선명하게 드러나요.':m[1]<=9?'짧지만 부드럽게 남아요.':'부드럽게 남는 짧은 머리예요.',risk:'한 번 밀면 되돌릴 수 없어요. 시작 전에 몇 mm에서 어디까지인지 확인하세요.',say:'어디까지 몇 mm로 미는지 알려 주세요.',irr:true})},
+ {re:/(\d+(?:\.\d+)?)\s*(?:cm|센티)/gi,fn:m=>({t:m[0],plain:`${m[1]}cm예요. 1cm는 새끼손톱 폭 정도(참고)예요.`,result:'지금 머리에서 줄이는 길이인지, 남기는 길이인지 헷갈리기 쉬워요.',risk:'"3cm 자를게요"와 "3cm 남길게요"는 전혀 다른 결과예요.',say:'줄이는 길이인지 남기는 길이인지 확인해 주세요.'})},
+ {re:/(\d+)\s*레벨/g,fn:m=>({t:m[0],plain:`${m[1]}레벨은 머리 밝기 숫자예요(1 어두움 ~ 10 밝음).`,result:m[1]<=5?'어두운 갈색~흑갈색이에요.':m[1]<=8?'밝은 갈색이에요.':'매우 밝은 색이에요. 탈색이 필요할 수 있어요.',say:'지금 내 머리는 몇 레벨인지 물어보세요.'})}
+];
+
+
+const B_EX=['속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요','뒷머리는 네이프 라인만 정리할게요','쉐도우펌에 7레벨 애쉬로 톤다운 할게요','앞머리는 시스루뱅으로 7:3 가르마 탈게요','다운펌 하고 질감 처리 들어갈게요'];
+
+/* ============ 상태 ============ */
+const DEF={role:null,gender:null,line:null,hist:[],slots:{},dont:[],dontText:'',text:'',res:{},skip:[],at:0,chk:{},base:'',photos:[]};
+let S=Object.assign({},DEF,store.get('sal2.state',{}));
+if(!S.chk||S.chk===DEF.chk) S.chk={};
+if(!Array.isArray(S.photos)||S.photos===DEF.photos) S.photos=[];
+const save=()=>store.set('sal2.state',S);
+let V={name:S.role?'home':'role',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''};
+let aiOn=false;
+const okG=o=>!o.g||!S.gender||o.g.includes(S.gender);
+const dontOk=d=>!DONT_G[d]||!S.gender||DONT_G[d].includes(S.gender);
+const slotsFor=()=>SLOTS.filter(s=>(!s.for||S.line&&s.for.includes(S.line))&&okG(s));
+const getOpt=(sid,k)=>{const s=SLOTS.find(x=>x.id===sid);return s&&s.opts.find(o=>o.k===k)};
+const optsFor=s=>s.opts.filter(o=>(!o.for||(S.line&&o.for.includes(S.line)))&&okG(o));
+function sanitize(){
+  const ok=slotsFor(), keep={};
+  SLOTS.forEach(sl=>{ const k=S.slots[sl.id]; if(!k||!ok.includes(sl)) return; const op=sl.opts.find(x=>x.k===k); if(op&&okG(op)&&(!op.for||(S.line&&op.for.includes(S.line)))) keep[sl.id]=k; });
+  S.slots=keep; S.dont=S.dont.filter(dontOk);
+}
+
+/* 협업의 어조: 지시("해 주세요")를 부탁("해 주시면 좋겠어요")으로 */
+const soft=t=>String(t).replace(/주세요\./g,'주시면 좋겠어요.').replace(/주세요$/,'주시면 좋겠어요');
+const SHORT={
+ length:{keep:'끝만 정리',cut3:'2~3cm 줄임',cut5:'5cm 이상 줄임',chin:'턱선 길이',collar:'쇄골 길이',shoulder:'어깨 닿는 길이',chest:'가슴 길이',ear:'귀 라인 길이',cover:'귀 덮는 길이',nape:'목덜미 길이'},
+ top:{t35:'윗머리 3~5cm',t68:'윗머리 6~8cm',t912:'윗머리 9~12cm'},
+ sides:{fade3:'옆 3mm 페이드',fade6:'옆 6mm 페이드',block9:'투블럭 옆 9mm',scissor:'옆 가위컷'},
+ back:{nick:'뒤 목덜미 라인만',taper:'뒤 점점 짧게',keepb:'뒤 그대로',round:'뒤 끝선 둥글게'},
+ bangs:{none:'앞머리 없음',see:'시스루뱅',full:'풀뱅',short:'짧은 앞머리',side:'사이드뱅',curtain:'커튼뱅',part:'7:3 가르마',up:'앞머리 올림',comma:'쉼표뱅',cpart:'가르마(센터·6:4)'},
+ layer:{none:'층 없음',face:'얼굴선 약한 층',all:'전체 층'},
+ density:{none:'숱 유지',tip:'끝 질감',inner:'속숱 정리',surf:'겉 질감'},
+ volume:{root:'뿌리 볼륨',top:'윗머리 볼륨',back:'뒤통수 볼륨',reduce:'옆 볼륨 눌러줌'},
+ treat:{none:'시술 없음',c:'C컬 펌',s:'S컬 펌',soft:'잔웨이브 펌',root:'뿌리 볼륨펌',down:'다운펌',magic:'볼륨매직',gpm:'가르마 펌'},
+ color:{none:'염색 없음',dark:'블랙~다크브라운',brown:'따뜻한 브라운',ash:'애쉬 브라운'},
+ care:{c3:'손질 3분 이내',c10:'손질 5~10분',cmax:'손질 시간 충분'}
+};
+const short=(sid,k)=>((SHORT[sid]||{})[k])||((getOpt(sid,k)||{}).l)||'';
+const chosenIds=()=>slotsFor().map(s=>s.id).filter(id=>S.slots[id]);
+function summaryLine(){
+  const pri=['sides','top','length','bangs','layer','density','treat','color','volume','back'];
+  const have=chosenIds(), t=pri.filter(id=>have.includes(id)).slice(0,4).map(id=>short(id,S.slots[id]));
+  return t.length?t.join(' · '):'함께 상담하면서 정하고 싶어요';
+}
+function orderData(){
+  const rows=[], outs=[], checks=[]; let irr=false;
+  const CL={length:'길이',top:'윗머리',sides:'옆·귀',back:'뒷머리',bangs:'앞머리',layer:'층',density:'숱',volume:'볼륨',treat:'시술',color:'컬러',care:'손질'};
+  slotsFor().forEach(s=>{const k=S.slots[s.id], o=k&&getOpt(s.id,k); if(o){rows.push({id:s.id,label:CL[s.id]||s.label,val:short(s.id,k),long:soft(o.d)}); outs.push(o.c); if(o.irr) irr=true;}});
+  const donts=DONTS.filter(d=>S.dont.includes(d[0])).map(d=>d[1]); const extra=S.dontText.trim();
+  const dontLong=DONTS.filter(d=>S.dont.includes(d[0])).map(d=>soft(d[2])); if(extra) dontLong.push(extra);
+  if(S.slots.length) checks.push('2~3cm처럼 말씀드린 길이가 줄이는 길이인지 남는 길이인지 같이 확인하고 싶어요.');
+  checks.push('뒷머리와 옆은 중간에 거울로 확인해 봐도 될까요?');
+  checks.push('제 모질과 모량으로도 이 정도 표현이 가능한지 알려 주시면 좋겠어요.');
+  if(S.slots.sides||S.slots.back==='taper') checks.push('바리깡을 쓰신다면 몇 mm로 어디까지인지 시작 전에 알려 주세요.');
+  if(S.slots.bangs) checks.push('앞머리는 자르기 전에 눈썹 기준 길이를 한 번 같이 확인하고 싶어요.');
+  if(S.slots.density&&S.slots.density!=='none') checks.push('숱은 한 번에 많이 치지 않고 조금씩 확인하며 쳐 주시면 좋겠어요.');
+  const t=S.slots.treat; if(t&&t!=='none') checks.push('시술 후 유지 기간과 집에서 손질하는 법도 알려 주세요.');
+  const risky=S.hist.filter(h=>['bleach','magic','perm'].includes(h));
+  if(risky.length&&((t&&t!=='none')||(S.slots.color&&!['none','dark'].includes(S.slots.color)))) checks.push('최근 시술 이력이 있어서 손상 상태를 먼저 보시고 시술이 가능한지 알려 주세요.');
+  const unsure=slotsFor().filter(s=>!S.slots[s.id]).map(s=>s.label);
+  const skipped=S.skip.map(id=>(AMBIG.find(a=>a.id===id)||{}).word).filter(Boolean);
+  const hist=S.hist.filter(h=>h!=='none').map(h=>(HIST.find(x=>x[0]===h)||[])[1]);
+  return {rows,outs,donts,dontLong,extra,checks:checks.map(soft),irr,unsure,skipped,hist};
+}
+function orderText(){
+  const o=orderData(), L=['[미용사님께 드리는 상담 카드]', '요약: '+summaryLine()];
+  if(S.gender||S.line) L.push('상담 계열: '+lineLabel(S));
+  if(o.hist.length) L.push('최근 시술: '+o.hist.join(', '));
+  L.push('원하는 모습 (가능한지 확인 부탁드려요):'); o.rows.forEach(r=>L.push(`- ${r.label}: ${r.long}`));
+  if(o.dontLong.length){L.push('걱정돼요 / 피하고 싶어요:'); o.dontLong.forEach(d=>L.push(`  · ${d}`));}
+  if(o.skipped.length) L.push('추천을 듣고 싶은 것: '+o.skipped.join(', '));
+  L.push('시작 전에 같이 확인하고 싶어요:'); o.checks.forEach(c=>L.push(`  · ${c}`));
+  L.push('※ 두상·모류·모질을 보시고 맞게 조정해 주시면 좋겠어요.');
+  return L.join('\n');
+}
+
+/* ============ 되묻기 로직 ============ */
+const detect=text=>AMBIG.map(a=>({a,pos:text.search(a.re)})).filter(x=>x.pos>=0).sort((x,y)=>x.pos-y.pos).map(x=>x.a);
+function applyOpt(a,i){
+  const o=a.opts[i]; if(!o) return;
+  Object.entries(o.eff||{}).forEach(([sid,k])=>{
+    const s=SLOTS.find(x=>x.id===sid), op=s&&s.opts.find(x=>x.k===k); if(!op) return;
+    if(s.for&&!(S.line&&s.for.includes(S.line))) return;
+    if(op.for&&!(S.line&&op.for.includes(S.line))) return;
+    if(!okG(s)||!okG(op)) return;
+    S.slots[sid]=k;
+  });
+  (o.add||[]).forEach(d=>{if(!S.dont.includes(d)) S.dont.push(d);});
+}
+function pickAmb(id,i){
+  const a=AMBIG.find(x=>x.id===id); if(!a) return;
+  S.skip=S.skip.filter(x=>x!==id);
+  if(a.multi){
+    const cur=S.res[id]||[], at=cur.indexOf(i);
+    if(at>=0){cur.splice(at,1); (a.opts[i].add||[]).forEach(d=>{S.dont=S.dont.filter(x=>x!==d);});} else {cur.push(i); applyOpt(a,i);}
+    S.res[id]=cur;
+  } else { S.res[id]=(S.res[id]===i)?null:i; if(S.res[id]!=null) applyOpt(a,i); }
+  save();
+}
+function buildQueue(){
+  const amb=detect(S.text).slice(0,5).map(a=>({t:'amb',id:a.id}));
+  V.q=[...amb,{t:'hist'},{t:'dont'}]; V.i=0;
+}
+const answered=item=>{
+  if(item.t!=='amb') return true;
+  const a=AMBIG.find(x=>x.id===item.id); if(!a.opts.length) return true;
+  return a.multi?(S.res[a.id]||[]).length>0:S.res[a.id]!=null;
+};
+
+/* ============ 설명(미용사 말 → 쉬운 말) ============ */
+function explain(text){
+  const found=[], seen=new Set(); let hadLevel=false;
+  NUMS.forEach(n=>{ n.re.lastIndex=0; let m; while((m=n.re.exec(text))){ const d=n.fn(m); const k='n:'+d.t; if(!seen.has(k)){seen.add(k); if(/레벨/.test(d.t)) hadLevel=true; found.push({key:k,pos:m.index,...d,names:d.t});} } });
+  TERMS.forEach(t=>{ const pos=text.search(t.re); if(pos>=0&&!seen.has(t.id)&&!(hadLevel&&t.id==='level')){ seen.add(t.id); found.push({key:t.id,pos,...t}); } });
+  return found.sort((a,b)=>a.pos-b.pos);
+}
+function termCard(t,big,ack){
+  const a=V.ack[t.key];
+  return `<article class="tc ${big?'bigt':''}"><h3>${esc(t.names)}${t.irr?'<span class="irr">되돌리기 어려워요</span>':''}</h3>
+    <p>${esc(t.plain)}</p>
+    ${t.result?`<p><span class="k">이렇게 나와요</span>${esc(t.result)}</p>`:''}
+    ${t.risk?`<p class="caution"><span class="k">주의</span>${esc(t.risk)}</p>`:''}
+    ${t.say?`<div class="ask"><span class="k">${big?'미용사님께 이렇게 물어볼 수 있어요':'이렇게 되물어 보세요'}</span>“${esc(t.say)}”</div>`:''}
+    ${ack?`<div class="ackrow"><button class="chip ${a===1?'on':''}" data-act="ack" data-k="${esc(t.key)}" data-v="1">이해했어요</button><button class="chip ${a===0?'on':''}" data-act="ack" data-k="${esc(t.key)}" data-v="0">다시 설명해 주세요</button></div>`:''}</article>`;
+}
+function hlText(text,re){
+  const t=String(text).slice(0,160); const m=t.match(re); let h=esc(t);
+  if(m){ const e=esc(m[0]).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); h=h.replace(new RegExp(e),x=>`<mark>${x}</mark>`); }
+  return h;
+}
+
+/* ============ 화면 ============ */
+const LINE_SHORT={short:['짧은 머리','귀·목이 보여요'],mid:['중간 길이','턱~어깨'],long:['긴 머리','어깨 아래']};
+const GEN={m:'남성 커트',f:'여성 커트'};
+const LINE_BY={m:{short:['짧은 머리','옆·뒤가 짧아 귀가 보여요'],mid:['중간 길이','귀를 덮고 목덜미 근처'],long:['긴 머리','목덜미 아래']},
+  f:{short:['숏·단발','귀 라인~턱선'],mid:['중단발','턱~어깨'],long:['긴 머리','어깨 아래']}};
+const lineInfo=(g,l)=>((LINE_BY[g]||{})[l])||LINE_SHORT[l];
+const lineLabel=st=>[GEN[st.gender],st.line?lineInfo(st.gender,st.line)[0]:''].filter(Boolean).join(' · ');
+const foot=(left,right)=>({foot:(left?left:'')+(right?right:'')});
+const views={
+ role(){return {main:`<h1 class="hero">미용실 번역기</h1><p class="lead">머리를 말할 때 생기는 오해를 줄여 드려요.</p>
+   <button class="big" data-act="role" data-r="guest"><span class="tagc guest">손님</span><b>머리하러 가요</b><span>원하는 머리를 미용사님이 바로 알아듣게 정리해요</span></button>
+   <button class="big" data-act="role" data-r="pro"><span class="tagc pro">미용사</span><b>손님과 상담 중이에요</b><span>어려운 용어를 손님이 이해하도록 크게 보여줘요</span></button>
+   <footer class="legal">입력한 내용은 이 기기에만 저장돼요. 용어는 미용실마다 조금씩 다르게 쓰여요.</footer>`};},
+ home(){
+  if(S.role==='pro') return {main:`<h1 class="hero">손님께 설명하기</h1><p class="lead">미용사님이 쓰는 말을 입력하면, 손님이 이해할 쉬운 말과 결과로 크게 보여 드려요.</p>
+    <button class="big" data-act="go" data-n="explain"><span class="tagc pro">미용사</span><b>용어·시술 설명하기</b><span>예: 속숱 쳐서 6미리 페이드 갈게요</span></button>
+    <div class="tc"><h3 style="font-size:18px">손님 카드 받기</h3><p style="margin:2px 0 8px;font-size:14.5px;color:var(--mute)">손님이 보낸 링크를 열거나, 링크를 붙여넣으세요.</p>
+      <input type="text" id="codeIn" placeholder="링크 또는 카드 코드" aria-label="손님 카드 링크 또는 코드"><div class="row" style="margin-top:8px"><button class="btn small pro" data-act="openCode">카드 열기</button></div><div class="note" id="codeMsg" style="margin-top:6px"></div></div>`};
+  const has=Object.keys(S.slots).length||S.text;
+  return {main:`<h1 class="hero">어떤 머리를<br>하고 싶으세요?</h1><p class="lead">용어를 몰라도 괜찮아요. 편하게 말하면 제가 미용사님 말로 옮겨 드려요.</p>
+    <button class="big" data-act="startSay"><span class="tagc guest">상담 준비</span><b>내 말을 미용사님 말로</b><span>애매한 말은 고르기만 하면 돼요</span></button>
+    <button class="big" data-act="go" data-n="decode"><span class="tagc pro">미용사 말</span><b>미용사님이 한 말이 어려워요</b><span>용어와 숫자를 쉬운 말로 풀어 드려요</span></button>
+    ${has?`<button class="link" data-act="go" data-n="card" style="align-self:flex-start">지난 상담 카드 이어서 보기</button>`:''}
+    ${HX.length?`<button class="link" data-act="go" data-n="history" style="align-self:flex-start">내 머리 기록 (${HX.length})</button>`:''}`};},
+ say(){
+  const gens=['m','f'].map(g=>`<button class="opt ${S.gender===g?'sel':''}" data-act="gender" data-v="${g}"><b>${GEN[g]}</b><span>${g==='m'?'옆·뒤를 짧게 · 페이드 · 투블럭 · 가르마 펌':'단발 · 레이어드 · 펌 · 염색 · 앞머리'}</span></button>`).join('');
+  const lines=S.gender?LINES.map(([k])=>{ const li=lineInfo(S.gender,k); return `<button class="opt ${S.line===k?'sel':''}" data-act="line" data-v="${k}"><b>${li[0]}</b><span>${li[1]}</span></button>`; }).join(''):'';
+  return {main:`<h2>원하는 머리를 말해 보세요</h2><p class="note">말하듯 편하게 적어도 돼요. 마음에 드는 점, 싫은 점, 고민을 아무거나요.</p>
+    <textarea id="say" rows="4" maxlength="600" aria-label="원하는 머리 설명" placeholder="예) 깔끔하고 관리 편하게요. 숱 좀 쳐주세요. 이마가 넓어서 자연스럽게 덮고 싶어요.">${esc(S.text)}</textarea>
+    <div class="row"><button class="chip" id="mic" type="button" hidden>🎤 말로 입력</button><span class="note" id="micMsg"></span></div>
+    <div class="chips">${['깔끔하고 관리 편하게','숱 좀 쳐주세요','자연스럽게 층만 조금','조금만 다듬어주세요','촌스럽지 않게'].map(x=>`<button class="chip ex" data-act="ex" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <h2 style="font-size:19px;margin-top:8px">어떤 커트 계열로 받으실 건가요?</h2>
+    <p class="note" style="margin-top:-6px">성별이 아니라 받고 싶은 커트·시술 계열로 골라 주세요. 미용실에서 용어와 가격이 이 기준으로 나뉘어요.</p>
+    <div class="cols" style="grid-template-columns:1fr 1fr">${gens}</div>
+    ${S.gender?`<h2 style="font-size:19px;margin-top:8px">지금 머리 길이는요?</h2><div class="cols">${lines}</div>`:''}`,
+   ...foot('',`<button class="btn" id="sayNext" data-act="toPhotos" ${(S.line&&S.gender)?'':'disabled'}>다음</button>`)};},
+ ask(){
+  const it=V.q[V.i]; if(!it) return views.card();
+  const last=V.i===V.q.length-1;
+  let main='', f='';
+  if(it.t==='amb'){
+    const a=AMBIG.find(x=>x.id===it.id), sel=a.multi?(S.res[a.id]||[]):[S.res[a.id]];
+    main=`<div><div class="who">내가 한 말</div><div class="bubble">${hlText(S.text,a.re)}</div></div>
+      <p class="note">같은 말도 미용사마다 다르게 알아들어요. 고르기만 하세요.</p>
+      ${a.q?`<h2>${esc(a.q)}</h2>`:`<h2>알아서 맡기기 전에</h2>`}
+      ${a.opts.map((o,i)=>okG(o)?`<button class="opt ${sel.includes(i)?'sel':''}" data-act="opt" data-i="${i}"><b>${esc(o.l)}</b></button>`:'').join('')}
+      ${a.note?`<div class="box warn">${esc(a.note)}</div>`:''}`;
+    const ok=answered(it);
+    f=(a.opts.length?`<button class="btn ghost" data-act="skipQ">잘 모르겠어요</button>`:'')+`<button class="btn" data-act="nextQ" ${ok?'':'disabled'}>${last?'상담 카드 만들기':'다음'}</button>`;
+  } else if(it.t==='hist'){
+    main=`<h2>최근 6개월 안에 한 시술이 있나요?</h2><p class="note">손상이 있으면 시술이 어려울 수 있어서, 미용사님이 먼저 확인해요.</p>
+      ${HIST.map(([k,l])=>`<button class="opt ${S.hist.includes(k)?'sel':''}" data-act="hist" data-v="${k}" style="min-height:60px"><b>${l}</b></button>`).join('')}`;
+    f=`<button class="btn" data-act="nextQ">${last?'상담 카드 만들기':'다음'}</button>`;
+  } else {
+    main=`<h2>이것만은 피하고 싶어요</h2><p class="note">싫은 것을 먼저 말하면 결과가 훨씬 정확해져요. 미용사님도 이 부분을 가장 먼저 보세요.</p>
+      <div class="chips">${DONTS.filter(d=>dontOk(d[0])).map(d=>`<button class="chip ${S.dont.includes(d[0])?'on':''}" data-act="dont" data-v="${d[0]}">${esc(d[1])}</button>`).join('')}</div>
+      <input type="text" id="dontText" maxlength="120" value="${esc(S.dontText)}" placeholder="직접 적기 (예: 귀가 완전히 보이는 건 싫어요)" aria-label="피하고 싶은 것">`;
+    f=`<button class="btn pro" data-act="nextQ">상담 카드 만들기</button>`;
+  }
+  return {main,foot:f};},
+ decode(){return decodeView(false);},
+ explain(){return decodeView(true);}
+};
+function decodeView(pro){
+  const text=V.dtext, found=text.trim()?explain(text):[];
+  const res=!text.trim()?'':(found.length?found.map(t=>termCard(t,pro,pro)).join('')+(found.some(f=>f.irr)?'<div class="box warn"><b>되돌리기 어려운 작업이 있어요.</b> 시작 전에 길이·mm·범위를 꼭 확인하세요.</div>':''):'<div class="box">사전에 없는 말이에요. 미용사님께 “쉽게 풀어서 설명해 주세요. 결과가 어떻게 나오는지도요.”라고 물어보세요.</div>');
+  const ackN=found.filter(f=>V.ack[f.key]===1).length;
+  return {main:`<h2>${pro?'손님께 설명할 말을 입력하세요':'미용사님이 뭐라고 하셨나요?'}</h2><p class="note">${pro?'입력하면 손님이 이해할 쉬운 말과 결과가 크게 나와요. 손님이 직접 눌러 확인할 수 있어요.':'들은 말 그대로 적어 보세요. 용어와 숫자를 풀어 드려요.'}</p>
+    <textarea id="dec" rows="3" maxlength="600" aria-label="미용사의 말" placeholder="예) 속숱 쳐서 가볍게 하고 사이드는 6미리 페이드 갈게요.">${esc(text)}</textarea>
+    <div class="row"><button class="chip" id="mic" type="button" hidden>🎤 말로 입력</button><span class="note" id="micMsg"></span></div>
+    <div class="chips">${B_EX.map(x=>`<button class="chip ex" data-act="dex" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <div id="decOut" style="display:flex;flex-direction:column;gap:12px">${res}</div>
+    ${pro&&found.length?`<div class="note" id="ackN">손님 확인 ${ackN}/${found.length}</div>`:''}
+    <div id="aiOut">${V.aiHtml||''}</div>${aiOn&&text.trim()?`<div class="row"><button class="btn small ghost" data-act="ai" data-m="toConsumer">AI로 더 풀어보기</button></div>`:''}
+    ${pro?'':`<details class="more"><summary>용어 사전 보기</summary><input type="search" id="dSearch" placeholder="용어 검색 (예: 페이드)" aria-label="용어 검색"><div id="dList" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${TERMS.map(t=>termCard({...t,key:t.id},false,false)).join('')}</div></details>`}
+    <div class="box"><b>시술 전에 꼭 한 번 더</b><ul style="margin:6px 0 0;padding-left:18px;font-size:15px"><li>길이는 지금보다 몇 cm 줄어드나요?</li><li>뒷머리와 옆은 중간에 거울로 확인해도 될까요?</li><li>제 모질·모량으로도 가능한가요?</li></ul></div>`};
+}
+
+/* ============ 렌더 & 이벤트 ============ */
+function topbar(){
+  const dots=V.name==='ask'?`<div class="dots" aria-label="진행 ${V.i+1}/${V.q.length}">${V.q.map((_,i)=>`<i class="${i<=V.i?'on':''}"></i>`).join('')}</div>`:'<div style="flex:1"></div>';
+  const role=S.role?`<button class="pill ${S.role}" data-act="switchRole" aria-label="역할 바꾸기">${S.role==='guest'?'손님':'미용사'} ⇄</button>`:'';
+  return `<header class="top"><button class="back" data-act="back" ${(V.stack.length||(V.name==='ask'&&V.i>0))?'':'style="visibility:hidden"'}>‹ 이전</button>${dots}${role}</header>`;
+}
+function render(){
+  const v=views[V.name]()||{};
+  $('#top').innerHTML=topbar(); $('#main').classList.add('anim'); $('#main').innerHTML=v.main||'';
+  const f=v.foot; $('#foot').hidden=!f; $('#footIn').innerHTML=f||'';
+  const need=!f; $('#main').style.paddingBottom=need?'40px':'140px';
+  if($('#mic')) setupMic($('#mic'),$('#micMsg'));
+  window.scrollTo(0,0);
+}
+function nav(n){V.stack.push({name:V.name,i:V.i}); V.name=n; V.aiHtml=''; render();}
+function setupMic(btn,msg){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
+  btn.hidden=false; let rec=null; const ta=$('#say')||$('#dec');
+  btn.onclick=()=>{
+    try{
+      if(rec){rec.stop();return;}
+      rec=new SR(); rec.lang='ko-KR'; rec.interimResults=false; rec.continuous=false;
+      rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join(' '); ta.value=(ta.value?ta.value+' ':'')+t; ta.dispatchEvent(new Event('input',{bubbles:true}));};
+      rec.onerror=()=>{msg.textContent='음성 인식에 실패했어요. 글로 입력해 주세요.';};
+      rec.onend=()=>{btn.textContent='🎤 말로 입력'; rec=null;};
+      btn.textContent='■ 듣는 중 (누르면 멈춤)'; msg.textContent=''; rec.start();
+    }catch{msg.textContent='이 브라우저에서는 음성 입력을 쓸 수 없어요.';}
+  };
+}
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t);}catch{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove();}
+  const o=btn.textContent; btn.textContent='복사됐어요 ✓'; setTimeout(()=>btn.textContent=o,1400);
+}
+function showCard(){
+  const o=orderData();
+  $('#showBody').innerHTML=`<div class="phead"><small><span>손님 상담 카드</span><span>가능 여부 확인 부탁드려요</span></small><div class="sum">${esc(summaryLine())}</div></div>
+   ${o.rows.length?`<div class="sec" style="padding:0 0 10px"><dl class="spec">${o.rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.val)}</dd>`).join('')}</dl></div>`:''}
+   <div class="sec" style="padding:10px 0"><h4>걱정돼요 · 이건 피하고 싶어요</h4>${(o.donts.length||o.extra)?o.donts.map(d=>`<span class="tchip no">${esc(d)} ✕</span>`).join('')+(o.extra?`<span class="tchip no">${esc(o.extra)}</span>`:''):'<span class="tchip mute">따로 정하지 않았어요</span>'}</div>
+   ${o.hist.length?`<div class="sec" style="padding:10px 0"><h4>머리 이력</h4>${o.hist.map(h=>`<span class="tchip warn">${esc(h)}</span>`).join('')}</div>`:''}
+   <div class="sec" style="padding:10px 0 0"><h4>시작 전에 확인하고 싶어요</h4>${o.checks.slice(0,3).map(c=>`<div class="q">${esc(c)}</div>`).join('')}</div>`+photoBlock(S,true);
+  const dlg=$('#showDlg'); dlg.showModal(); dlg.scrollTop=0;
+}
+const A={
+ role(d){S.role=d.r; save(); V.stack=[]; V.name='home'; render();},
+ switchRole(){S.role=null; save(); V.stack=[]; V.name='role'; render();},
+ go(d){nav(d.n);},
+ back(){ if(V.name==='ask'&&V.i>0){V.i--; return render();} const p=V.stack.pop(); if(p){V.name=p.name; V.i=p.i;} else V.name='home'; V.aiHtml=''; render(); },
+ startSay(){nav('say');},
+ ex(d){const ta=$('#say'); ta.value=(ta.value?ta.value.replace(/\s+$/,'')+'. ':'')+d.v; S.text=ta.value; save(); },
+ gender(d){S.gender=(S.gender===d.v)?null:d.v; sanitize(); save(); render();},
+ line(d){S.line=(S.line===d.v)?null:d.v; sanitize(); save(); render();},
+ startAsk(){ if(!S.line||!S.gender) return; buildQueue(); nav('ask'); },
+ opt(d){const it=V.q[V.i]; pickAmb(it.id,+d.i); render();},
+ hist(d){const v=d.v; if(v==='none') S.hist=S.hist.includes('none')?[]:['none']; else {S.hist=S.hist.filter(x=>x!=='none'); const i=S.hist.indexOf(v); if(i>=0) S.hist.splice(i,1); else S.hist.push(v);} save(); render();},
+ dont(d){const i=S.dont.indexOf(d.v); if(i>=0) S.dont.splice(i,1); else S.dont.push(d.v); save(); render();},
+ skipQ(){const it=V.q[V.i]; if(it.t==='amb'&&!S.skip.includes(it.id)) S.skip.push(it.id); save(); A.nextQ();},
+ nextQ(){ if(V.i>=V.q.length-1){ S.at=Math.floor(Date.now()/60000); save(); V.name='card'; V.aiHtml=''; render(); } else { V.i++; render(); } },
+ editAnswers(){ buildQueue(); V.name='ask'; render(); },
+ restart(){ const role=S.role; S=Object.assign({},DEF,{role,base:S.base,hist:[],slots:{},dont:[],res:{},skip:[],chk:{},photos:[]}); clearPH(); save(); V={name:'home',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''}; render(); },
+ show(){showCard();},
+ copy(d,el){copyText(orderText(),el);},
+ dex(d){const ta=$('#dec'); ta.value=d.v; V.dtext=d.v; renderDecode();},
+ ack(d){V.ack[d.k]=+d.v; renderDecode(true);},
+ ai(d,el){runAi(d.m,el);}
+};
+function renderDecode(refocus){
+  const ta0=$('#dec'), pos=ta0?ta0.selectionStart:0, had=document.activeElement===ta0;
+  const v=decodeView(V.name==='explain'); $('#main').classList.remove('anim'); $('#main').innerHTML=v.main;
+  const ta=$('#dec'); ta.value=V.dtext;
+  if(refocus&&had){ ta.focus(); try{ta.setSelectionRange(pos,pos)}catch{} }
+  if($('#mic')) setupMic($('#mic'),$('#micMsg'));
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const fn=A[b.dataset.act]; if(fn) fn(b.dataset,b,e);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='say'){ S.text=t.value; save(); }
+  else if(t.id==='dontText'){ S.dontText=t.value; save(); }
+  else if(t.id==='dec'){ V.dtext=t.value; clearTimeout(window._dr); window._dr=setTimeout(()=>renderDecode(true),350); }
+  else if(t.id==='dSearch'){ const q=t.value.trim(); $('#dList').innerHTML=TERMS.filter(x=>!q||(x.names+x.plain).includes(q)).map(x=>termCard({...x,key:x.id},false,false)).join('')||'<div class="note">찾는 용어가 없어요.</div>'; }
+});
+$('#showClose').onclick=()=>$('#showDlg').close();
+
+/* ============ AI (서버가 있을 때만) ============ */
+if(location.protocol.startsWith('http')) fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{aiOn=!!j?.translate; if(aiOn&&(V.name==='card'||V.name==='decode')) render();}).catch(()=>{});
+async function runAi(mode,btn){
+  const text=mode==='toDesigner'?S.text:V.dtext; const out=$('#aiOut');
+  if(!text.trim()){ out.innerHTML='<div class="box">먼저 말을 입력해 주세요.</div>'; return; }
+  btn.disabled=true; out.innerHTML='<div class="note">AI가 풀어 쓰는 중이에요… (10~30초)</div>';
+  try{
+    const ctx=mode==='toDesigner'?{cut:S.gender?GEN[S.gender]:null,line:S.line,history:S.hist,chosen:Object.fromEntries(Object.entries(S.slots).map(([k,v])=>[k,(getOpt(k,v)||{}).l]))}:{};
+    const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,text,context:ctx})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.result) throw new Error(j.error||'번역에 실패했어요.');
+    V.aiHtml=renderAi(mode,j.result); out.innerHTML=V.aiHtml;
+  }catch(e){ out.innerHTML=`<div class="box">${esc(e.message||'번역에 실패했어요.')}</div>`; }
+  finally{ btn.disabled=false; }
+}
+function renderAi(mode,r){
+  const L=a=>`<ul style="margin:4px 0 0;padding-left:18px;font-size:15px">${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(mode==='toDesigner') return `<div class="mine" style="margin-top:6px"><h4>AI 정리</h4><p style="margin:0 0 6px;font-size:15.5px">${esc(r.summary)}</p>
+    ${r.order.map(o=>`<p style="margin:3px 0;font-size:15px"><b>${esc(o.item)}</b> ${esc(o.text)}</p>`).join('')}
+    ${r.dont.length?`<p style="margin:8px 0 0"><b>하지 말 것</b></p>${L(r.dont)}`:''}
+    ${r.clarifying_questions.length?`<p style="margin:8px 0 0"><b>제가 더 묻고 싶은 것</b></p>${L(r.clarifying_questions)}`:''}
+    ${r.designer_checks.length?`<p style="margin:8px 0 0"><b>미용사에게 확인할 것</b></p>${L(r.designer_checks)}`:''}
+    <p style="margin:8px 0 0;font-size:15px"><b>이렇게 나올 거예요</b> ${esc(r.expectation)}</p><div class="note" style="margin:6px 0 0">AI가 만든 참고용 정리예요.</div></div>`;
+  return `<div class="mine" style="margin-top:6px"><h4>AI 풀이</h4><p style="margin:0 0 6px;font-size:15.5px">${esc(r.summary)}</p>
+    ${r.terms.map(t=>`<p style="margin:6px 0;font-size:15px"><b>${esc(t.term)}</b> ${esc(t.plain)}<br><span class="note" style="margin:0">이렇게 나와요: ${esc(t.result)}</span>${t.caution?`<br><span style="color:var(--warn)">${esc(t.caution)}</span>`:''}${t.ask_back?`<br>되물어 보세요: “${esc(t.ask_back)}”`:''}</p>`).join('')}
+    <p style="font-size:15px;margin:6px 0 0"><b>전체적으로는</b> ${esc(r.overall_expectation)}</p>${r.questions_to_ask.length?`<p style="margin:8px 0 0"><b>이것도 물어보세요</b></p>${L(r.questions_to_ask)}`:''}<div class="note" style="margin:6px 0 0">AI가 만든 참고용 풀이예요.</div></div>`;
+}
+
+/* ============ 2단계: 공유 · 합의 · 시술 중 · 시술 후 ============ */
+let R=null;                         // 받은 카드(미용사 쪽)
+let AG=store.get('sal2.agree',{});  // 합의 기록 {코드:{pro:{at,flags,note},guest:{at}}}
+let HX=store.get('sal2.hx',[]);     // 시술 후 기록
+function storeSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch{ return false; } }
+const saveAG=()=>{ const ks=Object.keys(AG); if(ks.length>20) ks.slice(0,ks.length-20).forEach(k=>delete AG[k]); storeSet('sal2.agree',AG); };
+const stampOf=min=>{ const d=new Date(min*60000); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const stampMs=ms=>stampOf(Math.floor(ms/60000));
+function withState(st,fn){ const keep=S; S=st; try{ return fn(); } finally{ S=keep; } }
+const stRef=()=>V.src==='recv'?R:S;
+
+/* ---- 코드: 선택한 항목만 짧게 (서버 저장 없음) ---- */
+const B36='0123456789abcdefghijklmnopqrstuvwxyz', HK=['dye','perm','magic','bleach'], LK=['short','mid','long'];
+const pad=(s,n)=>String(s).padStart(n,'0');
+const hexOf=t=>[...new TextEncoder().encode(t)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const unhex=h=>{ try{ const a=h.match(/.{2}/g)||[]; return new TextDecoder().decode(new Uint8Array(a.map(x=>parseInt(x,16)))); }catch{ return ''; } };
+function encodeState(st){
+  let s='b'+(st.gender||'x'); s+=st.line?String(LK.indexOf(st.line)):'x';
+  let h=0; HK.forEach((k,i)=>{ if(st.hist.includes(k)) h|=1<<i; }); s+=B36[h];
+  SLOTS.forEach(sl=>{ const k=st.slots[sl.id]; const i=k?sl.opts.findIndex(o=>o.k===k):-1; s+=i>=0?B36[i]:'x'; });
+  let d=0; DONTS.forEach((x,i)=>{ if(st.dont.includes(x[0])) d|=1<<i; }); s+=pad(d.toString(36),3);
+  let sk=0; AMBIG.forEach((a,i)=>{ if(st.skip.includes(a.id)) sk|=1<<i; }); s+=pad(sk.toString(36),4);
+  s+=pad((st.at||0).toString(36),6);
+  const pc=['want','avoid','now'].map(k=>Math.min(9,(st.photos||[]).filter(p=>p.kind===k).length)).join(''); if(pc!=='000') s+='p'+pc;
+  const t=[...(st.dontText||'').trim()].slice(0,40).join(''); if(t) s+='t'+hexOf(t);
+  return s;
+}
+function decodeState(code){
+  code=String(code||'').trim().replace(/^.*#/,'');
+  const v=code[0]; if(v!=='a'&&v!=='b') return null;
+  const dw=v==='b'?3:2;
+  const re=new RegExp(`^[ab]${v==='b'?'([mfx])':'()'}([012x])([0-9a-z])([0-9a-z]{${SLOTS.length}})([0-9a-z]{${dw}})([0-9a-z]{4})([0-9a-z]{6})(?:p([0-9]{3}))?(?:t([0-9a-f]*))?$`);
+  const m=code.match(re); if(!m) return null;
+  const st=Object.assign({},DEF,{hist:[],slots:{},dont:[],res:{},skip:[],chk:{},photos:[],role:null});
+  st.gender=(m[1]==='m'||m[1]==='f')?m[1]:null;
+  st.line=m[2]==='x'?null:LK[+m[2]];
+  const h=B36.indexOf(m[3]); st.hist=HK.filter((k,i)=>h&(1<<i));
+  SLOTS.forEach((sl,i)=>{ const c=m[4][i], idx=B36.indexOf(c); if(c!=='x'&&sl.opts[idx]) st.slots[sl.id]=sl.opts[idx].k; });
+  const d=parseInt(m[5],36); st.dont=DONTS.filter((x,i)=>d&(1<<i)).map(x=>x[0]);
+  const sk=parseInt(m[6],36); st.skip=AMBIG.filter((a,i)=>sk&(1<<i)).map(a=>a.id);
+  st.at=parseInt(m[7],36); st.pc=m[8]?{want:+m[8][0],avoid:+m[8][1],now:+m[8][2]}:null; st.dontText=m[9]?unhex(m[9]):'';
+  return st;
+}
+function appBase(){
+  const b=(S.base||'').trim().replace(/#.*$/,''); if(b) return b;
+  return location.protocol.startsWith('http')?location.origin+location.pathname:'';
+}
+const shareLink=()=>{ const b=appBase(); return b?b+'#'+encodeState(S):''; };
+function qrSvg(text){
+  try{
+    const q=qrcode(0,'L'); q.addData(text); q.make(); const n=q.getModuleCount(); let p='';
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) p+=`M${c+4} ${r+4}h1v1h-1z`;
+    return `<svg id="qrSvg" viewBox="0 0 ${n+8} ${n+8}" role="img" aria-label="미용사님께 보낼 상담 카드 QR 코드" shape-rendering="crispEdges" style="width:100%;max-width:300px;display:block;margin:0 auto;background:#fff;border-radius:12px"><rect width="${n+8}" height="${n+8}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`;
+  }catch{ return ''; }
+}
+function renderShare(){
+  const link=shareLink(), body=$('#shareBody'), local=/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname);
+  const baseEdit=`<details class="more"><summary>앱 주소 바꾸기</summary><input type="text" id="baseIn" placeholder="https://… (앱이 올라가 있는 주소)" value="${esc(S.base||'')}" aria-label="앱 주소"><div class="row" style="margin-top:8px"><button class="btn small" data-act="saveBase">저장</button></div></details>`;
+  if(!link){
+    body.innerHTML=`<p class="note">링크를 만들려면 앱이 올라가 있는 인터넷 주소가 필요해요. 이 파일을 직접 열었다면 주소를 입력하세요.</p>
+      <input type="text" id="baseIn" placeholder="https://… (앱이 올라가 있는 주소)" value="${esc(S.base||'')}" aria-label="앱 주소" style="margin-top:8px"><div class="row" style="margin-top:8px"><button class="btn small" data-act="saveBase">저장</button></div>`;
+    return;
+  }
+  body.innerHTML=`${qrSvg(link)}<input type="text" readonly id="linkOut" value="${esc(link)}" aria-label="공유 링크" style="margin-top:12px;font-size:14px" onclick="this.select()">
+    <div class="row" style="margin-top:8px"><button class="btn small" data-act="copylink">링크 복사</button><button class="btn small ghost" data-act="exportImg">카드 이미지 저장</button>${navigator.share?'<button class="btn small ghost" data-act="nativeShare">공유하기</button>':''}</div>
+    ${local&&!S.base?'<div class="box warn" style="margin-top:10px">localhost 주소는 이 컴퓨터에서만 열려요. 다른 기기에서 열려면 아래에서 앱 주소를 바꿔 주세요.</div>':''}
+    <p class="note" style="margin:10px 0 0">카드에서 고른 항목만 링크에 들어 있고 서버에는 저장되지 않아요. 직접 적은 ‘피하고 싶은 것’은 40자까지만 들어가요. 받은 분은 링크를 열면 바로 카드가 보여요. <b>사진은 링크에 담기지 않아요.</b> 사진까지 보내려면 ‘카드 이미지 저장’을 쓰세요.</p>${baseEdit}`;
+}
+
+/* ---- 카드 본문(손님 화면·미용사 화면 공용) ---- */
+function cardCore(o,sum,stamp,lineTxt,extra=''){
+  return `<div class="pcard">
+     <div class="phead"><small><span>손님 상담 카드 · ${esc(stamp)}${lineTxt?' · '+esc(lineTxt):''}</span><span>가능 여부 확인 부탁드려요</span></small><div class="sum">${esc(sum)}</div></div>
+     ${o.rows.length?`<div class="sec"><h4>원하는 모습</h4><dl class="spec">${o.rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.val)}</dd>`).join('')}</dl>
+        <details class="more"><summary>자세한 문장 보기</summary>${o.rows.map(r=>`<p><b>${esc(r.label)}</b> ${esc(r.long)}</p>`).join('')}</details></div>`:''}
+     ${extra}<div class="sec"><h4>걱정돼요 · 이건 피하고 싶어요</h4>${(o.donts.length||o.extra)?o.donts.map(d=>`<span class="tchip no">${esc(d)} ✕</span>`).join('')+(o.extra?`<span class="tchip no">${esc(o.extra)}</span>`:''):'<span class="tchip mute">따로 정하지 않았어요</span>'}</div>
+     ${o.hist.length?`<div class="sec"><h4>머리 이력 · 최근 6개월</h4>${o.hist.map(h=>`<span class="tchip warn">${esc(h)}</span>`).join('')}</div>`:''}
+     ${(o.unsure.length||o.skipped.length)?`<div class="sec"><h4>함께 정하고 싶어요</h4>${o.skipped.map(w=>`<div class="q">‘${esc(w)}’은(는) 미용사님 추천을 듣고 싶어요.</div>`).join('')}<div style="margin-top:4px">${o.unsure.map(u=>`<span class="tchip mute">${esc(u)}</span>`).join('')}</div></div>`:''}
+     <div class="sec"><h4>시작 전에 같이 확인하고 싶어요</h4>${o.checks.map(c=>`<div class="q">${esc(c)}</div>`).join('')}</div></div>`;
+}
+
+views.card=function(){
+  if(!S.at){ S.at=Math.floor(Date.now()/60000); save(); }
+  const o=orderData(), lineTxt=lineLabel(S), ag=AG[encodeState(S)]||{};
+  const agTxt=ag.pro&&ag.guest?'합의 완료':ag.pro?'손님 확인 대기':'둘 다 확인하면 남아요';
+  return {main:`${cardCore(o,summaryLine(),stampOf(S.at),lineTxt,photoBlock(S,false))}
+    ${o.outs.length?`<div class="mine"><h4>나를 위한 메모 · 이렇게 나올 거예요</h4><ul>${o.outs.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
+    ${o.irr?`<div class="box warn"><b>되돌리기 어려운 작업이 있어요.</b> 시작 전에 길이와 mm를 꼭 한 번 더 확인하세요.</div>`:''}
+    <div class="grid2">
+      <button class="opt" data-act="share"><b>미리 보내기</b><span>링크·QR로 미용사님께</span></button>
+      <button class="opt" data-act="agreeOpen"><b>합의 기록</b><span>${agTxt}</span></button>
+      <button class="opt" data-act="go" data-n="during"><b>시술 중 체크</b><span>말 걸기 어려울 때</span></button>
+      <button class="opt" data-act="go" data-n="after"><b>시술 후 기록</b><span>사진·만족도 남기기</span></button></div>
+    <div class="row"><button class="link" data-act="go" data-n="photos">사진 추가·수정</button><button class="link" data-act="exportImg">카드 이미지 저장</button><button class="link" data-act="editAnswers">답 바꾸기</button><button class="link" data-act="restart">처음부터</button><button class="link" data-act="copy" id="copyBtn">카드 복사</button></div>
+    <div id="aiOut">${V.aiHtml||''}</div>${aiOn?`<div class="row"><button class="btn small ghost" data-act="ai" data-m="toDesigner">AI로 더 풀어보기</button></div>`:''}
+    <footer class="legal">규칙 기반으로 옮긴 참고용이에요. 두상·모류·모질에 따라 결과는 달라질 수 있으니 최종 결정은 직접 보는 미용사님과 상의하세요.</footer>`,
+   foot:`<button class="btn pro" data-act="show">미용사님께 보여주기</button>`};
+};
+
+/* ---- 미용사: 받은 카드 ---- */
+views.recv=function(){
+  const o=withState(R,orderData), sum=withState(R,summaryLine), ag=AG[encodeState(R)]||{};
+  const lineTxt=lineLabel(R);
+  const st=ag.pro&&ag.guest?'합의 완료':ag.pro?'미용사 확인 완료 · 손님 확인 대기':'';
+  return {main:`<div class="who pro" style="margin:2px 4px">손님이 보낸 상담 카드</div>
+    ${cardCore(o,sum,stampOf(R.at||0),lineTxt,photoNote(R))}
+    ${st?`<div class="box">${esc(st)}</div>`:''}
+    <div class="row"><button class="link" data-act="go" data-n="explain">손님께 용어 설명하기</button><button class="link" data-act="leaveRecv">처음으로</button></div>
+    <footer class="legal">이 카드는 손님이 고른 항목만 담고 있어요. 두상·모류·모질을 보시고 맞게 조정해 주세요.</footer>`,
+   foot:`<button class="btn ghost" data-act="agreeOpen">어려운 부분이 있어요</button><button class="btn pro" data-act="agreeOpen">확인했어요</button>`};
+};
+
+/* ---- 합의 기록 ---- */
+views.agree=function(){
+  const st=stRef(), code=encodeState(st), ag=AG[code]||(AG[code]={});
+  const o=withState(st,orderData), sum=withState(st,summaryLine);
+  V.flags=V.flags||{}; o.rows.forEach(r=>{ if(!V.flags[r.id]) V.flags[r.id]='ok'; });
+  const adjRows=ag.pro?o.rows.filter(r=>ag.pro.flags[r.id]==='adj'):[];
+  const proBlock=ag.pro
+    ?`<div class="box"><b>미용사님 확인 · ${stampMs(ag.pro.at)}</b><br>${adjRows.length?'조정이 필요한 항목: '+adjRows.map(r=>esc(r.label)).join(', '):'모든 항목이 가능하다고 확인했어요.'}${ag.pro.note?`<br>의견: ${esc(ag.pro.note)}`:''}</div>`
+    :`<div class="sec" style="padding:0"><p class="note">가능 여부를 항목마다 눌러 주세요. 어려운 부분만 “조정이 필요해요”로 바꾸면 돼요.</p>
+       <dl class="spec" style="margin-top:8px">${o.rows.map(r=>`<dt>${esc(r.label)}</dt><dd><div style="font:600 16px var(--spec)">${esc(r.val)}</div>
+         <div class="row" style="margin-top:6px"><button class="chip ${V.flags[r.id]==='ok'?'on':''}" data-act="flag" data-k="${r.id}" data-v="ok">가능해요</button><button class="chip ${V.flags[r.id]==='adj'?'on':''}" data-act="flag" data-k="${r.id}" data-v="adj">조정이 필요해요</button></div></dd>`).join('')}</dl>
+       <textarea id="pnote" rows="2" maxlength="200" placeholder="조정 의견 (선택) 예: 숱이 적어 속숱은 조금만 칠게요" aria-label="미용사 조정 의견" style="margin-top:10px">${esc(V.pnote||'')}</textarea>
+       <div class="row" style="margin-top:10px"><button class="btn pro" data-act="proConfirm">미용사 확인 완료</button></div></div>`;
+  const guestBlock=!ag.pro?`<div class="box">미용사님 확인이 끝나면 손님이 확인할 수 있어요.</div>`
+    :ag.guest?`<div class="box"><b>손님 확인 · ${stampMs(ag.guest.at)}</b><br>정리된 내용대로 진행하기로 했어요.</div>`
+    :`<div class="sec" style="padding:0">${adjRows.length?`<div class="box warn" style="margin-bottom:10px"><b>미용사님이 조정이 필요하다고 한 항목</b><br>${adjRows.map(r=>esc(r.label)+': '+esc(r.val)).join('<br>')}${ag.pro.note?`<br>의견: ${esc(ag.pro.note)}`:''}<br>조정된 내용을 이해했다면 확인해 주세요.</div>`:''}
+       <button class="btn" data-act="guestConfirm" style="width:100%">손님: 이대로 진행해요</button></div>`;
+  const done=ag.pro&&ag.guest;
+  const seal=done?`<div class="mine" style="border:2px dashed var(--pro)"><h4 style="color:var(--pro)">합의 카드</h4>
+     <div style="font:700 19px/1.4 var(--spec)">${esc(sum)}</div>
+     <p style="margin:8px 0 0;font-size:15px">미용사 확인 ${stampMs(ag.pro.at)} · 손님 확인 ${stampMs(ag.guest.at)}</p>
+     ${adjRows.length?`<p style="margin:4px 0 0;font-size:15px">조정: ${adjRows.map(r=>esc(r.label)).join(', ')}</p>`:''}
+     <p class="note" style="margin:8px 0 0">이 기록은 이 기기에만 저장돼요. 화면을 캡처하거나 복사해 두세요.</p>
+     <div class="row" style="margin-top:8px"><button class="btn small" data-act="copyAgree" id="copyAg">합의 내용 복사</button></div></div>`:'';
+  return {main:`<h2>합의 기록</h2><p class="note">시술 전에 서로 확인한 내용을 남겨요. 나중에 생각과 다르게 나왔을 때 기준이 돼요.</p>
+    <div class="pcard"><div class="phead"><small><span>합의할 내용</span></small><div class="sum">${esc(sum)}</div></div>
+      <div class="sec"><h4>1. 미용사님 확인</h4>${proBlock}</div><div class="sec"><h4>2. 손님 확인</h4>${guestBlock}</div></div>${seal}`};
+};
+
+/* ---- 시술 중 체크 ---- */
+function dutyList(st){
+  const risky=st.hist.some(h=>['bleach','magic','perm'].includes(h)), t=st.slots.treat, L=[];
+  L.push({id:'photo_b',when:'시작 전',t:'시술 전 머리 사진을 찍어 두기',say:'시작 전에 지금 머리 사진을 한 장 찍어 둘게요.'});
+  L.push({id:'show',when:'시작 전',t:'원하는 모습(상담 카드)을 미용사님께 보여드리기',say:'이 카드대로 원해요. 가능한지 먼저 봐 주실 수 있을까요?'});
+  if(st.slots.length) L.push({id:'len',when:'시작 전',t:'길이가 줄이는 길이인지 남는 길이인지 확인',say:'지금보다 몇 cm 줄어드는 건가요? 남는 길이는 몇 cm예요?'});
+  if(st.slots.sides||st.slots.back==='taper') L.push({id:'mm',when:'시작 전',t:'바리깡 mm와 어디까지 미는지 확인',say:'옆은 몇 mm로, 어디까지 미시나요?'});
+  if(risky&&((t&&t!=='none')||(st.slots.color&&!['none','dark'].includes(st.slots.color)))) L.push({id:'dmg',when:'시작 전',t:'최근 시술 이력을 말하고 손상 상태 먼저 보기',say:'최근에 시술한 적이 있는데 지금 머리로 시술해도 괜찮을까요?'});
+  L.push({id:'back',when:'중간',t:'뒷머리를 거울로 확인하기 (핸드 거울)',say:'뒷머리 길이를 거울로 한 번 보여 주실 수 있을까요?'});
+  if(st.slots.bangs) L.push({id:'bang',when:'중간',t:'앞머리는 자르기 전에 눈썹 기준 길이 확인',say:'앞머리는 이 정도 길이로 자르시는 거 맞나요? 눈썹 기준으로 알려 주세요.'});
+  if(st.slots.density&&st.slots.density!=='none') L.push({id:'dens',when:'중간',t:'숱은 조금씩 치면서 확인',say:'숱은 조금씩 치면서 중간에 보여 주세요.'});
+  L.push({id:'sym',when:'마무리 전',t:'양쪽 길이와 옆선이 같은지 확인',say:'양쪽 길이가 같은지 한 번 같이 볼게요.'});
+  L.push({id:'mirror',when:'마무리 전',t:'앞·옆·뒤를 거울로 모두 확인',say:'앞, 옆, 뒤를 한 번씩 볼게요.'});
+  if(t&&t!=='none') L.push({id:'home',when:'마무리 전',t:'집에서 손질하는 법 물어보기',say:'집에서는 어떻게 말리고 손질하면 돼요?'});
+  L.push({id:'photo_a',when:'마무리 전',t:'시술 후 사진 찍어 두기',say:'끝나면 사진을 한 장 남길게요.'});
+  return L;
+}
+views.during=function(){
+  const L=dutyList(S), done=L.filter(x=>S.chk[x.id]).length, groups=['시작 전','중간','마무리 전'];
+  return {main:`<h2>시술 중 체크</h2><p class="note">말 걸기 어려울 때를 위해 순서대로 정리했어요. 아래 문장을 그대로 말하면 돼요. 시술 전후 사진은 분쟁 예방에 도움이 돼요.</p>
+    <div class="note" aria-live="polite"><b>${done}/${L.length}</b> 확인했어요</div>
+    ${groups.map(g=>`<h3 style="margin:8px 4px 0;font-size:15px;color:var(--mute)">${g}</h3>`+L.filter(x=>x.when===g).map(x=>`<div><button class="ck ${S.chk[x.id]?'on':''}" data-act="chk" data-k="${x.id}" aria-pressed="${!!S.chk[x.id]}"><span class="bx">${S.chk[x.id]?'✓':''}</span><span><b>${esc(x.t)}</b><span class="say">“${esc(x.say)}”</span></span></button>
+      <button class="link" data-act="copyline" data-t="${esc(x.say)}" style="margin-left:40px">이 문장 복사</button></div>`).join('')).join('')}`};
+};
+
+/* ---- 시술 후 기록 · 내 머리 기록 ---- */
+const SAT=[[1,'아쉬워요'],[2,'조금 달라요'],[3,'보통이에요'],[4,'마음에 들어요'],[5,'너무 만족해요']];
+function shrinkFile(file,max=480){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{ const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*sc); c.height=Math.round(im.naturalHeight*sc); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',.7)); };
+    im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('img')); };
+    im.src=url;
+  });
+}
+const newAf=()=>({sat:0,diff:[],memo:'',before:'',after:'',msg:''});
+views.after=function(){
+  const af=V.af||(V.af=newAf()), o=orderData();
+  return {main:`<h2>시술 후 기록</h2><p class="note">집에 와서 첫 아침까지 지켜본 뒤에 적어도 좋아요. 다음 상담이 더 정확해져요.</p>
+    <div class="sec" style="padding:0"><h4>사진 (이 기기에만 저장돼요)</h4>
+      <div class="ph"><div>${af.before?`<img src="${af.before}" alt="시술 전 사진">`:'<div class="ph0">시술 전</div>'}<input type="file" accept="image/*" id="pBefore" aria-label="시술 전 사진"></div>
+      <div>${af.after?`<img src="${af.after}" alt="시술 후 사진">`:'<div class="ph0">시술 후</div>'}<input type="file" accept="image/*" id="pAfter" aria-label="시술 후 사진"></div></div></div>
+    <h3 style="margin:6px 4px 0">만족도</h3><div class="chips">${SAT.map(([v,l])=>`<button class="chip ${af.sat===v?'on':''}" data-act="sat" data-v="${v}">${l}</button>`).join('')}</div>
+    <h3 style="margin:6px 4px 0">계획과 달랐던 점</h3><div class="chips">${o.rows.map(r=>`<button class="chip ${af.diff.includes(r.label)?'on':''}" data-act="diff" data-v="${esc(r.label)}">${esc(r.label)}</button>`).join('')}${o.rows.length?'':'<span class="note">상담 카드에 고른 항목이 없어요.</span>'}</div>
+    <textarea id="memo" rows="3" maxlength="300" placeholder="메모 (예: 집에서 말릴 때 앞머리가 뜨네요 / 손질법)" aria-label="메모">${esc(af.memo)}</textarea>
+    ${af.msg?`<div class="box warn">${esc(af.msg)}</div>`:''}`,
+   foot:`<button class="btn ghost" data-act="go" data-n="history">내 머리 기록 ${HX.length?'('+HX.length+')':''}</button><button class="btn pro" data-act="saveRecord" ${af.sat?'':'disabled'}>기록 저장</button>`};
+};
+views.history=function(){
+  return {main:`<h2>내 머리 기록</h2><p class="note">기록은 이 기기에만 저장돼요. 지난번 기록을 불러와 다음 상담을 더 정확하게 시작할 수 있어요.</p>
+    ${HX.length?HX.map(r=>`<button class="opt" data-act="openRec" data-id="${r.id}"><b>${esc(r.summary)}</b><span>${stampMs(r.id)} · ${esc((SAT.find(x=>x[0]===r.sat)||[])[1]||'')}${r.diff.length?' · 달랐던 점 '+r.diff.length+'개':''}</span></button>`).join(''):'<div class="box">아직 기록이 없어요. 시술 후 기록에서 저장해 보세요.</div>'}`};
+};
+views.record=function(){
+  const r=HX.find(x=>String(x.id)===String(V.rid)); if(!r) return views.history();
+  return {main:`<h2>${esc(r.summary)}</h2><p class="note">${stampMs(r.id)} · ${esc((SAT.find(x=>x[0]===r.sat)||[])[1]||'')}</p>
+    ${(r.before||r.after)?`<div class="ph">${r.before?`<div><img src="${r.before}" alt="시술 전"></div>`:'<div></div>'}${r.after?`<div><img src="${r.after}" alt="시술 후"></div>`:'<div></div>'}</div>`:''}
+    ${r.diff.length?`<div class="box warn"><b>계획과 달랐던 점</b><br>${r.diff.map(esc).join(', ')}</div>`:''}
+    ${r.memo?`<div class="mine"><h4>메모</h4><p style="margin:0;font-size:15.5px">${esc(r.memo)}</p></div>`:''}
+    <div class="row"><button class="link" data-act="delRec" data-id="${r.id}" id="delBtn">기록 삭제</button></div>`,
+   foot:`<button class="btn pro" data-act="useRec" data-id="${r.id}">이 기록으로 새 상담 시작</button>`};
+};
+
+/* ---- 동작 ---- */
+Object.assign(A,{
+  share(){ renderShare(); const d=$('#shareDlg'); d.showModal(); d.scrollTop=0; },
+  saveBase(){ S.base=($('#baseIn').value||'').trim(); save(); renderShare(); },
+  copylink(d,el){ copyText($('#linkOut').value,el); },
+  nativeShare(){ try{ navigator.share({title:'손님 상담 카드',url:$('#linkOut').value}); }catch{} },
+  agreeOpen(){ V.src=V.name==='recv'?'recv':'guest'; V.flags=null; V.pnote=''; nav('agree'); },
+  flag(d){ V.flags[d.k]=d.v; render(); },
+  proConfirm(){ const code=encodeState(stRef()); AG[code]=AG[code]||{}; AG[code].pro={at:Date.now(),flags:Object.assign({},V.flags),note:(V.pnote||'').trim()}; saveAG(); render(); },
+  guestConfirm(){ const code=encodeState(stRef()); AG[code]=AG[code]||{}; AG[code].guest={at:Date.now()}; saveAG(); render(); },
+  copyAgree(d,el){
+    const st=stRef(), code=encodeState(st), ag=AG[code]; if(!ag||!ag.pro||!ag.guest) return;
+    const o=withState(st,orderData), adj=o.rows.filter(r=>ag.pro.flags[r.id]==='adj');
+    const t=['[합의 카드]','요약: '+withState(st,summaryLine),`미용사 확인: ${stampMs(ag.pro.at)}`,`손님 확인: ${stampMs(ag.guest.at)}`,...(adj.length?['조정: '+adj.map(r=>r.label).join(', ')]:[]),...(ag.pro.note?['의견: '+ag.pro.note]:[]),'','합의한 항목:',...o.rows.map(r=>`- ${r.label}: ${r.val}${ag.pro.flags[r.id]==='adj'?' (조정 필요)':''}`)].join('\n');
+    copyText(t,el);
+  },
+  leaveRecv(){ try{ history.replaceState(null,'',location.pathname+location.search); }catch{} R=null; V={name:S.role?'home':'role',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:''}; render(); },
+  chk(d){ S.chk[d.k]=!S.chk[d.k]; save(); render(); },
+  copyline(d,el){ copyText(d.t,el); },
+  sat(d){ V.af.sat=+d.v; render(); },
+  diff(d){ const a=V.af.diff, i=a.indexOf(d.v); if(i>=0) a.splice(i,1); else a.push(d.v); render(); },
+  saveRecord(){
+    const af=V.af; if(!af||!af.sat) return;
+    const rec={id:Date.now(),code:encodeState(S),summary:summaryLine(),sat:af.sat,diff:af.diff.slice(),memo:af.memo.trim(),before:af.before,after:af.after};
+    let list=[rec,...HX].slice(0,12), ok=storeSet('sal2.hx',list);
+    if(!ok){ rec.before=''; rec.after=''; list=[rec,...HX].slice(0,12); ok=storeSet('sal2.hx',list); if(ok) af.msg='사진이 커서 사진 없이 저장했어요.'; }
+    if(!ok){ af.msg='저장 공간이 부족해서 저장하지 못했어요. 오래된 기록을 지워 주세요.'; render(); return; }
+    HX=list; V.af=null; V.name='history'; V.stack=V.stack.filter(s=>s.name!=='after'); render();
+  },
+  openRec(d){ V.rid=d.id; nav('record'); },
+  delRec(d,el){ if(el.dataset.arm!=='1'){ el.dataset.arm='1'; el.textContent='한 번 더 누르면 삭제돼요'; return; } HX=HX.filter(x=>String(x.id)!==String(d.id)); storeSet('sal2.hx',HX); V.name='history'; V.stack.pop(); render(); },
+  useRec(d){
+    const r=HX.find(x=>String(x.id)===String(d.id)); if(!r) return; const st=decodeState(r.code)||{};
+    const role=S.role, base=S.base;
+    S=Object.assign({},DEF,{role,base,hist:[],slots:{},dont:(st.dont||[]).slice(),res:{},skip:[],chk:{},photos:[],gender:st.gender||null,line:st.line||null,at:0,
+      dontText:[st.dontText,r.diff.length?`지난번에 생각과 달랐던 점: ${r.diff.join(', ')}.`:''].filter(Boolean).join(' ').slice(0,120)});
+    clearPH(); save(); V.stack=[]; V.name='home'; V.af=null; nav('say');
+  },
+  openCode(){
+    const st=decodeState($('#codeIn').value); const msg=$('#codeMsg');
+    if(!st){ msg.textContent='카드 링크나 코드를 알아보지 못했어요. 손님이 보낸 링크를 그대로 붙여넣어 주세요.'; return; }
+    R=st; V.src='recv'; nav('recv');
+  }
+});
+// 시술 후 사진 업로드
+document.addEventListener('change',async e=>{
+  const t=e.target; if(!(t&&(t.id==='pBefore'||t.id==='pAfter'))||!t.files[0]) return;
+  try{ const url=await shrinkFile(t.files[0]); V.af[t.id==='pBefore'?'before':'after']=url; V.af.msg=''; render(); }
+  catch{ V.af.msg='사진을 열 수 없어요. 다른 파일을 선택해 주세요.'; render(); }
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='pnote') V.pnote=t.value;
+  else if(t.id==='memo'&&V.af) V.af.memo=t.value;
+});
+$('#shareClose').onclick=()=>$('#shareDlg').close();
+
+/* ---- 링크로 열렸을 때 ---- */
+/* ============ 3단계: 원하는 사진 등록 ============ */
+let PH=store.get('sal2.photos',{});   // {사진id: 480~640px JPEG dataURL} 이 기기에만 저장
+const PK=[
+  ['want','이런 느낌을 원해요','마음에 드는 머리 사진이에요. 사진 전체가 아니라 어느 부분이 마음에 드는지 골라 주세요.',3],
+  ['avoid','이런 건 싫어요','싫은 머리 사진도 올리면 훨씬 정확해져요. 어느 부분이 싫은지 골라 주세요.',2],
+  ['now','지금 내 머리','자연건조 상태의 평소 머리 사진이에요. 미용사님은 오늘의 머리만 보지만, 나는 매일 아침의 머리를 알아요.',2]
+];
+const PTAGS={
+  want:['길이','앞머리','층·결','컬·웨이브','색','옆·뒤 모양','전체 분위기'],
+  avoid:['길이','앞머리','층·결','컬·웨이브','색','옆·뒤 모양','전체 느낌'],
+  now:['자연건조 상태','손질한 상태','옆모습','뒷모습']
+};
+const kindName={want:'이런 느낌을 원해요',avoid:'이런 건 싫어요',now:'지금 내 머리'};
+const IN_FRAME=(()=>{ try{ return window.self!==window.top; }catch{ return true; } })();
+const savePH=()=>storeSet('sal2.photos',PH);
+function gcPH(){ const keep=new Set(S.photos.map(p=>p.id)); Object.keys(PH).forEach(id=>{ if(!keep.has(id)) delete PH[id]; }); savePH(); }
+function clearPH(){ PH={}; savePH(); }
+gcPH();
+
+function photoBlock(st,big){
+  const L=(st.photos||[]).filter(p=>PH[p.id]); if(!L.length) return '';
+  return `<div class="sec"${big?' style="padding:10px 0"':''}><h4>사진</h4>${['want','avoid','now'].map(k=>{
+    const it=L.filter(p=>p.kind===k); if(!it.length) return '';
+    return `<div style="margin-bottom:10px"><span class="pk ${k}">${kindName[k]}</span><div class="pgrid">${it.map(p=>`<figure class="pf ${k}"><img src="${PH[p.id]}" alt="${esc(kindName[k])}" data-act="zoom" data-id="${p.id}">${p.tags.length?`<figcaption>${p.tags.map(esc).join(' · ')}</figcaption>`:''}</figure>`).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
+function photoNote(st){
+  const n=st.pc; if(!n) return '';
+  const parts=[n.want?`원하는 사진 ${n.want}장`:'',n.avoid?`싫은 사진 ${n.avoid}장`:'',n.now?`지금 머리 사진 ${n.now}장`:''].filter(Boolean);
+  return `<div class="sec"><h4>사진</h4>${parts.map(p=>`<span class="tchip warn">${p}</span>`).join('')}<p class="note" style="margin:4px 0 0">손님이 참고 사진을 가지고 있어요. 링크에는 사진이 담기지 않으니 직접 보여 달라고 요청해 주세요.</p></div>`;
+}
+
+views.photos=function(){
+  return {main:`<h2>사진이 있으면 올려 주세요</h2><p class="note">말보다 사진이 오해를 줄여요. 사진은 이 기기에만 저장되고 상담 카드에 같이 보여요. 건너뛰어도 돼요.</p>
+    ${V.phMsg?`<div class="box warn">${esc(V.phMsg)}</div>`:''}
+    ${PK.map(([k,t,h,max])=>{
+      const L=S.photos.filter(p=>p.kind===k);
+      return `<section class="psec"><h3 style="margin:8px 4px 2px;font-size:17px">${t}</h3><p class="note" style="margin:0 4px 8px">${h}</p>
+        <div class="pgrid">${L.map(p=>`<figure class="pf ${k}"><img src="${PH[p.id]||''}" alt="${t}"><button class="x" data-act="delPhoto" data-id="${p.id}" aria-label="사진 지우기">×</button>
+          <div class="chips" style="margin-top:6px">${PTAGS[k].map(tg=>`<button class="chip sm ${p.tags.includes(tg)?'on':''}" data-act="ptag" data-id="${p.id}" data-v="${esc(tg)}">${esc(tg)}</button>`).join('')}</div></figure>`).join('')}</div>
+        ${L.length<max?`<label class="addph"><input type="file" accept="image/*" id="ph_${k}" data-kind="${k}" ${max-L.length>1?'multiple':''} aria-label="${t} 사진 추가"><span>＋ 사진 추가 (${L.length}/${max})</span></label>`:`<div class="note" style="margin:6px 4px">최대 ${max}장까지예요.</div>`}</section>`;
+    }).join('')}
+    ${S.photos.length&&aiOn?`<div class="row"><button class="btn small ghost" data-act="aiPhoto">사진을 미용사 용어로 풀어보기 (AI)</button></div><div id="aiPhoto">${V.aiPhotoHtml||''}</div>`:''}
+    <footer class="legal">사진 속 인물은 알아보거나 추측하지 않아요. 머리 모양만 설명해요. 같은 머리도 두상·모질·모량에 따라 다르게 나와요.</footer>`,
+   foot:`<button class="btn" id="photosNext" data-act="startAsk">${S.photos.length?'다음':'사진 없이 다음'}</button>`};
+};
+
+/* ---- 카드를 이미지(PNG)로: 링크에는 사진이 담기지 않아서 메신저로 보낼 때 써요 ---- */
+async function cardPng(){
+  const o=orderData(), W=1080, P=56, ink='#15201f', mute='#566562', pro='#0e4a47', red='#a8321f';
+  const c=document.createElement('canvas'); c.width=W; c.height=7000; const g=c.getContext('2d');
+  g.fillStyle='#ffffff'; g.fillRect(0,0,W,7000); g.textBaseline='alphabetic';
+  const F=(px,w)=>`${w||400} ${px}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  const lines=(t,maxW,font)=>{ g.font=font; const out=[]; let line=''; for(const ch of String(t)){ const x=line+ch; if(g.measureText(x).width>maxW&&line){ out.push(line); line=ch; } else line=x; } if(line) out.push(line); return out; };
+  const put=(arr,x,y,lh,font,color)=>{ g.font=font; g.fillStyle=color; arr.forEach((l,i)=>g.fillText(l,x,y+i*lh)); return y+arr.length*lh; };
+  const sum=lines(summaryLine(),W-2*P,F(46,700)), headH=150+sum.length*60+24;
+  g.fillStyle=pro; g.fillRect(0,0,W,headH);
+  g.font=F(28); g.fillStyle='rgba(255,255,255,.88)';
+  g.fillText('손님 상담 카드 · '+stampOf(S.at||Math.floor(Date.now()/60000))+(lineLabel(S)?' · '+lineLabel(S):''),P,64);
+  g.fillText('가능 여부 확인 부탁드려요',P,104);
+  put(sum,P,176,60,F(46,700),'#ffffff');
+  let y=headH+48;
+  const title=t=>{ g.font=F(24,700); g.fillStyle=mute; g.fillText(t,P,y); y+=14; g.fillStyle='#d6dcda'; g.fillRect(P,y,W-2*P,2); y+=40; };
+  if(o.rows.length){ title('원하는 모습'); o.rows.forEach(r=>{ g.font=F(28); g.fillStyle=mute; g.fillText(r.label,P,y); const v=lines(r.val,W-2*P-190,F(34,700)); y=put(v,P+190,y,44,F(34,700),ink)+10; }); y+=12; }
+  if(o.donts.length||o.extra){ title('걱정돼요 · 이건 피하고 싶어요'); [...o.donts,...(o.extra?[o.extra]:[])].forEach(d=>{ y=put(lines('✕ '+d,W-2*P,F(32,700)),P,y,44,F(32,700),red)+6; }); y+=16; }
+  if(o.hist.length){ title('머리 이력 · 최근 6개월'); y=put([o.hist.join(', ')],P,y,44,F(32,700),'#7d5200')+22; }
+  const L=S.photos.filter(p=>PH[p.id]);
+  for(const k of ['want','avoid','now']){
+    const it=L.filter(p=>p.kind===k); if(!it.length) continue;
+    title(kindName[k]);
+    const gap=16, iw=Math.floor((W-2*P-2*gap)/3), ih=Math.floor(iw*4/3);
+    for(let i=0;i<it.length;i+=3){
+      const row=it.slice(i,i+3); let capMax=0;
+      for(let j=0;j<row.length;j++){
+        const im=await new Promise((res,rej)=>{ const a=new Image(); a.onload=()=>res(a); a.onerror=rej; a.src=PH[row[j].id]; });
+        const x=P+j*(iw+gap), r=Math.max(iw/im.naturalWidth,ih/im.naturalHeight), sw=iw/r, sh=ih/r;
+        g.save(); g.beginPath(); g.rect(x,y,iw,ih); g.clip(); g.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,x,y,iw,ih); g.restore();
+        g.lineWidth=6; g.strokeStyle=k==='avoid'?red:(k==='want'?'#f0c9a3':'#d6dcda'); g.strokeRect(x+3,y+3,iw-6,ih-6);
+        const cap=lines(row[j].tags.join(' · '),iw,F(22)); capMax=Math.max(capMax,cap.length); put(cap,x,y+ih+30,28,F(22),mute);
+      }
+      y+=ih+30+Math.max(1,capMax)*28+24;
+    }
+    y+=8;
+  }
+  title('시작 전에 같이 확인하고 싶어요');
+  o.checks.slice(0,3).forEach(q=>{ y=put(lines(q,W-2*P,F(30)),P,y,42,F(30),ink)+14; });
+  y+=20; g.font=F(22); g.fillStyle=mute; g.fillText('미용실 번역기 · 두상·모류·모질을 보시고 맞게 조정해 주시면 좋겠어요.',P,y); y+=P;
+  const out=document.createElement('canvas'); out.width=W; out.height=Math.ceil(y); out.getContext('2d').drawImage(c,0,0);
+  return out.toDataURL('image/png');
+}
+let IMG_URL='';
+const canShareFiles=()=>{ try{ return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]})); }catch{ return false; } };
+
+/* ---- AI: 사진을 미용사 용어로 (서버가 있을 때) ---- */
+function renderPhotoAi(r){
+  const L=a=>`<ul style="margin:4px 0 0;padding-left:18px;font-size:15px">${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `<div class="mine" style="margin-top:8px"><h4>AI 사진 풀이</h4><p style="margin:0 0 6px;font-size:15.5px">${esc(r.summary)}</p>
+    ${r.photos.map(p=>`<div style="margin:8px 0"><b style="font-size:15px">${esc(kindName[p.kind]||p.kind)}</b>${(p.observations||[]).map(o=>`<p style="margin:3px 0;font-size:15px"><b>${esc(o.item)}</b> ${esc(o.text)}</p>`).join('')}${(p.uncertain||[]).length?`<p style="margin:4px 0 0;font-size:14px;color:var(--warn)">확인이 어려운 점</p>${L(p.uncertain)}`:''}</div>`).join('')}
+    ${(r.questions||[]).length?`<p style="margin:8px 0 0"><b>미용사님께 이렇게 물어보세요</b></p>${L(r.questions)}`:''}
+    <div class="note" style="margin:6px 0 0">AI가 사진에서 머리 모양만 읽은 참고용 풀이예요.</div></div>`;
+}
+
+Object.assign(A,{
+  toPhotos(){ if(!S.line||!S.gender) return; V.phMsg=''; nav('photos'); },
+  delPhoto(d){ S.photos=S.photos.filter(p=>p.id!==d.id); delete PH[d.id]; savePH(); save(); render(); },
+  ptag(d){ const p=S.photos.find(x=>x.id===d.id); if(!p) return; const i=p.tags.indexOf(d.v); if(i>=0) p.tags.splice(i,1); else p.tags.push(d.v); save(); render(); },
+  zoom(d){ const p=S.photos.find(x=>x.id===d.id); if(!p||!PH[d.id]) return; $('#photoBody').innerHTML=`<img src="${PH[d.id]}" alt="${esc(kindName[p.kind])}" style="width:100%;border-radius:12px;display:block"><p style="margin:8px 0 0;font-size:15px"><b>${esc(kindName[p.kind])}</b>${p.tags.length?' · '+p.tags.map(esc).join(' · '):''}</p>`; const dlg=$('#photoDlg'); dlg.showModal(); dlg.scrollTop=0; },
+  async exportImg(){
+    const dlg=$('#imgDlg'), body=$('#imgBody'); body.innerHTML='<div class="note">이미지를 만드는 중이에요…</div>'; if(!dlg.open) dlg.showModal();
+    try{
+      IMG_URL=await cardPng();
+      body.innerHTML=`<img src="${IMG_URL}" alt="상담 카드 이미지" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">
+        <p class="note" style="margin:8px 0">모바일에서는 이미지를 길게 눌러 사진으로 저장할 수 있어요. 메신저로 미용실에 미리 보낼 때 써요.</p>
+        <div class="row">${canShareFiles()?'<button class="btn small" data-act="shareImg">공유하기</button>':''}${IN_FRAME?'':`<a class="btn small ghost" href="${IMG_URL}" download="상담카드.png">이미지 저장</a>`}</div>`;
+    }catch{ body.innerHTML='<div class="box warn">이미지를 만들지 못했어요. 사진을 줄이거나 다시 시도해 주세요.</div>'; }
+  },
+  async shareImg(){ try{ const blob=await (await fetch(IMG_URL)).blob(); const f=new File([blob],'상담카드.png',{type:'image/png'}); await navigator.share({files:[f],title:'손님 상담 카드'}); }catch{} },
+  async aiPhoto(d,el){
+    const imgs=S.photos.filter(p=>PH[p.id]).slice(0,5).map(p=>({kind:p.kind,tags:p.tags,mime:'image/jpeg',data:PH[p.id].split(',')[1]}));
+    const out=$('#aiPhoto'); if(!imgs.length||!out) return;
+    el.disabled=true; out.innerHTML='<div class="note">AI가 사진을 살펴보는 중이에요… (20~40초)</div>';
+    try{
+      const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'photoToDesigner',images:imgs,context:{cut:S.gender?GEN[S.gender]:null,line:S.line}})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.result) throw new Error(j.error||'사진 풀이에 실패했어요.');
+      V.aiPhotoHtml=renderPhotoAi(j.result); out.innerHTML=V.aiPhotoHtml;
+    }catch(e){ out.innerHTML=`<div class="box">${esc(e.message||'사진 풀이에 실패했어요.')}</div>`; }
+    finally{ el.disabled=false; }
+  }
+});
+// 사진 추가
+document.addEventListener('change',async e=>{
+  const t=e.target; if(!(t&&t.dataset&&t.dataset.kind)||!t.files||!t.files.length) return;
+  const kind=t.dataset.kind, max=(PK.find(x=>x[0]===kind)||[0,0,0,0])[3];
+  const room=max-S.photos.filter(p=>p.kind===kind).length, files=[...t.files].slice(0,Math.max(0,room));
+  const added=[]; let fail=0;
+  for(const f of files){
+    try{ const url=await shrinkFile(f,640); const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); PH[id]=url; S.photos.push({id,kind,tags:[]}); added.push(id); }
+    catch{ fail++; }
+  }
+  V.phMsg='';
+  if(!savePH()){ added.forEach(id=>{ delete PH[id]; S.photos=S.photos.filter(p=>p.id!==id); }); V.phMsg='저장 공간이 부족해서 사진을 저장하지 못했어요. 사진을 줄이거나 지운 뒤 다시 시도해 주세요.'; }
+  else if(fail) V.phMsg='열 수 없는 사진 '+fail+'장은 건너뛰었어요.';
+  save(); render();
+});
+$('#photoClose').onclick=()=>$('#photoDlg').close();
+$('#imgClose').onclick=()=>$('#imgDlg').close();
+
+function checkHash(){
+  const st=decodeState(location.hash.slice(1)); if(!st) return false;
+  R=st; V={name:'recv',i:0,q:[],stack:[],ack:{},dtext:'',aiHtml:'',src:'recv'}; render(); return true;
+}
+window.addEventListener('hashchange',checkHash);
+
+if(!checkHash()) render();
+</script>
+<noscript>이 앱은 JavaScript가 필요해요.</noscript>
+</body>
+</html>

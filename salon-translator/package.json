@@ -1,0 +1,16 @@
+{
+  "name": "salon-translator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "미용실 번역기: 내 말을 미용사 말로, 미용사 말을 내 말로",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "zod": "^4.6.7"
+  }
+}

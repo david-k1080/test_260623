@@ -1,0 +1,12 @@
+{
+  "name": "나에게 맞는 헤어",
+  "short_name": "맞춤헤어",
+  "description": "얼굴형·모질·취향으로 어울리는 헤어스타일을 추천해 드려요.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f4",
+  "theme_color": "#c4573a",
+  "lang": "ko",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}
