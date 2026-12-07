@@ -1,0 +1,8 @@
+services:
+  trend-dashboard:
+    build: .
+    image: trend-dashboard:latest
+    container_name: trend-dashboard
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:80"   # 포트는 .env 의 HOST_PORT 로 변경. 리버스 프록시 뒤라면 "127.0.0.1:${HOST_PORT:-8080}:80"

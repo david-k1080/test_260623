@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세대별 밈 트렌드</title>
+<meta name="description" content="알파·Z·밀레니얼·X/시니어 세대별 밈 트렌드를 숏츠처럼 한 컷씩 넘겨 보는 리포트. 근거 링크(기사·유튜브·커뮤니티), PPT·Excel, 공유 링크 지원. 2026-12-07 기준.">
+<meta property="og:title" content="세대별 밈 트렌드 — 2026-12-07">
+<meta property="og:description" content="자막 한 줄 한 컷으로 읽는 세대별 밈 리포트. 항목마다 신뢰도와 출처 표기.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFE14D'/%3E%3Cpath d='M8 21h16M8 14h10' stroke='%23121212' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="menu" id="menu" aria-label="목차와 도구">
+    <button class="x" id="menu-x" type="button" aria-label="닫기">✕</button>
+    <div class="brand"><b>세대별 밈 트렌드</b><span id="asof"></span></div>
+    <nav class="chs" id="chs" aria-label="챕터"></nav>
+    <div class="flt">
+      <label class="sr" for="q">검색</label>
+      <input type="search" id="q" placeholder="검색 (예: 줴줴이야, 두쫀쿠)" autocomplete="off">
+      <label class="sr" for="conf">신뢰도 필터</label>
+      <select id="conf"></select>
+      <div class="cnt" id="cnt"></div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="b-link" type="button">🔗 이 컷 링크</button>
+      <button class="btn" id="b-sum" type="button">요약 복사</button>
+      <button class="btn pri" id="b-ppt" type="button">PPT</button>
+      <button class="btn pri" id="b-xls" type="button">Excel</button>
+      <button class="btn" id="b-list" type="button">목록으로 읽기</button>
+    </div>
+    <p class="note">검색 스니펫 기반 · 컷마다 신뢰도 표기. 본문 미확인 항목은 ‘미검증’입니다.</p>
+  </aside>
+
+  <main class="center">
+    <div class="stagebox" id="stagebox">
+      <div class="stage" id="stage" role="region" aria-label="트렌드 컷" aria-live="polite"></div>
+    </div>
+    <div class="hint" id="hint">탭·→ 다음 · ← 이전 · Space 재생</div>
+  </main>
+
+  <aside class="detail" id="detail" aria-label="컷 상세와 근거">
+    <button class="x" id="detail-x" type="button" aria-label="닫기">✕</button>
+    <div id="detail-body"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+</div>
+
+<div class="list" id="list" hidden>
+  <header class="list-h"><h1>세대별 밈 트렌드 <small id="list-asof"></small></h1><div><button class="btn" id="list-print" type="button">인쇄·PDF</button> <button class="btn pri" id="list-back" type="button">컷으로 보기</button></div></header>
+  <div id="list-body"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/vendor/pptxgen.bundle.js" defer></script>
+<script src="assets/vendor/exceljs.min.js" defer></script>
+<script src="assets/export.js" defer></script>
+</body>
+</html>

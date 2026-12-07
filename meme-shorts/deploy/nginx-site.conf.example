@@ -1,0 +1,22 @@
+# 서버의 nginx 에 HTTPS 로 올리는 예시 (Docker 로 8080 에 띄운 뒤 리버스 프록시)
+# 1) docker-compose.yml 의 포트를 "127.0.0.1:8080:80" 으로 변경
+# 2) 이 파일을 /etc/nginx/sites-available/trend-dashboard 로 복사, 도메인 수정
+# 3) sudo ln -s /etc/nginx/sites-available/trend-dashboard /etc/nginx/sites-enabled/
+# 4) sudo certbot --nginx -d trend.example.com   (인증서 발급·HTTP→HTTPS 리다이렉트 자동 설정)
+# 5) sudo nginx -t && sudo systemctl reload nginx
+server {
+  listen 80;
+  server_name trend.example.com;
+
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    # 접근 제한이 필요하면 아래 두 줄 주석 해제
+    #  (사용자 생성: sudo htpasswd -c /etc/nginx/.trend-htpasswd 사용자명)
+    # auth_basic "Trend Report";
+    # auth_basic_user_file /etc/nginx/.trend-htpasswd;
+  }
+}
